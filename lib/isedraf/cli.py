@@ -26,7 +26,7 @@ import os
 import sys
 
 from . import (ENGINE_VERSION, identity, inventory, ledger, report, snapshot,
-               stateroot, verify)
+               stateroot, storecheck, verify)
 from . import audit as audit_mod
 from . import catalog, commands, explain as explain_mod, listing, space, summary
 from .baseline import approve as baseline_approve
@@ -271,7 +271,8 @@ def _commit_run(identity_source, audit_root, err):
             built = snapshot.build(ident, snapshot_id, run_id, created_at,
                                    state_root_class, ENGINE_VERSION,
                                    coverage_manifest=limits, sections=sections,
-                                   run_mode=stateroot.RUN_MODE_OF_CLASS[state_root_class])
+                                   run_mode=stateroot.RUN_MODE_OF_CLASS[state_root_class],
+                                   runtime=snapshot.runtime_object())
             snapshot.commit(root, built, snapshot_id)
             core, _core_canonical, record_hash = ledger.build_record(
                 root, snapshot_id, built["manifest_hash"], event_id, created_at,
@@ -769,9 +770,91 @@ def cmd_list(args, out=None, err=None):
     return OK
 
 
+def _verify_text(found, root):
+    """isedraf verify's summary: what was checked, with counts; observations apart."""
+    lines = []
+    add = lambda first, text: lines.extend(summary.wrap(first, text, 2))
+    status = found["status"]
+    if status == storecheck.UNDECIDED_CHANGED:
+        # The pass was discarded: none of its counts or its baseline is reported, only the
+        # cause, the store and what to do (owner review 2026-11-28).
+        add("", "No definitive result: the store changed while it was read. Run isedraf "
+            "verify again.")
+        lines.append("Store: %s" % root)
+        return "\n".join(lines) + "\n"
+    head = found["head"]
+    add("ledger:", "%d records in %d segments%s" % (
+        found["records"], found["segments"],
+        ", head sequence %d, record_hash %s" % head if head else ""))
+    add("snapshots bound by the ledger:", "%d verified" % len(found["snapshots_verified"]))
+    if found["baseline"]:
+        add("baseline in force:", "%s verified" % found["baseline"])
+    elif found["baseline_checked"]:
+        add("baseline in force:", "none")
+    else:
+        add("baseline in force:", "not verified")
+    add("evaluations:", "evaluations/EVL-* are not verified. They can be regenerated with "
+        "isedraf evaluate, which does not verify the bytes already stored.")
+    if found["unledgered"]:
+        add("", "%s: %d" % (storecheck.NO_LEDGER_RECORD, len(found["unledgered"])))
+        for item in found["unledgered"]:
+            add("  ", item["snapshot_id"] + ("" if not item["notes"] else
+                                             " (" + "; ".join(item["notes"]) + ")"))
+    for note in found["observations"]:
+        add("observed:", note)
+    if status == storecheck.PROBLEMS:
+        add("", "%d problems found:" % len(found["problems"]))
+        for p in found["problems"]:
+            add("  - ", p)
+    elif status == storecheck.UNDECIDED_INCOMPLETE:
+        add("", "No definitive result: %s ends in an incomplete record (%d bytes), from an "
+            "append in progress or an interrupted one; the records before it verified. Run "
+            "isedraf verify again; if this stays, isedraf audit recovers it, keeping the "
+            "damaged bytes (STORE-016)." % (found["torn"]["segment"], found["torn"]["bytes"]))
+    else:
+        add("", "Internal integrity of the store verified.")
+    add("", "A local root user can rewrite a store consistently; that is not detected.")
+    lines.append("Store: %s" % root)
+    return "\n".join(lines) + "\n"
+
+
+def cmd_verify(args, out=None, err=None):
+    """D-133 follow-up (owner, 2026-11-28, option A): the personal store's internal integrity,
+    read-only. No lock, no recovery, no write, no store creation (storecheck)."""
+    out = sys.stdout if out is None else out
+    err = sys.stderr if err is None else err
+    try:
+        root, state_root_class = stateroot.resolve()
+    except stateroot.PrivilegeRefused as exc:
+        _refused(exc, err)
+        return PRIVILEGE_REFUSED
+    except stateroot.StateRootError as exc:
+        err.write(summary.refusal(str(exc), "Nothing was read or written."))
+        return USAGE_OR_ENGINE
+    out.write(summary.header("isedraf verify", state_root_class))
+    if not os.path.lexists(root):
+        out.write("\n".join(summary.wrap("", "No evidence store yet at %s. Nothing to "
+                                         "verify; objects verified: 0." % root, 2)) + "\n")
+        return OK
+    if state_root_class == stateroot.USER_PRODUCTION:
+        try:
+            stateroot.check_user_root(root, os.geteuid())
+        except stateroot.StateRootError as exc:
+            err.write(summary.refusal(str(exc), "Nothing was read or written."))
+            return STATE_ROOT_UNUSABLE
+    found = storecheck.check(root, state_root_class)
+    out.write(_verify_text(found, root))
+    if found["status"] == storecheck.PROBLEMS:
+        return USAGE_OR_ENGINE
+    if found["status"] in (storecheck.UNDECIDED_CHANGED, storecheck.UNDECIDED_INCOMPLETE):
+        return RUN_IN_PROGRESS
+    return OK
+
+
 HANDLERS = {
     ("help",): cmd_help,
     ("list",): cmd_list,
+    ("verify",): cmd_verify,
     ("audit",): cmd_audit,
     ("evaluate",): cmd_evaluate,
     ("explain",): cmd_explain,

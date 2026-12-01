@@ -181,6 +181,15 @@ def _auxiliary(snapshot_dir, core):
         elif path in snapshot_mod.REQUIRED_AUXILIARY:
             out.append("%s: D-115 required auxiliary artifact %s is absent"
                        % (snapshot_dir, path))
+    # D-133 point 4: required by contract, per run. A run written by a version that writes
+    # method/runtime.json must bind it; an older run without it verifies and reads "not
+    # recorded". Removing the file AND its binding after the commit already breaks
+    # manifest_hash against the ledger; this catches a writer that never produced it.
+    runtime = snapshot_mod.RUNTIME_ARTIFACT
+    if (runtime not in seen and snapshot_mod.runtime_required(core.get("engine_version"))
+            and not os.path.exists(os.path.join(snapshot_dir, runtime))):
+        out.append("%s: D-115 auxiliary artifact %s is required for a run written by ISEDRAF "
+                   "%s and is not bound" % (snapshot_dir, runtime, core.get("engine_version")))
     return out
 
 
@@ -196,6 +205,13 @@ def verify_ledger(root):
         problems.append("%s: %s ends in an incomplete record (%d bytes) that is not yet "
                         "recovered; the next audit or approval recovers it (STORE-016)"
                         % (ledger.TORN_TAIL, torn["segment"], len(torn["tail"])))
+    return problems + record_problems(rows)
+
+
+def record_problems(rows):
+    """D-127, STORE-026: each verified record has its class and exactly its event's fields.
+    Shared by verify_ledger and `isedraf verify` (storecheck), which parses the bytes itself."""
+    problems = []
     for index, row in enumerate(rows, start=1):
         core = row["record_core"]
         if core.get("state_root") not in stateroot.STATE_ROOT_CLASSES:

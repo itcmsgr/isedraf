@@ -16,8 +16,10 @@ Description: @DESCRIPTION@
  record. `isedraf report` renders a committed run - as a readable report, JSON or
  static HTML - and never collects again.
  .
- This release runs unprivileged. Facts that need root are reported NOT_TESTED - not
- observed, never passed. It makes no pass/fail judgement and does not compare runs.
+ As your user, facts that need root are reported NOT_TESTED - not observed, never
+ passed. `sudo isedraf audit` is a Full Audit on Debian 12, Ubuntu 24.04, Rocky
+ Linux 9 and AlmaLinux 9. `isedraf evaluate` gives native criterion results over
+ the committed evidence and compares with an approved baseline.
  Uninstalling the package does not remove collected evidence.
  .
  Python standard library only: no compiled component, no third-party runtime module,

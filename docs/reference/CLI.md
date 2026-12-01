@@ -19,7 +19,7 @@ codes are defined once in `lib/isedraf/exitcodes.json`; their full meanings are 
 `isedraf` with no arguments, and `isedraf help`:
 
 ```text
-isedraf 0.6.0 - Linux host evidence and assurance tool.
+isedraf 0.7.0 - Linux host evidence and assurance tool.
 
 ISEDRAF collects evidence about this Linux host, commits it as one run,
 evaluates it against its native criteria and reports on it.
@@ -45,7 +45,7 @@ More:
 
 Accepted on the user route and, before anything else is checked, under sudo or root (the same answer, exit 0; they read no evidence, open no store and start nothing). `isedraf help` naming anything else exits 64 and lists the valid commands.
 
-`isedraf`, `isedraf help`, `isedraf help --all`, `isedraf help --help`, `isedraf help -h`, `isedraf --help`, `isedraf -h`, `isedraf --version`, `isedraf help help`, `isedraf help audit`, `isedraf help evaluate`, `isedraf help explain`, `isedraf help baseline`, `isedraf help baseline approve`, `isedraf help list`, `isedraf help report`, `isedraf help identity`, `isedraf help inventory`
+`isedraf`, `isedraf help`, `isedraf help --all`, `isedraf help --help`, `isedraf help -h`, `isedraf --help`, `isedraf -h`, `isedraf --version`, `isedraf help help`, `isedraf help audit`, `isedraf help evaluate`, `isedraf help explain`, `isedraf help baseline`, `isedraf help baseline approve`, `isedraf help list`, `isedraf help verify`, `isedraf help report`, `isedraf help identity`, `isedraf help inventory`
 
 ## Native criteria
 
@@ -84,6 +84,8 @@ Approve a reference:
 View results:
   list              list committed runs, evaluations, the baseline and saved
                     reports
+  verify            verify the internal integrity of your evidence store,
+                    read-only
   report            show the report of the latest committed run
 
 Developer:
@@ -377,6 +379,38 @@ Examples:
   isedraf list
   isedraf list --all
   sudo isedraf list
+```
+
+### `isedraf verify`
+
+```text
+usage: isedraf verify
+
+Verify the internal integrity of your evidence store, read-only.
+
+What it does:   verifies the evidence store from its bytes, read-only;
+                collects, recovers and writes nothing
+Who runs it:    your normal user, on your store. This version does not verify
+                the system store; sudo isedraf verify is refused
+What it writes: nothing; it takes no lock and never recovers or repairs the
+                store
+
+Options:
+  --help         this help
+
+Exit codes:
+  isedraf verify:
+    0    every object the ledger binds verified (an absent store too: nothing
+         to verify)
+    64   a proven integrity problem, each one named; nothing was written
+    66   no definitive result: the store changed while it was read, or its last
+         ledger record is incomplete (an append in progress or an interrupted
+         one); run it again
+    67   the evidence store cannot be used; nothing was collected
+    70   refused under root or sudo; nothing was collected
+
+Examples:
+  isedraf verify
 ```
 
 ### `isedraf report`

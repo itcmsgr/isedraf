@@ -250,6 +250,25 @@ class Relay(unittest.TestCase):
         with self.assertRaises(ValueError):
             outer.stop_argv("/etc/passwd")
 
+    def test_every_routes_unit_can_be_stopped(self):
+        """v0.7 self-audit F-3 (AUTH-020, AUTH-033, AUTH-034): the stop accepted only the
+        audit, report and list prefixes, so an interrupted `sudo isedraf evaluate` or
+        `sudo isedraf baseline approve` raised ValueError in the outer entry - a traceback,
+        exit 1 and a unit left running. Each route's unit, by the name its own builder
+        gives it, has its fixed stop."""
+        run_id = "RUN-20261010T000000Z-" + "a" * 16
+        built = [outer.unit_argv(run_id), outer.report_unit_argv(run_id, "markdown"),
+                 outer.evaluate_unit_argv(run_id), outer.baseline_unit_argv(run_id),
+                 outer.list_unit_argv(run_id, "newest")]
+        prefixes = []
+        for argv in built:
+            unit = [a for a in argv if a.startswith("--unit=")][0][len("--unit="):]
+            prefixes.append(unit[:-len(run_id)])
+            self.assertEqual(outer.stop_argv(run_id, prefixes[-1])[-1], unit + ".service")
+        self.assertEqual(sorted(prefixes), sorted(outer.UNIT_PREFIXES))
+        with self.assertRaises(ValueError):
+            outer.stop_argv(run_id, "isedraf-other-")
+
     # -- volume: no buffering in memory, no deadlock -----------------------------------------
 
     def test_large_interleaved_output_neither_deadlocks_nor_loses_bytes(self):

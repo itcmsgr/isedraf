@@ -77,7 +77,8 @@ class Bundle(unittest.TestCase):
         created, sds, run, _evt = snapshot.new_ids()
         built = snapshot.build(
             ident, sds, run, created, "DEV", "test",
-            coverage_manifest=a_manifest(refused) if coverage_manifest else None)
+            coverage_manifest=a_manifest(refused) if coverage_manifest else None,
+            runtime=snapshot.runtime_object())     # D-133: every committing route writes it
         path = snapshot.commit(self.root, built, sds)
         return path, built
 
@@ -101,7 +102,7 @@ class BoundAndVerified(Bundle):
         declared = self.core(path)["auxiliary_artifacts"]
         self.assertEqual(sorted(declared),
                          ["coverage/evidence_limits.json",
-                          "method/host_identity.json"])
+                          "method/host_identity.json", "method/runtime.json"])
 
     def test_the_declaration_is_a_map_not_an_ordered_array(self):
         # NORM-037: an array-typed field in W1-A needs a declared total ordering. A map
@@ -115,7 +116,7 @@ class BoundAndVerified(Bundle):
         # branch does not merge before it lands.
         self.assertEqual(sorted(snapshot.AUXILIARY_ARTIFACTS),
                          ["coverage/evidence_limits.json",
-                          "method/host_identity.json",
+                          "method/host_identity.json", "method/runtime.json",
                           "sections/accounts.json", "sections/authorizedkeys.json",
                           "sections/hostname.json", "sections/inventory.json",
                           "sections/loginpolicy.json", "sections/mounts.json",
@@ -253,7 +254,7 @@ class CoverageDigestIsRetained(Bundle):
     def test_a_snapshot_without_coverage_binds_only_method(self):
         path, _ = self.commit(coverage_manifest=False)
         self.assertEqual(sorted(self.core(path)["auxiliary_artifacts"]),
-                         ["method/host_identity.json"])
+                         ["method/host_identity.json", "method/runtime.json"])
         self.assertEqual(verify.verify_snapshot(path), [])
 
 

@@ -31,6 +31,9 @@ _ASSESSMENT_LABELS = (
 )
 
 
+INTERPRETER_NOT_RECORDED = "not recorded (the run was written before ISEDRAF recorded it)"
+
+
 def to_json(report, indent=2):
     return json.dumps(report, indent=indent, sort_keys=True, ensure_ascii=False) + "\n"
 
@@ -123,6 +126,23 @@ def _max_age_markdown(block):
     return out + [""]
 
 
+def not_evaluated_lines(summary):
+    """The NOT_EVALUATED results in two groups, as the model read them (v0.7 owner review)."""
+    if not summary or not summary.get("count"):
+        return []
+    lines = ["%d of %d criteria are NOT_EVALUATED; not evaluated is never a pass or a failure."
+             % (summary["count"], summary["of"])]
+    if summary["needs_full_audit"]:
+        lines.append("%d need a Full Audit (`sudo isedraf audit`), which this run was not: %s."
+                     % (len(summary["needs_full_audit"]), ", ".join(summary["needs_full_audit"])))
+    if summary["other"]:
+        named = ", ".join("%s (%s)" % (o["criterion_id"], o["reason_code"])
+                          for o in summary["other"])
+        lines.append("%d not evaluated for the reason in its row: %s."
+                     % (len(summary["other"]), named))
+    return lines
+
+
 def _native_markdown(native, nullok=None):
     out = ["## Native criteria", "", "*%s*" % NATIVE_FRAMING, ""]
     status = native.get("status")
@@ -138,6 +158,9 @@ def _native_markdown(native, nullok=None):
             r["criterion_id"], r["criterion_version"], r["result"],
             r.get("finding_severity") or "—", r["reason"].replace("|", "\\|")))
     out.append("")
+    summary = not_evaluated_lines(native.get("not_evaluated"))
+    if summary:
+        out += ["- %s" % line for line in summary] + [""]
     for r in native.get("results") or []:
         for o in r.get("observations") or []:
             out.append("- %s observed %s" % (r["criterion_id"], _observed(o)))
@@ -290,6 +313,8 @@ def to_markdown(report):
                    % (ident["evidence_root"], ident.get("state_root_class")))
         if ident.get("run_mode"):
             out.append("| Run mode | %s |" % ident["run_mode"])
+        if "interpreter" in ident:
+            out.append("| Interpreter | %s |" % (ident["interpreter"] or INTERPRETER_NOT_RECORDED))
         if "acquisition_authority" in report:
             out.append("| Acquisition authority | %s |"
                        % (report["acquisition_authority"] or "not recorded (no evidence-limits record)"))
@@ -615,6 +640,9 @@ def to_html(report):
         w("<tr><th>%s</th><td>%s</td></tr>\n" % (_esc(label), _esc(value)))
     if ident.get("run_mode"):
         w("<tr><th>Run mode</th><td>%s</td></tr>\n" % _esc(ident["run_mode"]))
+    if "interpreter" in ident:
+        w("<tr><th>Interpreter</th><td>%s</td></tr>\n"
+          % _esc(ident["interpreter"] or INTERPRETER_NOT_RECORDED))
     if "acquisition_authority" in report:
         w("<tr><th>Acquisition authority</th><td>%s</td></tr>\n"
           % _esc(report["acquisition_authority"] or "not recorded (no evidence-limits record)"))
@@ -661,6 +689,8 @@ def to_html(report):
                 for line in nullok_lines(nullok):
                     w('<tr><th></th><td colspan="2">%s</td></tr>\n' % _esc(line))
         w("</table>\n")
+        for line in not_evaluated_lines(native.get("not_evaluated")):
+            w('<p class="reason">%s</p>\n' % _esc(line.replace("`", "")))
     w("</div>\n")
 
     cmp_ = report.get("baseline_comparison") or {"status": "NOT_EVALUATED",

@@ -60,8 +60,9 @@ Separate from evaluation result, with separate counters.
 
 ## Evaluation result
 
-`PASS` · `FAIL` · `NOT_APPLICABLE` · `MANUAL_REVIEW` · `NOT_EVALUATED` (D-121). Only `COLLECTED`
-evidence yields a result other than `NOT_EVALUATED`. `PARTIAL` is a collection status only, and
+`PASS` · `FAIL` · `NOT_APPLICABLE` · `MANUAL_REVIEW` · `NOT_EVALUATED` (D-121). Only `COLLECTED` sources
+yield a result other than `NOT_EVALUATED`, judged per source the criterion reads, not per area; collected evidence that
+does not establish what a criterion needs also gives `NOT_EVALUATED`, with its reason code. `PARTIAL` is a collection status only, and
 `MISMATCH` is a dimension relationship and delta primitive.
 
 **`NOT_TESTED` is never `PASS`.** It never becomes `REMOVED` and never becomes an improvement.

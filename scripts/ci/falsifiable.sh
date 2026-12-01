@@ -1201,6 +1201,27 @@ inject "Report maximum password age: an empty field is shown as 99999 days" \
   'sed -i "s|        return (\"NO_LIMIT\", None, \"field empty\")|        return (\"DAYS\", 99999, \"as written\")|" lib/isedraf/report/model.py' \
   'FAILED|Error'
 
+# D-133 point 4: method/runtime.json, required by contract per run.
+inject "Runtime provenance: the per-run contract rule is skipped" \
+  'python3 tests/test_runtime_provenance.py' \
+  'sed -i "s|    if (runtime not in seen and snapshot_mod.runtime_required(core.get(\"engine_version\"))|    if (False and snapshot_mod.runtime_required(core.get(\"engine_version\"))|" lib/isedraf/verify.py' \
+  'FAILED|Error'
+
+inject "Runtime provenance: the audit route stops writing method/runtime.json" \
+  'python3 tests/test_runtime_provenance.py' \
+  'sed -i "s|                                   runtime=snapshot.runtime_object())|                                   runtime=None)|" lib/isedraf/cli.py' \
+  'FAILED|Error'
+
+inject "Runtime provenance: an rc version sorts before its dev version" \
+  'python3 tests/test_runtime_provenance.py' \
+  'sed -i "s|_STAGES = {\"dev\": 0, \"alpha\": 1, \"beta\": 2, \"rc\": 3}|_STAGES = {\"dev\": 3, \"alpha\": 1, \"beta\": 2, \"rc\": 0}|" lib/isedraf/snapshot.py' \
+  'FAILED|Error'
+
+inject "Runtime provenance: the Full Audit launcher refuses method/runtime.json" \
+  'python3 tests/test_runtime_provenance.py' \
+  'sed -i "s|BUNDLE_FILES = (\"manifest.json\", \"method/host_identity.json\", \"method/runtime.json\",|BUNDLE_FILES = (\"manifest.json\", \"method/host_identity.json\",|" lib/isedraf/launcher/store.py' \
+  'FAILED|Error'
+
 inject "PAM a bracketed control is collapsed to a single token" \
   'python3 tests/test_pam_adversarial.py' \
   'sed -i "s|        return model.BRACKETED, actions, text\[close + 1:\].strip(), True|        return model.BRACKETED, None, text[close + 1:].strip(), True|" lib/isedraf/pam/sources.py' \
@@ -2434,10 +2455,11 @@ inject "D-115 the registry becomes a recursive directory walk" \
   'python3 - <<PYX
 import pathlib
 p = pathlib.Path("lib/isedraf/snapshot.py"); s = p.read_text()
-old = "AUXILIARY_ARTIFACTS = (\"coverage/evidence_limits.json\", \"method/host_identity.json\")\n"
+old = ("AUXILIARY_ARTIFACTS = (\"coverage/evidence_limits.json\", \"method/host_identity.json\",\n"
+       "                       \"method/runtime.json\")\n")
 assert old in s, "mutation anchor miss"
-new = ("AUXILIARY_ARTIFACTS = (\"coverage/evidence_limits.json\",\n"
-       "                       \"method/host_identity.json\", \"coverage/.nfs-swap\")\n")
+new = ("AUXILIARY_ARTIFACTS = (\"coverage/evidence_limits.json\", \"method/host_identity.json\",\n"
+       "                       \"method/runtime.json\", \"coverage/.nfs-swap\")\n")
 p.write_text(s.replace(old, new))
 PYX' \
   'FAILED|Error'
@@ -2968,9 +2990,9 @@ inject "P5 the audit route stops recording its run mode" \
   'python3 - <<PYX
 import pathlib
 p = pathlib.Path("lib/isedraf/cli.py"); s = p.read_text()
-old = "run_mode=stateroot.RUN_MODE_OF_CLASS[state_root_class])"
+old = "run_mode=stateroot.RUN_MODE_OF_CLASS[state_root_class],"
 assert old in s, "mutation anchor miss"
-p.write_text(s.replace(old, "run_mode=None)", 1))
+p.write_text(s.replace(old, "run_mode=None,", 1))
 PYX' \
   'FAILED|Error'
 

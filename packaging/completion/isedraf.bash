@@ -74,7 +74,7 @@ _isedraf() {
         "")
             case "$cur" in
                 -*) _isedraf_words "--help --version" ;;
-                *) _isedraf_words "help audit evaluate explain baseline list report identity inventory" ;;
+                *) _isedraf_words "help audit evaluate explain baseline list verify report identity inventory" ;;
             esac ;;
         baseline)
             _isedraf_words "approve --help" ;;
@@ -82,7 +82,7 @@ _isedraf() {
             case "$cur" in
                 -*) _isedraf_words "--help --all" ;;
                 *)
-                    if [ "$nargs" -eq 0 ]; then _isedraf_words "help audit evaluate explain baseline list report identity inventory"; fi ;;
+                    if [ "$nargs" -eq 0 ]; then _isedraf_words "help audit evaluate explain baseline list verify report identity inventory"; fi ;;
             esac ;;
         "audit")
             case "$cur" in
@@ -110,6 +110,11 @@ _isedraf() {
             case "$cur" in
                 -*) _isedraf_words "--help --all" ;;
                 *) _isedraf_words "--help --all" ;;
+            esac ;;
+        "verify")
+            case "$cur" in
+                -*) _isedraf_words "--help" ;;
+                *) _isedraf_words "--help" ;;
             esac ;;
         "report")
             case "$cur" in

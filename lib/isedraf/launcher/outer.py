@@ -194,7 +194,15 @@ def list_unit_argv(run_id, scope):
         PYTHON, "-IB", "-c", LIST_ENTRY, run_id, scope]
 
 
+# Every route's unit name prefix. The stop admits exactly these (v0.7 self-audit F-3: it once
+# admitted only three of the five, so an interrupted evaluate or baseline approve crashed).
+UNIT_PREFIXES = ("isedraf-audit-", "isedraf-report-", "isedraf-evaluate-", "isedraf-baseline-",
+                 "isedraf-list-")
+
+
 def _systemd_run(prefix, run_id, properties):
+    if prefix not in UNIT_PREFIXES:
+        raise ValueError("not an ISEDRAF unit prefix: %r" % (prefix,))
     argv = [SYSTEMD_RUN, "--wait", "--pipe", "--quiet", "--collect", "--unit=" + prefix + run_id]
     for prop in properties:
         argv += ["--property", prop]
@@ -248,7 +256,7 @@ def stop_argv(run_id, prefix="isedraf-audit-"):
     """The fixed stop of one run's unit. Only the run id varies, and it is never a path."""
     if not ids.ID_RE.match(run_id or "") or not run_id.startswith("RUN-"):
         raise ValueError("not a run identifier: %r" % (run_id,))
-    if prefix not in ("isedraf-audit-", "isedraf-report-", "isedraf-list-"):
+    if prefix not in UNIT_PREFIXES:
         raise ValueError("not an ISEDRAF unit prefix: %r" % (prefix,))
     return [SYSTEMCTL, "kill", "--kill-whom=all", "--signal=SIGUSR2",
             "%s%s.service" % (prefix, run_id)]

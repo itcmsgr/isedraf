@@ -27,6 +27,7 @@ isedraf.cli,lib/isedraf/cli.py,cmd_identity,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,cmd_inventory,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,cmd_list,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,cmd_report,FS_WRITE,write,yes
+isedraf.cli,lib/isedraf/cli.py,cmd_verify,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,main,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,show,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,write,FS_WRITE,write,yes
@@ -146,6 +147,7 @@ isedraf.pam.acquire,lib/isedraf/pam/acquire.py,collect,FS_READ,read_file_lossles
 isedraf.pam.acquire,lib/isedraf/pam/acquire.py,load,FS_READ,read_file_lossless,no
 isedraf.report,lib/isedraf/report/__init__.py,write,FS_READ,open,no
 isedraf.report,lib/isedraf/report/__init__.py,write,FS_WRITE,fsync makedirs write,no
+isedraf.report.model,lib/isedraf/report/model.py,_interpreter,FS_READ,open read,no
 isedraf.report.model,lib/isedraf/report/model.py,committed_run,FS_READ,listdir open read,no
 isedraf.report.model,lib/isedraf/report/model.py,identity_evidence,FS_READ,open read,no
 isedraf.report.model,lib/isedraf/report/model.py,native_results,FS_READ,open read,no
@@ -177,6 +179,10 @@ isedraf.stateroot,lib/isedraf/stateroot.py,storage_suitability,FS_READ,open read
 isedraf.stateroot,lib/isedraf/stateroot.py,user_root,ENVIRONMENT,environ,no
 isedraf.stateroot,lib/isedraf/stateroot.py,write_file,FS_READ,open,no
 isedraf.stateroot,lib/isedraf/stateroot.py,write_file,FS_WRITE,fsync write,no
+isedraf.storecheck,lib/isedraf/storecheck.py,_bound_snapshot,FS_READ,open read,no
+isedraf.storecheck,lib/isedraf/storecheck.py,_listdir,FS_READ,listdir,no
+isedraf.storecheck,lib/isedraf/storecheck.py,_loader,FS_READ,open read,no
+isedraf.storecheck,lib/isedraf/storecheck.py,load,FS_READ,open read,no
 isedraf.sudo.acquire,lib/isedraf/sudo/acquire.py,_collect_supervised,FS_READ,read,yes
 isedraf.supervisor.frame,lib/isedraf/supervisor/frame.py,_check,FS_READ,lstat stat,no
 isedraf.supervisor.frame,lib/isedraf/supervisor/frame.py,decode,FS_READ,lstat,no

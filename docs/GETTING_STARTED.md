@@ -10,8 +10,9 @@ anything about how ISEDRAF is built.
 
 ## What you need
 
-- A Linux host with Python 3.6 or later as `python3` (or a newer `python3.x`). ISEDRAF
-  uses the interpreter the host already has and never installs one.
+- A Linux host with Python 3.6 or later as `python3` (or a newer `python3.x`, or
+  `/usr/libexec/platform-python` on a stock AlmaLinux 8). ISEDRAF uses the interpreter
+  the host already has and never installs one.
 - A normal user account for the standard audit, and a home directory, or
   `XDG_STATE_HOME`, on a local filesystem such as ext4, XFS or btrfs.
 - For Full Audit: `sudo`, systemd, and Debian 12, Ubuntu 24.04, Rocky Linux 9 or
@@ -57,6 +58,16 @@ evidence store and never offers a snapshot ID. Without `bash-completion` nothing
 provided. After `sudo isedraf`, completion offers the same commands as for your user; under
 sudo only `audit`, `report` (`--json`, `--html`), `evaluate` and `baseline approve` run.
 
+### Check what you installed
+
+1. *Which code am I running?* `/usr/lib/isedraf/`: readable Python, and no bytecode is
+   written.
+2. *Which build did it come from?* `cat /usr/share/isedraf/SOURCE` names the version and the
+   commit the package was built from. It is an ordinary file, so it is installed even where
+   the system leaves out documentation (openSUSE does, with `rpm.install.excludedocs = yes`).
+   Where the documentation is installed, `/usr/share/doc/isedraf/SOURCE` holds the same bytes.
+3. *Are the installed files the packaged ones?* `dpkg --verify isedraf` or `rpm -V isedraf`.
+
 To try ISEDRAF without installing, run it from the checkout: `./bin/isedraf audit`.
 
 ## Run it once
@@ -73,7 +84,7 @@ shortened):
 
 ```text
 ------------------------------------------------------------------------------
-ISEDRAF 0.6.0 | isedraf audit
+ISEDRAF 0.7.0 | isedraf audit
 Standard Audit, your personal evidence store
 snapshot SDS-20261115T065303Z-2a8c61d4974efe03, collected 2026-11-15T06:53:03Z
 ------------------------------------------------------------------------------
@@ -187,7 +198,7 @@ says why.
 
 | Message says | Exit | What to do |
 |---|---|---|
-| Under sudo or root, ISEDRAF runs only: (then one line each for `sudo isedraf audit`, `report`, `evaluate`, `baseline approve`, `list`, whether anything was written, and the private export command) | 70 | run other commands as your normal user; under sudo, `baseline approve` takes no snapshot name. `sudo isedraf help`, `--help` and `--version` are answered, never refused |
+| Under sudo or root, ISEDRAF runs only: (then one line each for `sudo isedraf audit`, `report`, `evaluate`, `baseline approve`, `list`, whether anything was written, and the private export command) | 70 | run other commands as your normal user; under sudo, `baseline approve` takes no snapshot name. `sudo isedraf help [command]`, `sudo isedraf --help` and `sudo isedraf --version` are answered; `sudo isedraf <command> --help` is refused like the command |
 | this session was started through sudo for a non-root account (SUDO_USER is set) | 70 | log in as that account directly, for example `su - <account>`, and run `isedraf` there |
 | FULL_AUDIT_UNSUPPORTED | 70 | Full Audit needs systemd and one of the four platforms above |
 | ENGINE_IDENTITY_MISSING | 70 | reinstall the package, which declares the `isedraf` account |
@@ -226,6 +237,7 @@ development and testing, and it is refused under root and sudo.
 | `isedraf audit` | collect all ten areas once and commit one run |
 | `isedraf report` | render the last committed run; `--json`, `--html`, `--save` |
 | `isedraf list` | what your store holds: committed runs, evaluations, the baseline, saved reports with their paths; `--all` for every entry |
+| `isedraf verify` | check your store's internal integrity, read-only: the ledger chain, every run it binds and the baseline in force; exit 0 verified, 64 a problem found, 66 inconclusive (run it again) |
 | `sudo isedraf list` | what the system store holds, read-only: Full Audit runs, the baseline, evaluation identities; `--all` for every entry |
 | `sudo isedraf audit` | Full Audit; commits to `/var/lib/isedraf` |
 | `sudo isedraf report` | render the last Full Audit run, read-only; `--json` or `--html` |
@@ -241,8 +253,9 @@ development and testing, and it is refused under root and sudo.
 | `isedraf help <command>` or `isedraf <command> --help` | one command: what it does, who runs it, what it writes, its exit codes and examples; an unknown command exits 64 and lists the valid ones |
 | `isedraf --version` | print the version |
 
-Help and the version work the same under `sudo` (`sudo isedraf help`, `sudo isedraf --help`,
-`sudo isedraf --version`): they read no evidence, open no store and start nothing. Under sudo they
+Help and the version work the same under `sudo` in these forms: `sudo isedraf help`, `sudo isedraf help <command>`, `sudo isedraf --help`,
+and `sudo isedraf --version`; `sudo isedraf <command> --help` is refused with exit 70. They read no
+evidence, open no store and start nothing. Under sudo they
 need `/usr/bin/python3`; on a host without it (a stock AlmaLinux 8 has only `platform-python`)
 they are refused with exit 70, and `isedraf help` as your normal user gives the same text.
 

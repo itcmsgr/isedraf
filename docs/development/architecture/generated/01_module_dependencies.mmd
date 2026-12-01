@@ -85,6 +85,7 @@ graph TD
     isedraf_cli --> isedraf_snapshot
     isedraf_cli --> isedraf_space
     isedraf_cli --> isedraf_stateroot
+    isedraf_cli --> isedraf_storecheck
     isedraf_cli --> isedraf_summary
     isedraf_cli --> isedraf_verify
     isedraf_commands --> isedraf
@@ -295,6 +296,11 @@ graph TD
     isedraf_ssh_sources --> isedraf
     isedraf_ssh_sources --> isedraf_ssh_model
     isedraf_ssh_sources --> isedraf_textbytes
+    isedraf_storecheck --> isedraf
+    isedraf_storecheck --> isedraf_baseline
+    isedraf_storecheck --> isedraf_baseline_revision
+    isedraf_storecheck --> isedraf_ledger
+    isedraf_storecheck --> isedraf_verify
     isedraf_sudo_acquire --> isedraf
     isedraf_sudo_acquire --> isedraf_coverage
     isedraf_sudo_acquire --> isedraf_fixedop

@@ -167,7 +167,8 @@ object named here has a frozen field table.
 Where a component is a hash it is the **raw 32-byte digest**, never the rendered `sha256:` string.
 
 **`ISEDRAF:AUXILIARY-ARTIFACT:V1` (`D-115`).** Authoritative auxiliary bundle artifacts —
-currently `method/host_identity.json` and, when produced, `coverage/evidence_limits.json` —
+currently `method/host_identity.json`, when produced `coverage/evidence_limits.json`, and the runtime
+record below —
 are bound by digest in `manifest_core.auxiliary_artifacts` and therefore participate in
 `manifest_hash` and the ledger chain. They are **not** incorporated into `state_hash`. A
 separate domain is what keeps an auxiliary digest from ever being mistaken for a state hash.
@@ -180,6 +181,13 @@ the same way. The set is closed: at most ten files per snapshot, drawn only from
 domain's collector output, with its collection status and reason — never a rendered report, which
 stays under `STORE-001`'s `reports/`; `HLD-032` therefore holds. They enter neither `state_hash` nor
 `coverage_digest`, and the `sections/` directory is distinct from `manifest_core.sections`.
+
+**Runtime record (`D-115`, extended by `D-133`).** `method/runtime.json` holds the implementation and
+full version of the interpreter that ran the collection, and nothing else. It is bound the same way and
+enters neither `state_hash`, nor `coverage_digest`, nor any field that decides baseline comparability.
+It is required per run, by the run's recorded ISEDRAF version (`0.7.0-dev` or later, in the project's
+version order); a run of an earlier version without it reads "not recorded". The W1-A golden-vector
+builder path writes no runtime record, so no vector byte changes.
 
 Three identities remain distinct and SHALL NOT be conflated:
 
