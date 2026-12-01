@@ -14,7 +14,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS
 This page renders the registry record, exactly as `isedraf explain ISE-ACCOUNT-003` does. The record is the only description of the criterion.
 
 ```text
-ISE-ACCOUNT-003  (version 1, EXPERIMENTAL)
+ISE-ACCOUNT-003  (version 2, EXPERIMENTAL)
 Duplicate Local UIDs
 Introduced in ISEDRAF 0.3.0. Needs at least a Standard Audit: /etc/passwd is
   world-readable; a Standard Audit collects it; that is necessary, not
@@ -40,6 +40,8 @@ Facts required
     INCLUDE widens it
   - for every local passwd record: the exact name bytes, the numeric UID and
     the line
+  - for a name repeated on several lines with one UID: the primary GID, home
+    directory and shell of each of those lines
 
 Dimensions
   declared  the local passwd file as read in the committed snapshot
@@ -67,7 +69,11 @@ How it is evaluated
                    judgement this criterion does not make, so the lines are
                    listed for a person to decide. Repeated lines of one name
                    with the same UID are listed as an observation and do not
-                   change the result.
+                   change the result: the observation names the lines and, for
+                   each of primary GID, home and shell whose value differs
+                   between them, its value on each line; identical lines keep
+                   the short note. Which of the lines the system resolves is
+                   not stated.
     PASS           the evidence is sufficient and every UID belongs to exactly
                    one name.
   Never produced: NOT_APPLICABLE
@@ -102,6 +108,16 @@ Evidence pointers
   - sections/accounts.json
       /evidence/local_accounts/<i>/passwd_line
       line of each record
+  - sections/accounts.json
+      /evidence/local_accounts/<i>/primary_gid
+      primary GID of a repeated line, cited when it differs between the lines
+  - sections/accounts.json
+      /evidence/local_accounts/<i>/home
+      home directory of a repeated line, cited when it differs between the
+      lines
+  - sections/accounts.json
+      /evidence/local_accounts/<i>/shell
+      shell of a repeated line, cited when it differs between the lines
 
 Manual verification (read-only)
   Read-only: `cut -d: -f3 /etc/passwd | sort | uniq -d` lists UIDs that appear

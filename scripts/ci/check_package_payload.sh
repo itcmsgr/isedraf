@@ -104,14 +104,26 @@ if [ -n "$DEB" ] && [ -n "$RPM" ] && command -v rpm >/dev/null 2>&1; then
         bad "the bash completion is missing from a package or differs from packaging/completion/isedraf.bash"
     fi
     # D-129 (owner ruling 2026-11-14): both formats record the one commit they were built from.
-    SRC=usr/share/doc/isedraf/SOURCE
-    ar p "$DEB" data.tar.gz 2>/dev/null | tar xzO --wildcards "*$SRC" > "$D/debsrc" 2>/dev/null
-    (cd "$D" && rpm2cpio "$RPM" 2>/dev/null | cpio -i --quiet --to-stdout "./$SRC" \
-        > "$D/rpmsrc" 2>/dev/null)
-    if grep -Eq '^source commit: [0-9a-f]{40}$' "$D/debsrc" && cmp -s "$D/debsrc" "$D/rpmsrc"; then
-        ok "deb and rpm record the same source commit ($(sed -n 's/^source commit: //p' "$D/debsrc" | cut -c1-12))"
+    # v0.7 (owner, 2026-11-28, option A): the record is two regular files with the same bytes,
+    # the primary one outside the documentation (excludedocs drops doc files). Both paths, in
+    # both formats, must hold identical bytes that name the commit this checkout is at.
+    SRC=usr/share/isedraf/SOURCE
+    DOCSRC=usr/share/doc/isedraf/SOURCE
+    for p in "$SRC" "$DOCSRC"; do
+        n=$(echo "$p" | tr '/' '_')
+        ar p "$DEB" data.tar.gz 2>/dev/null | tar xzO --wildcards "*$p" > "$D/deb$n" 2>/dev/null
+        (cd "$D" && rpm2cpio "$RPM" 2>/dev/null | cpio -i --quiet --to-stdout "./$p" \
+            > "$D/rpm$n" 2>/dev/null)
+    done
+    p1=$(echo "$SRC" | tr '/' '_'); p2=$(echo "$DOCSRC" | tr '/' '_')
+    head_commit=$(git rev-parse HEAD 2>/dev/null)
+    named=$(sed -n 's/^source commit: //p' "$D/deb$p1")
+    if grep -Eq '^source commit: [0-9a-f]{40}$' "$D/deb$p1" && cmp -s "$D/deb$p1" "$D/rpm$p1" \
+            && cmp -s "$D/deb$p1" "$D/deb$p2" && cmp -s "$D/deb$p1" "$D/rpm$p2" \
+            && { [ -z "$head_commit" ] || [ "$named" = "$head_commit" ]; }; then
+        ok "deb and rpm record the same source commit at /$SRC and /$DOCSRC, identical bytes ($(echo "$named" | cut -c1-12))"
     else
-        bad "the source record ($SRC) is missing from a package, names no commit, or differs between deb and rpm"
+        bad "the source record is missing from /$SRC or /$DOCSRC in a package, differs between them or between deb and rpm, or does not name this checkout's commit"
     fi
     rm -rf "$D"
 fi

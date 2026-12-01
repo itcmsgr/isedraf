@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS
 # Evidence model
 
 This page explains what ISEDRAF records, what each status means, and why a run can be
-trusted as a record of what was collected. It describes ISEDRAF 0.6.
+trusted as a record of what was collected.
 
 ## Collecting is not judging
 
@@ -27,6 +27,7 @@ snapshots/SDS-<time>-<random>/
   manifest.json            what the run contains, with a digest of every file
   state/host_identity.json the pseudonymous host id
   method/host_identity.json how the host id was derived
+  method/runtime.json      which Python ran the collection (from 0.7)
   sections/<area>.json     one file per collected area, ten in all
   coverage/evidence_limits.json  what the run could and could not observe
 ```
@@ -127,7 +128,7 @@ is evaluated again rather than reinterpreted.
 | PASS · FAIL | the criterion's evidence satisfies or violates its definition |
 | NOT_APPLICABLE | a condition recorded in the same run makes the criterion not apply |
 | MANUAL_REVIEW | the evidence is complete but does not decide the answer; a person must |
-| NOT_EVALUATED | the evidence the criterion needs was not completely collected |
+| NOT_EVALUATED | the sources the criterion reads were not completely collected, or were collected but do not establish what it needs; the reason code says which |
 
 A FAIL gives a security finding at the criterion's severity; a MANUAL_REVIEW gives a review
 finding. Only completely collected evidence gives a result other than NOT_EVALUATED. Each

@@ -116,6 +116,8 @@ The run panel identifies exactly which evidence the report describes.
 - **Evidence class** is USER_PRODUCTION for a standard audit, SYSTEM_PRODUCTION for a
   Full Audit, DEV for a development run.
 - **Run mode** is STANDARD_AUDIT or FULL_AUDIT; runs committed by 0.1.x carry none.
+- **Interpreter** is the Python that ran the collection, from the run's `method/runtime.json`; a
+  run written before 0.7 reads "not recorded".
 - **Evidence verification** is the result of re-checking the run's digests and the ledger
   chain at render time. A Full Audit report adds **Verification scope**: the ledger chain
   and the reported run.
@@ -145,6 +147,27 @@ declared configuration (the files), the global effective configuration (`sshd -T
 only) and the Match-dependent values, which are NOT_TESTED because `sshd -T` ran without a
 connection context. COLLECTED for the area never means every connection's settings are
 known.
+
+## Native criteria
+
+The native criteria part lists the evaluation of this run: one row per criterion with its result,
+the finding severity for a FAIL or MANUAL_REVIEW, and the reason, followed by what each criterion
+observed and its scope. It is rendered from the committed evaluation; with no evaluation it says how
+to make one. A result covers only the evidence its criterion names.
+
+When some results are NOT_EVALUATED, the part ends with why, in two groups. The first group is the
+criteria whose minimum route is a Full Audit, in a run that was not one. The second is every other
+NOT_EVALUATED, with its reason code. A Debian 13 Standard Audit, for example, ends with:
+
+```text
+- 11 of 14 criteria are NOT_EVALUATED; not evaluated is never a pass or a failure.
+- 10 need a Full Audit (`sudo isedraf audit`), which this run was not: ISE-ACCOUNT-002, ...
+- 1 not evaluated for the reason in its row: ISE-AUTH-001 (PLATFORM_SUPPORT_NOT_EVIDENCED).
+```
+
+A Full Audit runs on Debian 12, Ubuntu 24.04, Rocky Linux 9 and AlmaLinux 9; elsewhere
+`sudo isedraf audit` is refused with exit 70, and those criteria stay NOT_EVALUATED. In the JSON
+report the same data is under `native_results.not_evaluated` (report schema 7).
 
 ## Baseline comparison
 

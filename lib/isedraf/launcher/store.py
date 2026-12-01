@@ -44,7 +44,8 @@ OWNER_GID = 0
 DIRECTORIES = ("snapshots", "ledger", "tmp")
 STAGING_MODE = 0o777          # under the root-only 0700 tmp/: reachable only from inside
 BUNDLE_DIRECTORIES = ("coverage", "method", "sections", "state")
-BUNDLE_FILES = ("manifest.json", "method/host_identity.json", "state/host_identity.json",
+BUNDLE_FILES = ("manifest.json", "method/host_identity.json", "method/runtime.json",
+                "state/host_identity.json",
                 "coverage/evidence_limits.json") + snapshot.SECTION_ARTIFACTS
 FILE_BOUND = 16 * 1024 * 1024
 MANIFEST_BOUND = 1024 * 1024

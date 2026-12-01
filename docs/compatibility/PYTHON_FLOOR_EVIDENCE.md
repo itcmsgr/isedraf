@@ -4,11 +4,13 @@ SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS
 -->
 # Python floor — runtime evidence
 
-Status: EXPERIMENTAL · Evidence for an owner decision on `D-12`. **No requirement has been amended.**
+Status: EXPERIMENTAL · Runtime evidence for `D-12`: the production floor is a Python 3.6 language and API
+level (revised 2026-09-18). The sections dated 2026-09-18 are historical and describe the evidence the
+decision was taken on; the v0.7 results follow them.
 
-## The question
+## The question (historical, 2026-09)
 
-`D-12` declares `Python ≥ 3.9`. W1-C found that the interpreter is the **only** portability boundary in
+`D-12` then declared `Python ≥ 3.9`. W1-C found that the interpreter is the **only** portability boundary in
 the whole matrix, so the floor — not any distribution — decides which enterprise platforms ISEDRAF can run
 on without installing anything.
 
@@ -119,6 +121,21 @@ than `/tmp` so that it genuinely survives the reboot.
 A reboot is exactly the event that separates identity from session state. The host identity survived it
 unchanged while the run and snapshot identifiers correctly did not — which is the distinction between
 canonical state and provenance working as designed, observed rather than asserted.
+
+## v0.7 results — 2026-11-28
+
+The 2026-09-18 runs covered host identity only. In v0.7 the whole Standard Audit ran on the same two
+vendor 3.6 builds, as a normal user: audit, evaluate and report, twice, with the second run reading the
+first back. Each run records the interpreter that executed it, in `method/runtime.json`.
+
+| Platform | Interpreter recorded by the run | Route | Build | Result |
+|---|---|---|---|---|
+| AlmaLinux 8.10 | CPython 3.6.8 (`/usr/libexec/platform-python`) | RPM | `6d411a1` | PASS |
+| openSUSE Leap 15.6 | CPython 3.6.15 (`/usr/bin/python3`) | source tarball, nothing installed | `c87fc7b` | PASS |
+| openSUSE Leap 15.6 | CPython 3.6.15 | RPM installed with `zypper` | `c87fc7b` | PASS |
+
+These are development builds; the release candidate repeats the run on one 3.6 host. Exit codes,
+coverage and evidence: [the v0.7 acceptance record](../development/V0_7_RELEASE_ACCEPTANCE.md).
 
 ## The decision this evidence supports
 

@@ -104,7 +104,8 @@ def run(out=None, err=None, channel=None):
     built = snapshot.build(ident, snapshot_id, run_id, created_at,
                            stateroot.SYSTEM_PRODUCTION, ENGINE_VERSION,
                            coverage_manifest=audit.evidence_limits(sections, "/"),
-                           sections=sections, run_mode=stateroot.FULL_AUDIT)
+                           sections=sections, run_mode=stateroot.FULL_AUDIT,
+                           runtime=snapshot.runtime_object())
     previous = os.umask(0o077)
     try:
         snapshot.write_bundle(".", built)

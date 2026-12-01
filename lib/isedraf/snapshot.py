@@ -20,7 +20,9 @@
 
 """SNAP-020's manifest and SNAP-021's three files, committed by SNAP-014's ordering."""
 import os
+import re
 import shutil
+import sys
 
 from . import canonical, identity, ids, stateroot
 
@@ -34,7 +36,21 @@ SECTION = "host_identity"
 # there - an editor swap file would change the manifest - and it would also silently
 # absorb a hostile addition instead of refusing it. Adding an artifact to the bundle is a
 # contract change, so it appears here.
-AUXILIARY_ARTIFACTS = ("coverage/evidence_limits.json", "method/host_identity.json")
+AUXILIARY_ARTIFACTS = ("coverage/evidence_limits.json", "method/host_identity.json",
+                       "method/runtime.json")
+
+# D-115 as revised by D-133 (point 4): the interpreter that ran the collection. PROVENANCE: bound
+# by manifest_core, never in state_hash, never in a method fingerprint. Required by CONTRACT,
+# per run, from the ISEDRAF version that first writes it - not globally, so that a run written
+# before it still verifies and reads "not recorded".
+RUNTIME_ARTIFACT = "method/runtime.json"
+RUNTIME_SCHEMA_VERSION = 1
+RUNTIME_REQUIRED_FROM = "0.7.0-dev"
+# The project's version grammar (VERSION): X.Y.Z, optionally -dev, -alphaN, -betaN or -rcN.
+# Within one X.Y.Z: dev < alpha < beta < rc < the release itself.
+VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-(dev|alpha|beta|rc)(\d*))?$")
+_STAGES = {"dev": 0, "alpha": 1, "beta": 2, "rc": 3}
+_FINAL = 4
 
 # GA v0.1, `isedraf audit` (owner decision 2026-09-27; D-115 extension pending the
 # owner's amendment): one report section per audited domain, bound as an auxiliary
@@ -47,6 +63,43 @@ AUXILIARY_ARTIFACTS = AUXILIARY_ARTIFACTS + SECTION_ARTIFACTS
 # Which of them every snapshot must carry. `coverage/` is written only when a coverage
 # manifest was produced; `method/` always is.
 REQUIRED_AUXILIARY = ("method/host_identity.json",)
+
+
+def version_key(version):
+    """A sortable key for an ISEDRAF version string, or None outside the project's grammar."""
+    match = VERSION_RE.match(version) if isinstance(version, str) else None
+    if match is None:
+        return None
+    major, minor, patch, stage, number = match.groups()
+    return (int(major), int(minor), int(patch), _STAGES[stage] if stage else _FINAL,
+            int(number) if number else 0)
+
+
+def runtime_required(engine_version):
+    """Whether a run written by `engine_version` must carry method/runtime.json.
+
+    A version outside the project's grammar cannot be placed before the first writer, so it
+    is held to the contract (fail-safe): its run must carry the file."""
+    key = version_key(engine_version)
+    return key is None or key >= version_key(RUNTIME_REQUIRED_FROM)
+
+
+_LEVELS = {"alpha": "a", "beta": "b", "candidate": "rc"}
+
+
+def runtime_object():
+    """The interpreter running this process: implementation and full version, nothing else.
+
+    Read from the process itself. The executable path is not recorded: it can name a home
+    directory and adds nothing to the question of which interpreter ran (D-133 point 4)."""
+    info = sys.version_info
+    version = "%d.%d.%d" % (info[0], info[1], info[2])
+    if info[3] != "final":
+        version += "%s%d" % (_LEVELS.get(info[3], info[3]), info[4])
+    name = sys.implementation.name
+    return {"schema_version": RUNTIME_SCHEMA_VERSION,
+            "implementation": {"cpython": "CPython", "pypy": "PyPy"}.get(name, name),
+            "version": version}
 
 
 def auxiliary_digest(data):
@@ -117,7 +170,7 @@ def manifest_core(ident, snapshot_id, run_id, created_at, state_root_class,
 
 
 def build(ident, snapshot_id, run_id, created_at, state_root_class, engine_version,
-          coverage_manifest=None, sections=None, run_mode=None):
+          coverage_manifest=None, sections=None, run_mode=None, runtime=None):
     """Everything a snapshot needs, computed before anything touches the store.
 
     The Evidence Limits Manifest (`coverage_manifest`, schema 2, D-122) is PROVENANCE -
@@ -126,13 +179,19 @@ def build(ident, snapshot_id, run_id, created_at, state_root_class, engine_versi
     auxiliary_artifacts, so it is covered by manifest_hash and never enters state_hash: a
     change in what the collection could see is never a change in host state. It also
     carries its own coverage_digest, which is what a later comparison needs.
+
+    `runtime` (D-133 point 4) is given by every committing route; it is absent only on the W1-A
+    builder path the golden vectors freeze, whose bytes must not depend on the interpreter.
     """
     method = canonical.canonical_bytes(identity.method_object())
+    runtime_bytes = None if runtime is None else canonical.canonical_bytes(runtime)
     coverage_bytes = (None if coverage_manifest is None
                       else canonical.canonical_bytes(coverage_manifest))
     auxiliary = {"method/host_identity.json": auxiliary_digest(method)}
     if coverage_bytes is not None:
         auxiliary["coverage/evidence_limits.json"] = auxiliary_digest(coverage_bytes)
+    if runtime_bytes is not None:
+        auxiliary[RUNTIME_ARTIFACT] = auxiliary_digest(runtime_bytes)
     section_bytes = {}
     for name, obj in sorted((sections or {}).items()):
         if name not in SECTION_NAMES:
@@ -156,6 +215,7 @@ def build(ident, snapshot_id, run_id, created_at, state_root_class, engine_versi
         "coverage_digest": (None if coverage_manifest is None
                             else coverage_manifest["coverage_digest"]),
         "sections": section_bytes,
+        "runtime": runtime_bytes,
     }
 
 
@@ -175,6 +235,8 @@ def write_bundle(staging, built):
     stateroot.write_file(os.path.join(staging, "manifest.json"), built["manifest"])
     stateroot.write_file(os.path.join(staging, "method", "host_identity.json"),
                          built["method"])
+    if built.get("runtime") is not None:
+        stateroot.write_file(os.path.join(staging, RUNTIME_ARTIFACT), built["runtime"])
     if built["state"] is not None:
         os.makedirs(os.path.join(staging, "state"), mode=0o700)
         stateroot.write_file(os.path.join(staging, "state", "host_identity.json"),

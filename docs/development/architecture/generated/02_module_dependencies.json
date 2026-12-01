@@ -160,6 +160,7 @@
       "isedraf.snapshot",
       "isedraf.space",
       "isedraf.stateroot",
+      "isedraf.storecheck",
       "isedraf.summary",
       "isedraf.verify"
     ],
@@ -584,6 +585,13 @@
     ],
     "isedraf.stateroot": [],
     "isedraf.status": [],
+    "isedraf.storecheck": [
+      "isedraf",
+      "isedraf.baseline",
+      "isedraf.baseline.revision",
+      "isedraf.ledger",
+      "isedraf.verify"
+    ],
     "isedraf.sudo.acquire": [
       "isedraf",
       "isedraf.coverage",

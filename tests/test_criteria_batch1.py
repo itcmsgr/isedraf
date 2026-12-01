@@ -136,6 +136,62 @@ class Accounts(unittest.TestCase):
         r = self.run_rule("ISE-ACCOUNT-003", s)
         self.assertEqual(r[0], "PASS")
         self.assertEqual([o["kind"] for o in r[3]], ["REPEATED_ENTRY"])
+        # Identical lines keep the short note: line numbers and UID only.
+        self.assertEqual(r[3][0]["entries"], [{"passwd_line": 2, "uid": 1000},
+                                              {"passwd_line": 3, "uid": 1000}])
+        self.assertNotIn("differing_fields", r[3][0])
+        self.assertIn("(repeated identical entries are listed as observations)", r[2])
+        self.assertFalse([e for e in r[4] if e["pointer"].endswith(("/home", "/shell",
+                                                                     "/primary_gid"))])
+
+    def test_003_a_repeated_entry_shows_only_the_fields_that_differ(self):
+        # Implements: ISE-ACCOUNT-003 v2 (D-133 follow-up): line numbers, and per line only
+        # the primary GID, home or shell whose value differs; the result rules unchanged.
+        s, rows = self.synthetic()
+        twin = copy.deepcopy(rows[1])
+        twin.update(passwd_line=3, home="/srv/alice", shell="/bin/bash")
+        rows.append(twin)
+        r = self.run_rule("ISE-ACCOUNT-003", s)
+        self.assertEqual(r[:2], ("PASS", "UIDS_UNIQUE"))
+        o = r[3][0]
+        self.assertEqual(o["kind"], "REPEATED_ENTRY")
+        self.assertEqual(o["differing_fields"], ["home", "shell"])
+        self.assertEqual(o["entries"], [
+            {"passwd_line": 2, "uid": 1000, "home": "/home/alice", "shell": "/bin/sh"},
+            {"passwd_line": 3, "uid": 1000, "home": "/srv/alice", "shell": "/bin/bash"}])
+        self.assertIn("for 1 name(s) the lines differ in primary GID, home or shell", r[2])
+        self.assertNotIn("resolve", r[2])
+        cited = [e["pointer"] for e in r[4]]
+        for i in (1, 2):
+            for f in ("home", "shell"):
+                self.assertIn("/evidence/local_accounts/%d/%s" % (i, f), cited)
+            self.assertNotIn("/evidence/local_accounts/%d/primary_gid" % i, cited)
+
+    def test_003_a_differing_primary_gid_alone(self):
+        s, rows = self.synthetic()
+        twin = copy.deepcopy(rows[1]); twin.update(passwd_line=3, primary_gid=1001)
+        rows.append(twin)
+        r = self.run_rule("ISE-ACCOUNT-003", s)
+        self.assertEqual(r[0], "PASS")
+        self.assertEqual(r[3][0]["differing_fields"], ["primary_gid"])
+        self.assertEqual([e["primary_gid"] for e in r[3][0]["entries"]], [1000, 1001])
+        self.assertNotIn("home", r[3][0]["entries"][0])
+
+    def test_003_repeated_lines_beside_an_ambiguous_name_keep_manual_review(self):
+        s, rows = self.synthetic()
+        twin = copy.deepcopy(rows[1]); twin.update(passwd_line=3, shell="/bin/bash")
+        other = copy.deepcopy(rows[0]); other.update(uid=5, passwd_line=4)
+        rows.extend([twin, other])
+        r = self.run_rule("ISE-ACCOUNT-003", s)
+        self.assertEqual(r[:2], ("MANUAL_REVIEW", "NAME_WITH_SEVERAL_UIDS"))
+        self.assertEqual([o["kind"] for o in r[3]], ["NAME_WITH_UIDS", "REPEATED_ENTRY"])
+
+    def test_003_an_undefined_field_value_is_refused(self):
+        s, rows = self.synthetic()
+        twin = copy.deepcopy(rows[1]); twin.update(passwd_line=3, home=7)
+        rows.append(twin)
+        with self.assertRaises(criteria.MalformedEvidence):
+            self.run_rule("ISE-ACCOUNT-003", s)
 
     def test_003_partial_passwd_is_not_evaluated(self):
         r = self.run_rule("ISE-ACCOUNT-003", self.section(**{"etc/passwd": PASSWD + "broken\n"}))

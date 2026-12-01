@@ -233,7 +233,7 @@
     },
     {
       "criterion_id": "ISE-ACCOUNT-003",
-      "version": 1,
+      "version": 2,
       "title": "Duplicate Local UIDs",
       "lifecycle": "EXPERIMENTAL",
       "introduced_in": "0.3.0",
@@ -243,7 +243,8 @@
       "rationale": "The kernel knows accounts only by UID. Two names with the same UID are the same identity to every file, process and log entry, so actions under one cannot be told apart from actions under the other.",
       "facts_required": [
         "the collection status of etc/passwd, per source, and whether a compat INCLUDE widens it",
-        "for every local passwd record: the exact name bytes, the numeric UID and the line"
+        "for every local passwd record: the exact name bytes, the numeric UID and the line",
+        "for a name repeated on several lines with one UID: the primary GID, home directory and shell of each of those lines"
       ],
       "dimensions": {
         "declared": "the local passwd file as read in the committed snapshot",
@@ -269,7 +270,7 @@
           },
           {
             "result": "MANUAL_REVIEW",
-            "when": "the evidence is sufficient, no two different names share a UID, but one name appears on more than one line with different UIDs: which line the system resolves is a judgement this criterion does not make, so the lines are listed for a person to decide. Repeated lines of one name with the same UID are listed as an observation and do not change the result."
+            "when": "the evidence is sufficient, no two different names share a UID, but one name appears on more than one line with different UIDs: which line the system resolves is a judgement this criterion does not make, so the lines are listed for a person to decide. Repeated lines of one name with the same UID are listed as an observation and do not change the result: the observation names the lines and, for each of primary GID, home and shell whose value differs between them, its value on each line; identical lines keep the short note. Which of the lines the system resolves is not stated."
           },
           {
             "result": "PASS",
@@ -317,6 +318,21 @@
           "artifact": "sections/accounts.json",
           "pointer": "/evidence/local_accounts/<i>/passwd_line",
           "role": "line of each record"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/local_accounts/<i>/primary_gid",
+          "role": "primary GID of a repeated line, cited when it differs between the lines"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/local_accounts/<i>/home",
+          "role": "home directory of a repeated line, cited when it differs between the lines"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/local_accounts/<i>/shell",
+          "role": "shell of a repeated line, cited when it differs between the lines"
         }
       ],
       "manual_verification": "Read-only: `cut -d: -f3 /etc/passwd | sort | uniq -d` lists UIDs that appear more than once. The command changes nothing.",

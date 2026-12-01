@@ -55,7 +55,7 @@ if [ "$(/usr/bin/id -u)" = "0" ] || [ -n "${SUDO_USER:-}" ]; then
             "normal user. Help: sudo isedraf help" \
             "To export a Full Audit report privately, as your user:" \
             "  (umask 077; set -o noclobber; sudo isedraf report > ~/isedraf-report.md)" \
-            "Under sudo, ISEDRAF 0.5 - help included - runs only with /usr/bin/python3 and" \
+            "Under sudo, ISEDRAF - help included - runs only with /usr/bin/python3 and" \
             "the installed package. Not found here: $missing." >&2
         # IQ-078 / H10 (owner, 2026-11-16): v0.5 keeps /usr/bin/python3 for the root route.
         [ -x /usr/bin/python3 ] || printf '%s\n' \

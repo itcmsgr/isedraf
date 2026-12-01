@@ -352,9 +352,54 @@ def ise_account_002(section, record, digests):
 # --- ISE-ACCOUNT-003: duplicate local UIDs -------------------------------------------
 
 ACCOUNT_003 = "ISE-ACCOUNT-003"
+P_PRIMARY_GID = P_ACCOUNTS + "/<i>/primary_gid"
+P_HOME = P_ACCOUNTS + "/<i>/home"
+P_SHELL = P_ACCOUNTS + "/<i>/shell"
+# D-133 follow-up (owner, 2026-11-26): a repeated entry of one name and UID shows, per line,
+# each of these fields whose value differs between the lines; identical lines keep the
+# short note. Fixed order: it is the order of the observation and of its evidence.
+REPEATED_ENTRY_FIELDS = (("primary_gid", P_PRIMARY_GID), ("home", P_HOME), ("shell", P_SHELL))
 ACCOUNT_003_POINTERS = (
     ACCOUNT_001_POINTERS[0], (ARTIFACT_ACCOUNTS, P_STATUS), (ARTIFACT_ACCOUNTS, P_INCLUDED),
-    (ARTIFACT_ACCOUNTS, P_UID), (ARTIFACT_ACCOUNTS, P_NAME), (ARTIFACT_ACCOUNTS, P_LINE))
+    (ARTIFACT_ACCOUNTS, P_UID), (ARTIFACT_ACCOUNTS, P_NAME), (ARTIFACT_ACCOUNTS, P_LINE),
+    (ARTIFACT_ACCOUNTS, P_PRIMARY_GID), (ARTIFACT_ACCOUNTS, P_HOME),
+    (ARTIFACT_ACCOUNTS, P_SHELL))
+
+
+def _repeated_value(section, i, field):
+    """One line's primary GID, home or shell, exactly as committed; shape is checked."""
+    row = resolve(section, P_ACCOUNTS)[i]
+    if field not in row:
+        raise MalformedEvidence("%s/%d has no %s" % (P_ACCOUNTS, i, field))
+    value = row[field]
+    valid = (value is None or _int(value)) if field == "primary_gid" else (
+        value is None or isinstance(value, str))
+    if not valid:
+        raise MalformedEvidence("%s/%d/%s holds a value the account model does not define"
+                                % (P_ACCOUNTS, i, field))
+    return value
+
+
+def _repeated_entry(section, name, group):
+    """The REPEATED_ENTRY observation for one name and UID on several lines.
+
+    Each line shows its number and UID, and only the fields of REPEATED_ENTRY_FIELDS whose
+    values differ between the lines. Returns (observation, differing field names). Which
+    line the system resolves is not stated: NSS line choice is not observed."""
+    values = [(i, u, l, dict((f, _repeated_value(section, i, f))
+                             for f, _p in REPEATED_ENTRY_FIELDS)) for (i, u, l, _s) in group]
+    differing = [f for f, _p in REPEATED_ENTRY_FIELDS
+                 if len(set(v[3][f] for v in values)) > 1]
+    entries = []
+    for (_i, u, l, fields) in values:
+        entry = {"passwd_line": l, "uid": u}
+        entry.update((f, fields[f]) for f in differing)
+        entries.append(entry)
+    observation = {"name": _named(name, group[0][3]), "kind": "REPEATED_ENTRY",
+                   "entries": entries}
+    if differing:
+        observation["differing_fields"] = differing
+    return observation, differing
 
 
 def ise_account_003(section, record, digests):
@@ -382,14 +427,22 @@ def ise_account_003(section, record, digests):
     for name in sorted(ambiguous):
         observations.append({"name": _named(name, ambiguous[name][0][3]), "kind": "NAME_WITH_UIDS",
                              "entries": [{"passwd_line": l, "uid": u} for (_i, u, l, _s) in ambiguous[name]]})
+    shown = {}                                      # line index -> differing field names
     for name in sorted(repeated):
-        observations.append({"name": _named(name, repeated[name][0][3]), "kind": "REPEATED_ENTRY",
-                             "entries": [{"passwd_line": l, "uid": u} for (_i, u, l, _s) in repeated[name]]})
+        observation, differing = _repeated_entry(section, name, repeated[name])
+        observations.append(observation)
+        for (i, _u, _l, _s) in repeated[name]:
+            shown[i] = differing
     cited = set(i for v in collisions.values() for (i, _n, _l, _s) in v) | set(
         i for v in list(ambiguous.values()) + list(repeated.values()) for (i, _u, _l, _s) in v)
     for i in sorted(cited):
         for p in (P_UID, P_NAME, P_LINE):
             evidence.append(_pointer(ARTIFACT_ACCOUNTS, p.replace("<i>", str(i)), digests))
+    for i in sorted(shown):
+        for f, p in REPEATED_ENTRY_FIELDS:
+            if f in shown[i]:
+                evidence.append(_pointer(ARTIFACT_ACCOUNTS, p.replace("<i>", str(i)), digests))
+    differ = sum(1 for name in repeated if shown[repeated[name][0][0]])
     gap = _insufficient(passwd, None, included, sources=("etc/passwd",))
     if gap:
         return (NE, gap[0], gap[1], observations, evidence)
@@ -405,9 +458,15 @@ def ise_account_003(section, record, digests):
                 "name(s) appear on several lines with different UIDs, and both lines are in the "
                 "evidence; which line the system resolves needs a person" % len(ambiguous),
                 observations, evidence)
+    note = ""
+    if repeated and not differ:
+        note = " (repeated identical entries are listed as observations)"
+    elif repeated:
+        note = (" (repeated entries of one name and UID are listed as observations; for %d "
+                "name(s) the lines differ in primary GID, home or shell, shown per line)"
+                % differ)
     return ("PASS", "UIDS_UNIQUE", "in /etc/passwd as committed, every UID belongs to one name"
-            + (" (repeated identical entries are listed as observations)" if repeated else ""),
-            observations, evidence)
+            + note, observations, evidence)
 
 
 # --- ISE-ACCOUNT-004: legacy MD5 password hash schemes -------------------------------

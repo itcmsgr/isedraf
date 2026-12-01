@@ -57,7 +57,7 @@ each criterion uses and what its result does not establish. Rows follow as each 
 | `PASS` · `FAIL` | the collected state satisfies or violates the criterion |
 | `NOT_APPLICABLE` | the criterion legitimately does not apply to this host |
 | `MANUAL_REVIEW` | the evidence was collected, but an automated determination would be unsafe |
-| `NOT_EVALUATED` | collection was `PARTIAL`, `NOT_TESTED` or `ERROR`, so no valid evaluation was possible |
+| `NOT_EVALUATED` | a source the criterion reads was `PARTIAL`, `NOT_TESTED` or `ERROR`, or the collected evidence does not establish what the criterion needs; the reason code says which |
 
 `MISMATCH` — two dimensions of the same fact disagree — is a relationship between dimensions and a
 delta primitive, not an evaluation result (D-121).

@@ -512,9 +512,11 @@ v0.6  Native audit coverage, delivered in 0.6.0 (published 2026-11-24)
       needs a revision first). Acceptance of the installed packages:
       docs/development/V0_6_RELEASE_ACCEPTANCE.md.
 
-v0.7  Audit of ISEDRAF itself
+v0.7  Audit of ISEDRAF itself, delivered in 0.7.0 (prepared 2026-12-01, not yet published)
       security boundaries, evidence correctness, privileges, CLI, packaging, upgrades, and the
       comprehensive alignment of every documentation surface with verified behaviour.
+      Self-audit: docs/development/V0_7_SELF_AUDIT_RECORD.md; acceptance of the installed
+      packages: docs/development/V0_7_RELEASE_ACCEPTANCE.md.
 
 v0.8  First framework - mapping overlays
       one explicitly chosen framework: mappings, coverage, overlap and gaps over native results;

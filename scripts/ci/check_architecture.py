@@ -83,7 +83,10 @@ LAYERS = [
                 # writer of baselines/.
                 "isedraf.baseline",
                 # D-129 R1: read-only listing of a store's committed metadata (isedraf list).
-                "isedraf.listing")),
+                "isedraf.listing",
+                # v0.7 (owner decision 2026-11-28): read-only verification of a store
+                # (isedraf verify); no lock, no recovery, no write.
+                "isedraf.storecheck")),
     # D-129: the command table (help, reference, completion) is presentation data.
     ("presentation", ("isedraf.report", "isedraf.explain", "isedraf.commands",
                       "isedraf.summary")),

@@ -356,7 +356,7 @@ class RecordShape(Slice):
                       "baseline_revision", "profile", "artifacts", "result_counts"):
             self.assertIn(field, m)
         self.assertEqual(m["catalog"]["criteria"], {"ISE-ACCOUNT-001": 1, "ISE-ACCOUNT-002": 1,
-                                                    "ISE-ACCOUNT-003": 1, "ISE-ACCOUNT-004": 1,
+                                                    "ISE-ACCOUNT-003": 2, "ISE-ACCOUNT-004": 1,
                                                     "ISE-SSH-001": 1, "ISE-ACCOUNT-005": 1,
                                                     "ISE-AUTH-001": 1, "ISE-SSH-002": 1,
                                                     "ISE-PRIV-001": 1, "ISE-PRIV-002": 1,

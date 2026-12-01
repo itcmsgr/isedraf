@@ -44,6 +44,8 @@ EFFECTS = {
     "RENDERS": "shows committed evidence; collects nothing and writes nothing unless asked to save",
     "SHOWS_HOST": "reads this host now and prints what it found; commits nothing",
     "READS_DEFINITIONS": "reads the installed definitions only; no evidence, no store",
+    "VERIFIES": "verifies the evidence store from its bytes, read-only; collects, recovers "
+                "and writes nothing",
     "LISTS": "lists what the evidence store holds from its committed metadata; collects, "
              "approves and writes nothing",
 }
@@ -225,6 +227,29 @@ COMMANDS = (
                   "sudo isedraf list": (0, 64, 66, 67, 70, 129, 130, 143, 255)},
         "exit_notes": {0: "the store was listed (an empty or absent store too)"},
         "sudo_forms": (("list",), ("list", "--all")),
+        "missing": None,
+    },
+    {
+        # Owner decision 2026-11-28 (option A): the personal store's internal integrity,
+        # read-only, without a lock. 66 here means no definitive result (storecheck.py).
+        "path": ("verify",),
+        "group": "View results",
+        "summary": "verify the internal integrity of your evidence store, read-only",
+        "effect": "VERIFIES",
+        "privilege": "your normal user, on your store. This version does not verify the "
+                     "system store; sudo isedraf verify is refused",
+        "writes": "nothing; it takes no lock and never recovers or repairs the store",
+        "options": (),
+        "arguments": (),
+        "examples": ("isedraf verify",),
+        "exits": {"isedraf verify": (0, 64, 66, 67, 70)},
+        "exit_notes": {0: "every object the ledger binds verified (an absent store too: "
+                          "nothing to verify)",
+                       64: "a proven integrity problem, each one named; nothing was written",
+                       66: "no definitive result: the store changed while it was read, or its "
+                           "last ledger record is incomplete (an append in progress or an "
+                           "interrupted one); run it again"},
+        "sudo_forms": (),
         "missing": None,
     },
     {

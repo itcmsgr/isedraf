@@ -60,6 +60,7 @@ The layout is fixed by a frozen requirement (`STORE-001`).
 │       ├── manifest.json             canonical bytes + manifest_hash
 │       ├── state/host_identity.json  the hashed state object
 │       ├── method/host_identity.json how it was collected (provenance)
+│       ├── method/runtime.json       which Python ran the collection (from 0.7)
 │       ├── sections/<area>.json      one audited area each
 │       └── coverage/evidence_limits.json
 ├── evaluations/

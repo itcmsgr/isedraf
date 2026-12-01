@@ -24,7 +24,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS
 |---|---|
 | Report ID | `RPT-20260920T171548Z-71072fdd5e6cd97e` |
 | Generated (UTC) | 2026-09-20T17:15:48Z |
-| ISEDRAF version | 0.6.0 |
+| ISEDRAF version | 0.7.0 |
 | Report status | **COMPLETE** |
 
 > This report describes what was **observed**. It contains no secure/insecure verdict, because host inventory is evidence and a score would be a judgement the data does not support.
@@ -61,6 +61,7 @@ Not shown: the run has not been evaluated, so no comparison was recorded; run `i
 | Ledger record | sequence 1, `sha256:1dab505f28bdb65d63fe62e1ecaeecb4f099e6ef4b4109bd6784b2a319f12698` |
 | Collection status | COLLECTED |
 | Evidence root | `docs/reference/samples/evidence/state-root` (DEV) |
+| Interpreter | not recorded (the run was written before ISEDRAF recorded it) |
 | Independent verification | **FAIL** |
 | Verification problem | docs/reference/samples/evidence/state-root/snapshots/SDS-20260920T171541Z-4810e53a3805777d: D-115 manifest_core has no auxiliary_artifacts key |
 

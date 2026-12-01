@@ -17,19 +17,20 @@ OS/version/architecture combination, and "it should work" is not a tier. Everyth
 | Tier | Means |
 |---|---|
 | `CERTIFIED` | that exact OS, version and architecture passed the complete campaign |
-| `CONDITIONALLY_SUPPORTED` | works, with a documented prerequisite — typically installing a Python ≥ 3.9 the distribution ships but does not default to |
+| `CONDITIONALLY_SUPPORTED` | works, with a documented prerequisite — typically installing a Python ≥ 3.6 the distribution ships but does not default to |
 | `COMPATIBLE_BUT_NOT_CERTIFIED` | identity end-to-end passed; the full campaign did not run |
 | `UNSUPPORTED` | a known runtime or architectural incompatibility prevents correct operation |
 | `NOT_TESTED` | no claim, in either direction |
 
 ## The Python floor decides more tiers than anything else
 
-The contract is **Python ≥ 3.9, standard library only** (`D-12`), and it is not lowered per
-distribution. What varies is how a distribution reaches it:
+The contract is **Python ≥ 3.6, standard library only** (`D-12`, as revised on 2026-09-18; this page
+follows it since `D-133`), and it is not lowered per distribution. What varies is how a distribution
+reaches it:
 
 | Situation | Tier ceiling |
 |---|---|
-| default `python3` is ≥ 3.9 | `CERTIFIED` possible |
+| default `python3` is ≥ 3.6 | `CERTIFIED` possible |
 | default is older, a suitable interpreter is packaged | `CONDITIONALLY_SUPPORTED` — an installation prerequisite, not a code change |
 | no suitable interpreter available | `UNSUPPORTED` |
 
@@ -45,7 +46,7 @@ Tiers below are measured, not expected. `COMPAT` abbreviates `COMPATIBLE_BUT_NOT
 | Distribution | Version | Arch | python3 found | Tier | Campaign | Notes |
 |---|---|---|---|---|---|---|
 | RHEL | 8 · 9 · 10 | x86_64 | — | `NOT_TESTED` | — | `IMAGE_UNAVAILABLE`, subscription required |
-| AlmaLinux | 8.10 | x86_64 | **none shipped** → 3.11.13 | `COND` | 2026-09-18 | needs `dnf install python3.11`; passed fully with it |
+| AlmaLinux | 8.10 | x86_64 | `platform-python` 3.6.8 only | `COMPAT` | 2026-11-28 | Standard Audit on the stock `platform-python`, no installation: see [v0.7 results](#v07-results-by-route-and-build). 2026-09-18: `COND`, identity passed with `python3.11` installed, under the then-documented 3.9 floor |
 | AlmaLinux | 9.7 | x86_64 | 3.9.25 | `COMPAT` | 2026-09-18 | |
 | AlmaLinux | 10 | x86_64 | — | `NOT_TESTED` | — | lab OVMF fault, UEFI-only image |
 | Rocky Linux | 9.7 | x86_64 | 3.9.23 | `COMPAT` | 2026-09-18 | |
@@ -65,10 +66,35 @@ Tiers below are measured, not expected. `COMPAT` abbreviates `COMPATIBLE_BUT_NOT
 |---|---|---|---|---|
 | CentOS Stream 9 | 3.9.25 | `COMPAT` | 2026-09-18 | |
 | CentOS Stream 10 | — | `NOT_TESTED` | — | lab OVMF fault, UEFI-only image |
-| openSUSE Leap 15.6 | **3.6.15 only** | `UNSUPPORTED` | 2026-09-18 | below the floor; no ≥ 3.9 package reachable from the Minimal-VM image's repositories |
+| openSUSE Leap 15.6 | 3.6.15 | `COMPAT` | 2026-11-28 | Standard Audit from the source tarball and from the RPM installed with `zypper`: see [v0.7 results](#v07-results-by-route-and-build). 2026-09-18: recorded `UNSUPPORTED`, "below the floor", under the then-documented 3.9 floor; host identity had already run byte-identical on its 3.6.15 |
 | SLES 15 · 16 · Amazon Linux 2023 · Fedora | — | `NOT_TESTED` | — | `IMAGE_UNAVAILABLE` |
 | Alpine current | — | `NOT_TESTED` | — | musl and non-systemd; structurally furthest from the prototype's assumptions. Exploration, and it will not be promoted because one command happened to run |
 | Arch current | — | `NOT_TESTED` | — | `IMAGE_UNAVAILABLE` |
+
+## v0.7 results by route and build
+
+Development builds of 0.7.0, 2026-11-28, each named by its source commit. A release candidate repeats
+them on its exact commit. The procedure, exit codes and evidence are in
+[the v0.7 acceptance record](../development/V0_7_RELEASE_ACCEPTANCE.md).
+
+| Platform | Arch, hardware | Python that ran | What ran | Install | Build | Result |
+|---|---|---|---|---|---|---|
+| AlmaLinux 8.10 | x86_64, VM | CPython 3.6.8, `/usr/libexec/platform-python` | Standard Audit, evaluate, report, twice, as a normal user | RPM | `6d411a1` | PASS |
+| openSUSE Leap 15.6 | x86_64, VM | CPython 3.6.15 | the same | source tarball, nothing installed | `c87fc7b` | PASS |
+| openSUSE Leap 15.6 | x86_64, VM | CPython 3.6.15 | the same | RPM, `zypper install --allow-unsigned-rpm`, exit 0 | `c87fc7b` | PASS |
+| openSUSE Leap 15.6 | x86_64, VM | - | build record readable at `/usr/share/isedraf/SOURCE` with `rpm.install.excludedocs = yes` | RPM, `zypper` | `3c602a6` | PASS |
+| Debian 12 | x86_64, VM | CPython 3.11.2 | upgrade from the published 0.6.0: Full Audit, the 0.6.0 baseline compared, `UNCHANGED` | DEB | `c87fc7b` | PASS |
+| Debian 12, Ubuntu 24.04, Rocky Linux 9.7, AlmaLinux 9.7, Debian 13, Ubuntu 26.04, Ubuntu 22.04, AlmaLinux 8.10, openSUSE Leap 15.6 | x86_64, VM | CPython 3.11.2, 3.12.3, 3.9.23, 3.9.25, 3.13.5, 3.14.4, 3.10.12, 3.6.8, 3.6.15 | Standard Audit, evaluate, report (three forms), `isedraf verify`, a second run, `list`, `help --all`, `explain` for every criterion, as a normal user | source tarball, nothing installed | `e18f54c` | PASS on every platform |
+| Debian 12 | x86_64, VM | CPython 3.11.2 | Full Audit after upgrading one system store from the published 0.4.0, 0.5.0 and 0.6.0; package verify, remove and reinstall | DEB | `b32edca` | PASS |
+| Rocky Linux 9.7, SELinux enforcing | x86_64, VM | CPython 3.9.23 | the same | RPM | `b32edca` | PASS |
+
+Not run in this campaign:
+
+- `sudo isedraf audit` on the platforms where the Full Audit is refused with exit 70 by design (AlmaLinux
+  8.10, openSUSE Leap 15.6, Debian 13, Ubuntu 26.04, Ubuntu 22.04);
+- the Full Audit on Ubuntu 24.04 and AlmaLinux 9, which the release candidate's acceptance runs;
+- the EL10 family;
+- every ARM64 target.
 
 ## Architecture
 
@@ -222,15 +248,12 @@ Recorded because they cost time and will cost it again otherwise, and because no
 3. **The serial console file is created `root:0600` by qemu**, so a poll loop running as the invoking
    user waits forever for a marker it cannot read.
 
-### The Python floor is a declared constraint, not a technical one
+### The Python floor at the time of this campaign (historical)
 
-A static scan of all ten production modules found **no language or library feature newer than Python
-3.6**. `D-12`'s `≥ 3.9` floor is therefore a decision, not a limit the code imposes — and it is what
-places AlmaLinux 8 in `CONDITIONALLY_SUPPORTED` and openSUSE Leap 15.6 in `UNSUPPORTED`, both of which
-ship a working 3.6.
-
-Lowering the floor would let both run on their **stock interpreter, with no installation and no root** —
-which is the deployment model the project wants. It is an owner decision: `D-12` is in the decisions
-register and the floor is stated in `EVIDENCE_AND_TRUST_MODEL.md`, which is inside `W1A_CORE.sha256`, so
-changing it requires an amendment and a re-freeze. The evidence is static only; no runtime verification on
-3.6 has been performed.
+In 2026-09 this page stated a `≥ 3.9` floor, and that is what placed AlmaLinux 8 in
+`CONDITIONALLY_SUPPORTED` and openSUSE Leap 15.6 in `UNSUPPORTED`, although both ship a working 3.6. A
+static scan of the production modules at the time found no language or library feature newer than Python
+3.6. `D-12`, as revised on 2026-09-18, sets the production floor at 3.6; this page follows it since
+`D-133`. The runtime check on 3.6 that was missing then is
+[the v0.7 result above](#v07-results-by-route-and-build): the Standard Audit on the stock 3.6
+interpreter of both distributions, with no installation and no root.

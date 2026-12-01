@@ -44,8 +44,10 @@ own store, with the provenance of every fact and a hash-chained ledger record.
 `isedraf report` renders a committed run - as a readable report, JSON or static HTML -
 and never collects again.
 
-This release runs unprivileged. Facts that need root are reported NOT_TESTED - not
-observed, never passed. It makes no pass/fail judgement and does not compare runs.
+As your user, facts that need root are reported NOT_TESTED - not observed, never
+passed. `sudo isedraf audit` is a Full Audit on Debian 12, Ubuntu 24.04, Rocky
+Linux 9 and AlmaLinux 9. `isedraf evaluate` gives native criterion results over
+the committed evidence and compares with an approved baseline.
 Uninstalling the package does not remove collected evidence.
 
 Python standard library only: no compiled component, no third-party runtime module, and
@@ -87,7 +89,7 @@ install -m 0644 docs/reference/PLATFORM_COMPATIBILITY.md \
 install -m 0644 docs/operator/STORAGE_AND_OUTPUTS.md \
     %{buildroot}%{_docdir}/isedraf/STORAGE_AND_OUTPUTS.md
 install -d -m 0755 %{buildroot}%{_docdir}/isedraf/docs
-for guide in GETTING_STARTED EVIDENCE_MODEL AUDITOR_GUIDE REPORT_GUIDE SECURITY_AND_LIMITATIONS; do
+for guide in GETTING_STARTED EVIDENCE_MODEL AUDITOR_GUIDE AUDITING_ISEDRAF REPORT_GUIDE SECURITY_AND_LIMITATIONS; do
     install -m 0644 docs/$guide.md %{buildroot}%{_docdir}/isedraf/docs/$guide.md
 done
 # D-129 (v0.5 K1): the same command reference and bash completion as the deb.
@@ -100,6 +102,9 @@ for page in docs/reference/criteria/ISE-*.md; do
 done
 install -D -m 0644 packaging/completion/isedraf.bash \
     %{buildroot}%{_datadir}/bash-completion/completions/isedraf
+# v0.7 (option A): the same bytes as two regular files, as in the deb. The primary path is
+# outside %doc, so excludedocs does not drop it.
+install -D -m 0644 %{SOURCE1} %{buildroot}%{_datadir}/isedraf/SOURCE
 install -m 0644 %{SOURCE1} %{buildroot}%{_docdir}/isedraf/SOURCE
 
 %post
@@ -118,9 +123,25 @@ if [ ! -e /var/lib/isedraf ] && [ ! -L /var/lib/isedraf ]; then mkdir -m 0700 /v
 %ghost %dir %attr(0700,root,root) /var/lib/isedraf
 %doc %{_docdir}/isedraf
 %{_datadir}/bash-completion/completions/isedraf
+%dir %{_datadir}/isedraf
+%{_datadir}/isedraf/SOURCE
 
 %changelog
-* Tue Nov 24 2026 Antonios Voulvoulis <contact@itcms.gr> - @VERSION@-@RELEASE@
+* Tue Dec 01 2026 Antonios Voulvoulis <contact@itcms.gr> - @VERSION@-@RELEASE@
+- 0.7.0: self-audit and documentation alignment - each run records its Python
+  (method/runtime.json), isedraf verify, the build record at /usr/share/isedraf/SOURCE, why
+  criteria were not evaluated in the report, the Standard Audit from Python 3.6.
+
+* Tue Dec 01 2026 Antonios Voulvoulis <contact@itcms.gr> - 0.7.0-0.rc2
+- 0.7.0 release candidate 2: two falsification injections updated to the current code; the
+  product code is unchanged.
+
+* Tue Dec 01 2026 Antonios Voulvoulis <contact@itcms.gr> - 0.7.0-0.rc1
+- 0.7.0 release candidate: self-audit and documentation alignment - each run records its Python
+  (method/runtime.json), isedraf verify, the build record at /usr/share/isedraf/SOURCE, why
+  criteria were not evaluated in the report, the Standard Audit from Python 3.6.
+
+* Tue Nov 24 2026 Antonios Voulvoulis <contact@itcms.gr> - 0.6.0-1
 - 0.6.0: native audit coverage - fourteen native criteria (sudo policy, SSH server, /dev/shm),
   the criteria catalogue CSV, PAM @include on Debian-family hosts, nullok and maximum password
   age in the report.

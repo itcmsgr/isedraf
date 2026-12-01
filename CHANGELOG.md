@@ -12,6 +12,97 @@ Semantic Versioning once a release exists. `VERSION` is the single source of the
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-01
+
+ISEDRAF 0.7: an audit of ISEDRAF itself and the alignment of its documentation with verified
+behaviour. Each run records the Python that ran it, `isedraf verify` checks your store, the packages
+name the commit they were built from, the report says why criteria were not evaluated, and the
+Standard Audit runs from Python 3.6. The 0.7.0-rc1 entry below lists every change; after 0.7.0-rc1
+only two falsification injections (0.7.0-rc2) and the version changed.
+
+### Upgrading
+- From 0.6.0: existing runs, evaluations, baselines and the ledger are kept with their bytes;
+  nothing is approved, re-evaluated or deleted automatically. A run evaluated by 0.6.0 reports
+  `NO_EVALUATION` until it is evaluated again; a baseline approved under 0.6.0 still applies. Runs
+  written before 0.7 read their interpreter as not recorded. The JSON report's schema version is 7.
+
+### Tested
+- 0.7.0-rc1 and 0.7.0-rc2: `make check`; the full falsification run, 624 injections detected on
+  0.7.0-rc2; the installed packages upgraded from the published 0.6.0 with a Full Audit on Debian 12,
+  Ubuntu 24.04, Rocky Linux 9.7 and AlmaLinux 9.7 (every 0.6.0 file unchanged, the 0.6.0 baseline
+  compared with no change); the Standard Audit on AlmaLinux 8.10 with CPython 3.6.8 from the
+  installed package; every command and case on both routes in an 80-column terminal (123 cases
+  each). The Standard Audit on nine platforms, CPython 3.6.8 to 3.14.4, ran on the development build
+  e18f54c.
+
+## [0.7.0-rc2] - 2026-12-01
+
+Internal release candidate. From the rc1 acceptance: two falsification injections (the auxiliary
+registry turned into a directory walk; the audit route no longer recording its run mode) searched
+for code as it was before 0.7 recorded the interpreter, so they could not be applied. Their anchors
+now match the current code and both fire. The product code and the packages' contents are
+unchanged apart from the version.
+
+## [0.7.0-rc1] - 2026-12-01
+
+ISEDRAF 0.7: an audit of ISEDRAF itself and the alignment of its documentation with verified
+behaviour (D-133). Each run records the Python that ran it, `isedraf verify` checks your store, the
+packages carry the commit they were built from, the report says why criteria were not evaluated,
+and the Standard Audit is checked back to Python 3.6.
+
+### Upgrading
+- Existing runs, evaluations, baselines and the ledger are kept with their bytes and still read;
+  the ledger is only appended to. Nothing is approved, re-evaluated or deleted automatically.
+- An evaluation binds the engine: after the upgrade, `isedraf report` of a run evaluated by 0.6.0
+  says `NO_EVALUATION` until `isedraf evaluate` (or `sudo isedraf evaluate`) runs again. The 0.6.0
+  evaluation stays in the store unchanged.
+- A baseline approved under 0.6.0 (or 0.5.0 or 0.4.0) still applies: an unchanged host compares
+  without a method change.
+- Runs written before 0.7 have no `method/runtime.json`; the report reads their interpreter as not
+  recorded.
+- The JSON report's schema version is 7.
+
+### Added
+- Each run records the Python that ran its collection, in `method/runtime.json`: the
+  implementation and the full version (for example CPython 3.6.8), nothing else. It is bound with
+  the run and checked by verification, and stays outside the host state, so a different Python never
+  reads as a host change or a collection-method change in a baseline comparison. The report's run
+  panel shows it; a run written before it reads "not recorded". A run written by 0.7.0-dev or later
+  that lacks it fails verification. The JSON report's schema version is 6.
+- `isedraf verify` checks the internal integrity of your personal evidence store, read-only: the
+  ledger chain, every snapshot the ledger binds, and the baseline in force. It takes no lock,
+  never recovers or repairs anything, and writes nothing; evaluations are not verified. Exit 0:
+  everything the ledger binds verified (an absent store has nothing to verify). Exit 64: a proven
+  integrity problem, each one named. Exit 66: no definitive result, because the store changed
+  while it was read or its last ledger record is incomplete; run it again, and if an incomplete
+  record stays, `isedraf audit` recovers it. Snapshot directories without a ledger record are
+  listed apart and do not change the exit code. `sudo isedraf verify` is refused.
+- The report's native criteria part ends, when some results are NOT_EVALUATED, with why: how many
+  need a Full Audit in a run that was not one, and every other NOT_EVALUATED with its reason code.
+  It is read from the committed evaluation and each criterion's declared minimum route; in the JSON
+  report it is `native_results.not_evaluated`, and the schema version is 7.
+
+### Changed
+- The package descriptions (`apt show`, `rpm -qi`) no longer say that ISEDRAF runs only
+  unprivileged and makes no pass/fail judgement: they name the Full Audit platforms and the native
+  criteria and baseline comparison of `isedraf evaluate`.
+- The packages record the commit they were built from in `/usr/share/isedraf/SOURCE`, an ordinary
+  file, so the record is installed also where the system leaves out documentation (openSUSE with
+  `rpm.install.excludedocs = yes`). `/usr/share/doc/isedraf/SOURCE` remains, with the same bytes.
+  Getting started gains "Check what you installed".
+- ISE-ACCOUNT-003 (version 2): when one name appears on several `/etc/passwd` lines with the same
+  UID, the observation gives the line numbers and, for each of primary GID, home and shell whose
+  value differs between those lines, its value on each line. Identical lines keep the short note.
+  The results are unchanged, and which line the system uses is not stated.
+
+### Fixed
+- An interrupted `sudo isedraf evaluate` or `sudo isedraf baseline approve` (Ctrl-C, SIGTERM,
+  SIGHUP) no longer ends in a Python error with exit 1 and its unit still running: the unit is
+  stopped and the exit is 128 plus the signal, as for the other routes.
+
+Development builds were versioned `0.7.0-dev`. The published release is 0.6.0; this is a release
+candidate, not a release.
+
 ## [0.6.0] - 2026-11-24
 
 ISEDRAF 0.6: native audit coverage. Fourteen native criteria in five families, a catalogue of every

@@ -73,6 +73,7 @@
     "created_at": "2026-09-20T17:15:41Z",
     "evidence_root": "docs/reference/samples/evidence/state-root",
     "host_id": "sha256:4d3e3c2abb1f71c13a45ba590cda91e3ded6c7ccdc3f28dc63b5ac20f74dcfd1",
+    "interpreter": null,
     "ledger_record_hash": "sha256:1dab505f28bdb65d63fe62e1ecaeecb4f099e6ef4b4109bd6784b2a319f12698",
     "ledger_sequence": 1,
     "manifest_hash": "sha256:32f41a2a89693063b85580791a257363833f0438f32732a645ec63fbcdd09c8f",
@@ -429,17 +430,17 @@
       "storage": "/sys/block + /proc/self/mounts + statvfs(2)",
       "time": "timedatectl show"
     },
-    "engine_version": "0.6.0",
+    "engine_version": "0.7.0",
     "inventory_schema_version": 1,
-    "report_schema_version": 5
+    "report_schema_version": 7
   },
   "report": {
-    "engine_version": "0.6.0",
+    "engine_version": "0.7.0",
     "generated_at": "2026-09-20T17:15:48Z",
     "report_id": "RPT-20260920T171548Z-71072fdd5e6cd97e",
     "status": "COMPLETE"
   },
-  "report_schema_version": 5,
+  "report_schema_version": 7,
   "target": {
     "fqdn": null,
     "fqdn_source": "NOT_AVAILABLE_LOCALLY",

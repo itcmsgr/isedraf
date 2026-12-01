@@ -108,7 +108,7 @@ install -m 0644 docs/operator/STORAGE_AND_OUTPUTS.md \
 # The README links its five guides as docs/<GUIDE>.md; installing them at the same relative
 # path keeps those links working in an installed copy (GA v0.1 public docs).
 install -d -m 0755 "$STAGE/usr/share/doc/isedraf/docs"
-for guide in GETTING_STARTED EVIDENCE_MODEL AUDITOR_GUIDE REPORT_GUIDE SECURITY_AND_LIMITATIONS; do
+for guide in GETTING_STARTED EVIDENCE_MODEL AUDITOR_GUIDE AUDITING_ISEDRAF REPORT_GUIDE SECURITY_AND_LIMITATIONS; do
     install -m 0644 "docs/$guide.md" "$STAGE/usr/share/doc/isedraf/docs/$guide.md"
 done
 # D-129 (v0.5 K1): the command reference generated from the command table, offline, and the
@@ -133,7 +133,13 @@ SOURCE_RECORD="$DIST/SOURCE"
   echo "deb version: $DEB_VERSION"
   echo "rpm version: $RPM_VERSION-$RPM_RELEASE"
 } > "$SOURCE_RECORD" || die "source record"
-install -m 0644 "$SOURCE_RECORD" "$STAGE/usr/share/doc/isedraf/SOURCE"
+# v0.7 (owner, 2026-11-28, option A): the record, written once above, is installed as two
+# regular files with the same bytes. /usr/share/isedraf/SOURCE is the primary path: it is not
+# documentation, so a host that excludes documentation at install (openSUSE:
+# rpm.install.excludedocs = yes) still has it. /usr/share/doc/isedraf/SOURCE stays for existing
+# tools and guides. No link: the SBOM unpacker admits regular files and directories only (IQ-071).
+install -D -m 0644 "$SOURCE_RECORD" "$STAGE/usr/share/isedraf/SOURCE" || die "staging the source record"
+install -m 0644 "$SOURCE_RECORD" "$STAGE/usr/share/doc/isedraf/SOURCE" || die "staging the source record"
 
 # D-17/D-86: bytecode is never shipped.
 # IQ-018: captured, not piped into `grep -q` (under pipefail SIGPIPE could skip it).

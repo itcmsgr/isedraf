@@ -6,10 +6,10 @@
 
 ISEDRAF is the Linux Host Assurance, State Delta & Evidence Engine. The logo's two lines spell out the name: Integrity · State · Evidence · Delta · Reporting · Analysis · Facts.
 
-[![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue)](LICENSE) [![Version](https://img.shields.io/badge/version-0.6.0-lightgrey)](VERSION) [![Status](https://img.shields.io/badge/status-general%20availability-green)](docs/CURRENT_STATE.md) [![Platforms](https://img.shields.io/badge/platforms-11%20Linux%20distributions%20measured-informational)](docs/reference/PLATFORM_COMPATIBILITY.md) [![Governance](https://github.com/itcmsgr/isedraf/actions/workflows/governance.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/governance.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/itcmsgr/isedraf/badge)](https://scorecard.dev/viewer/?uri=github.com/itcmsgr/isedraf) [![OpenSSF Baseline](https://www.bestpractices.dev/projects/15010/baseline)](https://www.bestpractices.dev/en/projects/15010/baseline-1)
+[![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue)](LICENSE) [![Version](https://img.shields.io/badge/version-0.7.0-lightgrey)](VERSION) [![Status](https://img.shields.io/badge/status-general%20availability-green)](docs/CURRENT_STATE.md) [![Platforms](https://img.shields.io/badge/platforms-11%20Linux%20distributions%20measured-informational)](docs/reference/PLATFORM_COMPATIBILITY.md) [![Governance](https://github.com/itcmsgr/isedraf/actions/workflows/governance.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/governance.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/itcmsgr/isedraf/badge)](https://scorecard.dev/viewer/?uri=github.com/itcmsgr/isedraf) [![OpenSSF Baseline](https://www.bestpractices.dev/projects/15010/baseline)](https://www.bestpractices.dev/en/projects/15010/baseline-1)
 
-> **Current release: 0.6.0 — General Availability.** ISEDRAF 0.6 widens native coverage: fourteen
-> criteria (sudo policy, SSH server, `/dev/shm`), a criteria catalogue CSV, and `nullok` and password age in the report.
+> **Current release: 0.7.0 — General Availability.** ISEDRAF 0.7 audits itself: each run records its Python,
+> `isedraf verify` checks your store, the packages name their source commit, and the Standard Audit runs from Python 3.6.
 
 ## What is ISEDRAF?
 
@@ -20,14 +20,14 @@ could be read at all, and commits the result as a verifiable evidence run on loc
 It runs two ways:
 
 - **Standard audit**, `isedraf audit`, as your own user. What needs root is NOT_TESTED.
-- **Full Audit**, `sudo isedraf audit`, on Debian 12, Ubuntu 24.04, Rocky Linux 9 and
-  AlmaLinux 9 with systemd. A root launcher starts a sandboxed run in which the engine runs
-  as the unprivileged `isedraf` account with no capabilities; a small supervisor performs
-  four fixed reads for it - `/etc/shadow`, the sudo policy files, the SSH server
-  configuration files and the output of `sshd -T` - and nothing else.
+- **Full Audit**, `sudo isedraf audit`, on Debian 12, Ubuntu 24.04, Rocky Linux 9 and AlmaLinux 9
+  with systemd. A root launcher starts a sandboxed run in which the engine runs as the unprivileged
+  `isedraf` account with no capabilities; a small supervisor performs four fixed reads for it -
+  `/etc/shadow`, the sudo policy files, the SSH server configuration files and the output of `sshd -T` - and nothing else.
 
-ISEDRAF uses the system Python 3 (3.6 or later) and its standard library, has no daemon,
-database or network connection, and is built not to change the host it inspects.
+ISEDRAF uses the system Python 3 (3.6 or later) and its standard library, has no daemon, database or network
+connection, and is built not to change the host it inspects. ISEDRAF ships [readable Python source](docs/AUDITING_ISEDRAF.md):
+on the host you audit, you can read what it collects, what it stores and how it turns evidence into a result.
 
 ## What does it collect?
 
@@ -94,16 +94,16 @@ sudo isedraf baseline approve  # approve the last complete Full Audit run as the
 ```
 
 Under `sudo`, ISEDRAF runs only `audit`, `report`, `evaluate`, `baseline approve` and `list`, and answers
-`help`, `--help` and `--version`; everything else is refused. Baselines: [Getting started](docs/GETTING_STARTED.md#approve-a-baseline-and-compare).
+`help [COMMAND]`, `--help` and `--version`; everything else is refused, `sudo isedraf audit --help` too. Baselines: [Getting started](docs/GETTING_STARTED.md#approve-a-baseline-and-compare).
 
 | Exit | Meaning |
 |---|---|
 | 0 | committed (or rendered), and every area was COLLECTED |
 | 2 | committed (or rendered), but some areas are PARTIAL, NOT_TESTED or ERROR |
 | 5 | the approved baseline does not verify; nothing was written |
-| 64 | usage or engine error; nothing was committed |
+| 64 | usage or engine error; nothing was committed (`isedraf verify`: an integrity problem was found) |
 | 65 | baseline approval refused, with the reason; nothing was written |
-| 66 | another ISEDRAF run holds the lock; nothing was collected |
+| 66 | another ISEDRAF run holds the lock; nothing was collected (`isedraf verify`: inconclusive, run it again) |
 | 67 | the evidence store cannot be used; nothing was collected |
 | 68 | too little free space for the run; nothing was collected or written, and nothing is deleted |
 | 70 | refused under sudo or root, or Full Audit not supported here; nothing was collected |

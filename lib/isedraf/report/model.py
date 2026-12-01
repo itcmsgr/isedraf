@@ -34,9 +34,15 @@ from . import artifact as artifact_module
 from . import sections as section_summaries
 from .profile import IDENTITY_DISCLAIMER
 
-REPORT_SCHEMA_VERSION = 5          # 2: evidence_limitations (IQ-042 (3)); 3: native_results (D-125)
+REPORT_SCHEMA_VERSION = 7          # 2: evidence_limitations (IQ-042 (3)); 3: native_results (D-125)
                                    # 4: baseline_comparison (D-127, D-128)
                                    # 5: pam_nullok, password_max_age (D-132)
+                                   # 6: identity_evidence.interpreter (D-133)
+                                   # 7: native_results.not_evaluated (v0.7 review)
+
+# D-133 point 4: the run's bound interpreter record (snapshot.RUNTIME_ARTIFACT), read by path -
+# a renderer does not import the module that writes runs.
+RUNTIME_ARTIFACT = "method/runtime.json"
 
 # Plain words on the report itself (GA v0.1 public docs review): the two blocks stay
 # distinct, because host identity is part of host state and inventory is not.
@@ -170,11 +176,27 @@ def identity_evidence(root):
         "run_id": manifest_core.get("run_id"),
         # D-124: absent from 0.1.x manifests, and then not rendered.
         "run_mode": manifest_core.get("run_mode"),
+        # D-133: "CPython 3.6.8", or None when the run binds no interpreter record.
+        "interpreter": _interpreter(os.path.join(root, "snapshots", name), manifest_core),
         "ledger_sequence": record["record_core"]["sequence"] if record else None,
         "ledger_record_hash": record["record_hash"] if record else None,
         "verification": {"verified": not problems, "problems": problems},
     })
     return block
+
+
+def _interpreter(snapshot_dir, manifest_core):
+    """The bound interpreter record as "<implementation> <version>", or None when not bound.
+
+    The digest binding is checked by the verification the report states; this only reads."""
+    if RUNTIME_ARTIFACT not in (manifest_core.get("auxiliary_artifacts") or {}):
+        return None
+    try:
+        with open(os.path.join(snapshot_dir, RUNTIME_ARTIFACT), "rb") as fh:
+            record = json.loads(fh.read().decode("utf-8"))
+        return "%s %s" % (record["implementation"], record["version"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return "unreadable"
 
 
 def _collection_summary(inventory):
@@ -359,14 +381,38 @@ def native_results(root, snapshot_id, engine_version=ENGINE_VERSION):
         return {"status": "DOES_NOT_VERIFY", "evaluation_id": evl_id, "problems": problems}
     severity = dict((f["criterion_id"], f["severity"])
                     for f in objects["findings.json"]["findings"])
+    results = objects["results.json"]["results"]
     return {"status": "EVALUATED", "evaluation_id": evl_id,
+            "not_evaluated": not_evaluated_summary(
+                results, envelope["manifest_core"].get("run_mode"), _registry),
             "changes": objects["changes.json"],
             "state_root": manifest.get("state_root"),
             "result_counts": manifest.get("result_counts"),
             "finding_counts": manifest.get("finding_counts"),
             "results": [dict([(k, r[k]) for k in _NATIVE_FIELDS],
                              finding_severity=severity.get(r["criterion_id"]))
-                        for r in objects["results.json"]["results"]]}
+                        for r in results]}
+
+
+def not_evaluated_summary(results, run_mode, registry):
+    """Why the NOT_EVALUATED results were not evaluated, in two groups (v0.7 owner review):
+    a criterion whose declared minimum route (minimum_run) is a Full Audit, in a run that was
+    not one, needs a Full Audit; every other NOT_EVALUATED keeps the reason code its result
+    recorded. Read from the committed results and the registry the evaluation was keyed on;
+    nothing is evaluated here."""
+    route = dict((c["criterion_id"], c["minimum_run"]["route"])
+                 for c in registry.get("criteria") or [])
+    full_audit_run = run_mode == "FULL_AUDIT"
+    needs, other = [], []
+    for r in results:
+        if r["result"] != "NOT_EVALUATED":
+            continue
+        if not full_audit_run and route.get(r["criterion_id"]) == "FULL_AUDIT":
+            needs.append(r["criterion_id"])
+        else:
+            other.append({"criterion_id": r["criterion_id"], "reason_code": r["reason_code"]})
+    return {"count": len(needs) + len(other), "of": len(results),
+            "needs_full_audit": needs, "other": other}
 
 
 # D-127/D-128: the comparison is SHOWN as the committed evaluation recorded it; the report

@@ -152,7 +152,7 @@ These limits hold for every run. They are not caveats to skip.
   is signed.
 
 [Security and limitations](SECURITY_AND_LIMITATIONS.md) lists everything outside the
-scope of ISEDRAF 0.6.
+scope of ISEDRAF.
 
 ## Questions worth asking the operator
 

@@ -151,7 +151,7 @@ class Rendering(unittest.TestCase):
         committed = report.committed_run(self.root)
         m = report.build(self.root, committed["sections"]["inventory"]["evidence"],
                          audit_sections=committed["sections"], audit_digests=committed["digests"])
-        self.assertEqual(m["report_schema_version"], 5)
+        self.assertEqual(m["report_schema_version"], 7)     # 7: not_evaluated (v0.7)
         self.assertIn("status", m["pam_nullok"])
         md, html = report.render.to_markdown(m), report.render.to_html(m)
         for text in (md, html):
@@ -164,6 +164,66 @@ class Rendering(unittest.TestCase):
         self.assertIsNone(m["pam_nullok"])
         self.assertIsNone(m["password_max_age"])
         self.assertNotIn("Maximum password age", report.render.to_markdown(m))
+
+
+class NotEvaluatedSummary(unittest.TestCase):
+    """v0.7 owner review: the report says why each NOT_EVALUATED result was not evaluated -
+    the ones that need a Full Audit apart from the ones whose evidence did not establish the
+    facts. Modelled on the Debian 13 Standard Audit of the v0.7 campaign (11 of 14)."""
+
+    FULL = ["ISE-ACCOUNT-002", "ISE-ACCOUNT-004", "ISE-PRIV-001", "ISE-PRIV-002", "ISE-SSH-001",
+            "ISE-SSH-002", "ISE-SSH-003", "ISE-SSH-004", "ISE-SSH-005", "ISE-STORAGE-001"]
+    STANDARD = ["ISE-ACCOUNT-001", "ISE-ACCOUNT-003", "ISE-ACCOUNT-005", "ISE-AUTH-001"]
+
+    def setUp(self):
+        from isedraf import catalog
+        self.registry = catalog.load()[0]
+        routes = dict((c["criterion_id"], c["minimum_run"]["route"])
+                      for c in self.registry["criteria"])
+        # the fixture rests on the installed registry's declared routes, not on a copy of them
+        self.assertEqual(sorted(k for k, v in routes.items() if v == "FULL_AUDIT"),
+                         sorted(self.FULL))
+        self.assertEqual(sorted(k for k, v in routes.items() if v == "STANDARD_AUDIT"),
+                         sorted(self.STANDARD))
+        self.results = ([{"criterion_id": c, "result": "PASS", "reason_code": "X"}
+                         for c in self.STANDARD if c != "ISE-AUTH-001"]
+                        + [{"criterion_id": "ISE-AUTH-001", "result": "NOT_EVALUATED",
+                            "reason_code": "PLATFORM_SUPPORT_NOT_EVIDENCED"}]
+                        + [{"criterion_id": c, "result": "NOT_EVALUATED",
+                            "reason_code": "SOURCE_NOT_TESTED"} for c in self.FULL])
+
+    def test_a_standard_audit_separates_full_audit_criteria_from_unestablished_evidence(self):
+        s = report_model.not_evaluated_summary(self.results, "STANDARD_AUDIT", self.registry)
+        self.assertEqual((s["count"], s["of"]), (11, 14))
+        self.assertEqual(s["needs_full_audit"], self.FULL)
+        self.assertEqual(s["other"], [{"criterion_id": "ISE-AUTH-001",
+                                       "reason_code": "PLATFORM_SUPPORT_NOT_EVIDENCED"}])
+        lines = render.not_evaluated_lines(s)
+        self.assertEqual(lines[0], "11 of 14 criteria are NOT_EVALUATED; not evaluated is never "
+                                   "a pass or a failure.")
+        self.assertTrue(lines[1].startswith("10 need a Full Audit (`sudo isedraf audit`), "
+                                            "which this run was not: ISE-ACCOUNT-002, "))
+        self.assertEqual(lines[2], "1 not evaluated for the reason in its row: ISE-AUTH-001 "
+                                   "(PLATFORM_SUPPORT_NOT_EVIDENCED).")
+
+    def test_both_formats_show_it_beside_the_table(self):
+        native = {"status": "EVALUATED", "evaluation_id": "EVL-x", "results": [],
+                  "not_evaluated": report_model.not_evaluated_summary(
+                      self.results, "STANDARD_AUDIT", self.registry)}
+        md = "\n".join(render._native_markdown(native))
+        self.assertIn("- 10 need a Full Audit (`sudo isedraf audit`)", md)
+        self.assertIn("- 1 not evaluated for the reason in its row: ISE-AUTH-001", md)
+
+    def test_in_a_full_audit_nothing_is_attributed_to_the_route(self):
+        s = report_model.not_evaluated_summary(self.results, "FULL_AUDIT", self.registry)
+        self.assertEqual(s["needs_full_audit"], [])
+        self.assertEqual(len(s["other"]), 11)
+        self.assertNotIn("need a Full Audit", " ".join(render.not_evaluated_lines(s)))
+
+    def test_nothing_not_evaluated_says_nothing(self):
+        done = [dict(r, result="PASS") for r in self.results]
+        s = report_model.not_evaluated_summary(done, "STANDARD_AUDIT", self.registry)
+        self.assertEqual(render.not_evaluated_lines(s), [])
 
 
 if __name__ == "__main__":
