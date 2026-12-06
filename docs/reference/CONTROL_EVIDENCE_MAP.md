@@ -246,7 +246,7 @@ purpose**.
 | Users & Groups · Privilege / sudo · Password & account ageing · `authorized_keys` | yes - the accounts, NSS, sudo, authorized keys and login policy sections | not yet written |
 | SSH · PAM / authentication | yes - the SSH and PAM sections (`DECLARED` and, for SSH, the global `RESOLVED` configuration) | not yet written |
 | Mounts / filesystems | yes - the mounts section (declared and active) | not yet written |
-| Time synchronization | in the inventory only (`NTP enabled`, `clock synchronized`) | see Host Inventory above |
+| Time synchronization | yes - the time synchronization section (`sections/time.json`, from 0.7.1) and the inventory's time fields | not yet written |
 | Recording · Audit · Journald | no | PLANNED |
 | Kernel / platform · SELinux / AppArmor · Services · Timers / cron | no | FUTURE |
 | Software inventory | no | FUTURE; observation only |

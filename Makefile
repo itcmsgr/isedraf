@@ -6,9 +6,9 @@
 # CI invokes these same targets rather than re-implementing them in YAML, which is
 # what prevents a gate silently degrading into a warning. There is no warning tier.
 
-.PHONY: check check-provider-alignment check-native-catalog check-evidence-limits check-privileged-operations check-licensing check-public-claims check-deb-ordering check-reproducible check-sbom check-tests check-python-floor check-architecture check-architecture-artifacts check-packaging check-storage-vocabulary check-native-catalog check-evidence-limits check-privileged-operations check-licensing check-public-claims check-privacy check-docs-truth check-current-state check-sample-report check-headers check-docs check-scope check-shell check-refs check-paths check-index check-freeze check-precommit check-imports check-vectors check-vectors-negative check-vectors-crossversion check-gate-coverage check-falsifiable check-public-ux check-commands check-cli-reference check-completion help
+.PHONY: check check-provider-alignment check-native-catalog check-criteria-verification check-evidence-limits check-privileged-operations check-licensing check-public-claims check-deb-ordering check-reproducible check-sbom check-tests check-python-floor check-architecture check-architecture-artifacts check-packaging check-storage-vocabulary check-native-catalog check-evidence-limits check-privileged-operations check-licensing check-public-claims check-privacy check-docs-truth check-current-state check-sample-report check-headers check-docs check-scope check-shell check-refs check-paths check-index check-freeze check-precommit check-imports check-vectors check-vectors-negative check-vectors-crossversion check-gate-coverage check-falsifiable check-public-ux check-commands check-cli-reference check-completion help
 
-check: check-scope check-headers check-python-floor check-architecture check-architecture-artifacts check-packaging check-storage-vocabulary check-native-catalog check-evidence-limits check-privileged-operations check-licensing check-public-claims check-privacy check-docs-truth check-current-state check-commands check-cli-reference check-completion check-sample-report check-shell check-refs check-paths check-index check-freeze check-governance check-precommit check-imports check-exitcodes check-vectors check-vectors-negative check-vectors-crossversion check-tests check-test-inclusion check-docs check-public-ux check-repo-security check-dco check-export
+check: check-scope check-headers check-python-floor check-architecture check-architecture-artifacts check-packaging check-storage-vocabulary check-native-catalog check-criteria-verification check-evidence-limits check-privileged-operations check-licensing check-public-claims check-privacy check-docs-truth check-current-state check-commands check-cli-reference check-completion check-sample-report check-shell check-refs check-paths check-index check-freeze check-governance check-precommit check-imports check-exitcodes check-vectors check-vectors-negative check-vectors-crossversion check-tests check-test-inclusion check-docs check-public-ux check-repo-security check-dco check-export
 	@echo "make check: all gates passed"
 
 ## check-scope   D-96: no product implementation before architecture freeze
@@ -131,6 +131,11 @@ check-storage-vocabulary:
 ## check-native-catalog  D-111: the control catalog is ISEDRAF's own, and stays that way
 check-native-catalog:
 	@python3 scripts/ci/check_native_catalog.py
+
+## check-criteria-verification  D-134: where each native criterion was verified; every row keeps its rules
+check-criteria-verification:
+	@echo "--- criteria verification (D-134) ---"
+	@python3 scripts/docs/criteria_verification.py check
 
 ## check-evidence-limits  D-122: the Evidence Limits Manifest schema agrees with the code and its fixtures
 check-evidence-limits:
@@ -333,6 +338,18 @@ check-tests:
 	@out=$$(python3 tests/test_criteria_a064.py 2>&1); rc=$$?; \
 	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
 	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_criteria_d134.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_criteria_verification.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_report_summary.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_report_nss.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
 	@out=$$(python3 tests/test_criteria_priv.py 2>&1); rc=$$?; \
 	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
 	 else echo "$$out"; exit $$rc; fi
@@ -352,6 +369,9 @@ check-tests:
 	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
 	 else echo "$$out"; exit $$rc; fi
 	@out=$$(python3 tests/test_verify_command.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_timesync.py 2>&1); rc=$$?; \
 	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
 	 else echo "$$out"; exit $$rc; fi
 	@out=$$(python3 tests/test_space.py 2>&1); rc=$$?; \

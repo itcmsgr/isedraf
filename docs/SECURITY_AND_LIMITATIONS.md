@@ -78,7 +78,7 @@ promised here.
 - beyond the one approved baseline of 0.4: accepting a change, re-approving,
   tracking more sections, exit codes that report a change (`check`), and per-domain
   judgements of a change;
-- scores, and any judgement beyond the fourteen native criteria;
+- scores, and any judgement beyond the sixteen native criteria;
 - mappings to any security framework or standard: none exists in this repository, none is
   bundled and none is licensed;
 - connection-specific SSH settings: `sshd -T` gives the global effective configuration,

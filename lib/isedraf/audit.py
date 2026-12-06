@@ -34,6 +34,7 @@ from .pam import acquire as pam
 from .ssh import acquire as ssh
 from .status import COLLECTED, ERROR, NOT_TESTED, PARTIAL
 from .sudo import acquire as sudo
+from .timesync import acquire as timesync
 
 SCHEMA_VERSION = 2                  # 2: each section carries its method identity
 
@@ -64,6 +65,7 @@ COLLECTORS = {
     "mounts": lambda root, done: mounts.collect(root, sandboxed=done.get(SANDBOXED, False)),
     "authorizedkeys": lambda root, done: authorizedkeys.collect(
         root, done.get("accounts"), done.get("ssh_raw")),
+    "time": lambda root, done: timesync.collect(root, sandboxed=done.get(SANDBOXED, False)),
 }
 
 # CMP-020 method identity, declared beside COLLECTORS rather than in a second registry

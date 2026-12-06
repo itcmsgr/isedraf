@@ -52,7 +52,8 @@ SPDX-License-Identifier = "MPL-2.0"
 # Measured compatibility records, rendered report samples (strict JSON) and the native criteria
 # catalogue (D-130, CSV): generated files with no comment syntax.
 [[annotations]]
-path = ["docs/compatibility/records/**", "docs/reference/samples/**", "docs/reference/NATIVE_CRITERIA.csv"]
+path = ["docs/compatibility/records/**", "docs/reference/samples/**", "docs/reference/NATIVE_CRITERIA.csv",
+        "docs/reference/NATIVE_CRITERIA_VERIFICATION.csv"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>"
 SPDX-License-Identifier = "MPL-2.0"
@@ -84,6 +85,14 @@ SPDX-License-Identifier = "MPL-2.0"
 # D-125: the native control catalog, strict JSON, the one registry, installed with the package.
 [[annotations]]
 path = ["lib/isedraf/catalog/native_controls.json"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>"
+SPDX-License-Identifier = "MPL-2.0"
+
+# D-134: where each native criterion was verified - the source (strict JSON, written once per
+# row) and the generated copy installed with the package for `isedraf explain`.
+[[annotations]]
+path = ["docs/development/verification/RESULTS.json", "lib/isedraf/catalog/verification.json"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>"
 SPDX-License-Identifier = "MPL-2.0"

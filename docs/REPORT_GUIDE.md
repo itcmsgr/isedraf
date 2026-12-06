@@ -127,8 +127,9 @@ The run panel identifies exactly which evidence the report describes.
 
 ## One section per area
 
-The ten areas appear in a fixed order: host and platform, accounts, name service,
-hostname, mounts, SSH server, PAM, sudo, SSH authorized keys, login policy. Each has:
+The eleven areas appear in a fixed order: host and platform, time synchronization, accounts, name
+service, hostname, mounts, SSH server, PAM, sudo, SSH authorized keys, login policy. A run written
+before 0.7.1 has the other ten, and no time synchronization area. Each has:
 
 1. **Status**: COLLECTED, PARTIAL, NOT_TESTED or ERROR.
 2. **Reason**, when the status is not COLLECTED. It names the source and what went wrong.
@@ -148,6 +149,20 @@ only) and the Match-dependent values, which are NOT_TESTED because `sshd -T` ran
 connection context. COLLECTED for the area never means every connection's settings are
 known.
 
+The time synchronization area says what the host's time mechanism (chrony or systemd-timesyncd) and
+the kernel reported about the clock at the moment of collection. Its answer is one of three:
+
+- `REPORTED_SYNCHRONIZED`: the kernel's flag and the mechanism, which names a selected source, both
+  reported synchronization;
+- `REPORTED_NOT_SYNCHRONIZED`: one of them reported none. The area then adds `CLOCK_UNSYNCHRONIZED`,
+  a reservation on this run's event times;
+- `NOT_ESTABLISHED`: nothing usable could be read, only the kernel flag was, or the two disagreed. A
+  disagreement is shown with both values.
+
+The offset is a measurement in nanoseconds, signed local − reference; a negative value means the
+host's clock was behind. A Full Audit on an SELinux-enforcing RHEL-family host cannot ask chrony and
+says so; a Standard Audit of the same host can. Each report shows only its own run's evidence.
+
 ## Native criteria
 
 The native criteria part lists the evaluation of this run: one row per criterion with its result,
@@ -160,14 +175,15 @@ criteria whose minimum route is a Full Audit, in a run that was not one. The sec
 NOT_EVALUATED, with its reason code. A Debian 13 Standard Audit, for example, ends with:
 
 ```text
-- 11 of 14 criteria are NOT_EVALUATED; not evaluated is never a pass or a failure.
-- 10 need a Full Audit (`sudo isedraf audit`), which this run was not: ISE-ACCOUNT-002, ...
+- 13 of 16 criteria are NOT_EVALUATED; not evaluated is never a pass or a failure.
+- 12 need a Full Audit (`sudo isedraf audit`), which this run was not: ISE-ACCOUNT-002, ...
 - 1 not evaluated for the reason in its row: ISE-AUTH-001 (PLATFORM_SUPPORT_NOT_EVIDENCED).
 ```
 
 A Full Audit runs on Debian 12, Ubuntu 24.04, Rocky Linux 9 and AlmaLinux 9; elsewhere
 `sudo isedraf audit` is refused with exit 70, and those criteria stay NOT_EVALUATED. In the JSON
-report the same data is under `native_results.not_evaluated` (report schema 7).
+report the same data is under `native_results.not_evaluated` (from report schema 7; the current
+schema is 8).
 
 ## Baseline comparison
 

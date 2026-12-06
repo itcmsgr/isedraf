@@ -92,6 +92,10 @@ done
 # it ships with the code. The loop above stages Python only; the RPM copies the whole tree.
 install -D -m 0644 lib/isedraf/catalog/native_controls.json \
     "$STAGE/usr/lib/isedraf/catalog/native_controls.json" || die "staging the native control catalog"
+# D-134: where each criterion was verified, read by `isedraf explain`; with the code, not the
+# documentation, so that an RPM installed without documentation still has it.
+install -D -m 0644 lib/isedraf/catalog/verification.json \
+    "$STAGE/usr/lib/isedraf/catalog/verification.json" || die "staging the verification matrix"
 find "$STAGE/usr/lib/isedraf" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null
 find "$STAGE" -name '*.pyc' -delete 2>/dev/null
 install -m 0644 LICENSE "$STAGE/usr/share/doc/isedraf/LICENSE" 2>/dev/null || true

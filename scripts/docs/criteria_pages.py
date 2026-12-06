@@ -27,6 +27,7 @@ ROOT = pathlib.Path(
     subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
 sys.path.insert(0, str(ROOT / "lib"))
 from isedraf import catalog, explain        # noqa: E402
+from isedraf.catalog import verification   # noqa: E402
 
 TARGET_DIR = ROOT / "docs" / "reference" / "criteria"
 BANNER = "GENERATED FILE — DO NOT EDIT MANUALLY"
@@ -37,7 +38,7 @@ def page(record):
         "<!--", "SPDX-License-Identifier: MPL-2.0",
         "SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS", "-->",
         "<!-- %s." % BANNER,
-        "     Source: lib/isedraf/catalog/native_controls.json",
+        "     Source: lib/isedraf/catalog/native_controls.json and verification.json",
         "     Regenerate: python3 scripts/docs/criteria_pages.py generate",
         "     `make check` fails when this page and the registry disagree. -->", "",
         "# %s" % record["criterion_id"], "",
@@ -45,7 +46,11 @@ def page(record):
         "This page renders the registry record, exactly as `isedraf explain %s` does. The "
         "record is the only description of the criterion." % record["criterion_id"], "",
         "```text"]
-    return "\n".join(header + explain.lines(record) + ["```", ""])
+    try:
+        verified = explain.verified_lines(record["criterion_id"], verification.load())
+    except verification.Unreadable as exc:
+        verified = explain.verified_lines(record["criterion_id"], unreadable=str(exc))
+    return "\n".join(header + explain.lines(record) + verified + ["```", ""])
 
 
 def expected():

@@ -144,7 +144,7 @@ fi
 # they are absent today and this keeps them absent.
 FORBIDDEN_PAYLOAD_DOCS='(^|/)(CLAUDE|CONTRIBUTING|CODE_OF_CONDUCT|AI_ASSISTED_DEVELOPMENT|CHANGELOG)\.md$'
 FORBIDDEN_PATHS='(^|/)planning/|(^|/)\.git/|GITHUB_CONNECT|isedraf-w1c|\.pyc$|__pycache__|(^|/)usr/isedraf/|(^|/)dist/|id_ed25519|id_rsa|\.ssh/'
-REQUIRED='usr/bin/isedraf usr/lib/isedraf/cli.py usr/lib/isedraf/identity.py usr/lib/isedraf/inventory/collectors.py usr/lib/isedraf/report/model.py usr/lib/isedraf/catalog/native_controls.json'
+REQUIRED='usr/bin/isedraf usr/lib/isedraf/cli.py usr/lib/isedraf/identity.py usr/lib/isedraf/inventory/collectors.py usr/lib/isedraf/report/model.py usr/lib/isedraf/catalog/native_controls.json usr/lib/isedraf/catalog/verification.json'
 
 check_listing() {   # check_listing <label> <file-with-one-path-per-line>
     local label="$1" listing="$2" missing=""

@@ -23,6 +23,7 @@
 import json
 
 from ..inventory import model as inventory_model
+from . import run_summary
 
 _ASSESSMENT_LABELS = (
     ("report_title", "Report title"), ("prepared_by", "Prepared by"), ("role", "Role"),
@@ -143,7 +144,12 @@ def not_evaluated_lines(summary):
     return lines
 
 
-def _native_markdown(native, nullok=None):
+def nss_lines(nss, criterion_id):
+    """0.7.1: what NSS declares besides the identity files this criterion read."""
+    return ((nss or {}).get("notes") or {}).get(criterion_id) or []
+
+
+def _native_markdown(native, nullok=None, nss=None):
     out = ["## Native criteria", "", "*%s*" % NATIVE_FRAMING, ""]
     status = native.get("status")
     if status != "EVALUATED":
@@ -165,6 +171,8 @@ def _native_markdown(native, nullok=None):
         for o in r.get("observations") or []:
             out.append("- %s observed %s" % (r["criterion_id"], _observed(o)))
         out.append("- %s scope: %s" % (r["criterion_id"], r.get("scope")))
+        out += ["- %s NSS: %s" % (r["criterion_id"], line)
+                for line in nss_lines(nss, r["criterion_id"])]
         if nullok and r["criterion_id"] == nullok.get("beside"):
             out += ["- %s" % line for line in nullok_lines(nullok)]
     out.append("")
@@ -182,7 +190,7 @@ HOW_TO_APPROVE = ("`isedraf baseline approve <SDS-id>` approves a development (D
 def _comparison_markdown(cmp_):
     out = ["## Baseline comparison", "", "*%s*" % COMPARISON_FRAMING, ""]
     status = cmp_.get("status")
-    if status == "NOT_EVALUATED":
+    if status in ("NOT_EVALUATED", "NOT_SHOWN"):
         return out + ["Not shown: %s." % cmp_.get("reason"), ""]
     if status == "NO_BASELINE":
         out.append("No approved baseline: nothing was compared. %s." % HOW_TO_APPROVE)
@@ -217,6 +225,14 @@ def _comparison_markdown(cmp_):
     return out + [""]
 
 
+def _run_summary_markdown(report):
+    """0.7.1: the six run-summary lines, each linked to the section it counts."""
+    out = ["## Run summary", "", "| | | Detail |", "|---|---|---|"]
+    for label, text, (anchor, _html, heading) in run_summary.lines(report):
+        out.append("| %s | %s | [%s](%s) |" % (label, text.replace("|", "\\|"), heading, anchor))
+    return out + ["", "*%s*" % run_summary.FRAMING, ""]
+
+
 def to_markdown(report):
     out = []
     r, target = report["report"], report["target"]
@@ -239,6 +255,7 @@ def to_markdown(report):
                "secure/insecure verdict, because host inventory is evidence and a score "
                "would be a judgement the data does not support.")
     out.append("")
+    out.extend(_run_summary_markdown(report))
 
     # v0.5 R5: coverage, the native results and the baseline comparison first; the target,
     # the evidence detail and the technical part (hashes, methods, limitations) follow.
@@ -264,7 +281,7 @@ def to_markdown(report):
         out.append("")
     out.extend(_native_markdown(report.get("native_results") or {"status": "NOT_SHOWN",
                                                                   "reason": "no native results"},
-                                report.get("pam_nullok")))
+                                report.get("pam_nullok"), report.get("nss_scope")))
     out.extend(_comparison_markdown(report.get("baseline_comparison") or {
         "status": "NOT_EVALUATED", "reason": "no comparison in this report"}))
     out.extend(_max_age_markdown(report.get("password_max_age")))
@@ -331,9 +348,10 @@ def to_markdown(report):
     out.append("")
     out.append("| | |")
     out.append("|---|---|")
-    out.append("| Collection ID | `%s` |" % inv["collection_id"])
+    out.append("| Collection ID | %s |" % ("`%s`" % inv["collection_id"]
+                                           if inv.get("collection_id") else "not recorded"))
     out.append("| Artifact digest | `%s` |" % inv["artifact_digest"])
-    out.append("| Collected (UTC) | %s |" % inv["collected_at"])
+    out.append("| Collected (UTC) | %s |" % (inv.get("collected_at") or "not recorded"))
     out.append("| Inventory schema | %s |" % inv["schema_version"])
     out.append("| Collection status | %s |" % inv["collection_status"])
     out.append("")
@@ -628,7 +646,14 @@ def to_html(report):
         w("<p>Development evidence (DEV): not production evidence.</p>\n")
     w("</main></header>\n<main>\n")
 
-    w('<div class="panel"><h2>Run</h2><table>\n')
+    # 0.7.1: the six run-summary lines, each linked to the panel it counts.
+    w('<div class="panel" id="run-summary"><h2>Run summary</h2><table>\n')
+    for label, text, (_md, target, heading) in run_summary.lines(report):
+        w('<tr><th>%s</th><td>%s</td><td><a href="%s">%s</a></td></tr>\n'
+          % (_esc(label), _esc(text.replace("`", "")), _esc(target), _esc(heading)))
+    w('</table>\n<p class="reason">%s</p></div>\n' % _esc(run_summary.FRAMING))
+
+    w('<div class="panel" id="run"><h2>Run</h2><table>\n')
     for label, value in (("Host", (report.get("target") or {}).get("hostname")),
                          ("Host id (pseudonymous)", ident.get("host_id")),
                          ("Snapshot", ident.get("snapshot_id")),
@@ -658,7 +683,7 @@ def to_html(report):
         w('<p class="reason">%s</p>\n' % _esc(problem))
     w("</div>\n")
 
-    w('<div class="panel"><h2>Sections</h2><table>\n')
+    w('<div class="panel" id="sections"><h2>Sections</h2><table>\n')
     for name, s in _ordered(sections):
         w('<tr><th><a href="#section-%s">%s</a></th><td>%s</td></tr>\n'
           % (_esc(name), _esc(s.get("title") or name), _status(s.get("collection_status"))))
@@ -668,8 +693,8 @@ def to_html(report):
     # per-section evidence detail, with its digests, follows them.
     native = report.get("native_results") or {"status": "NOT_SHOWN", "reason": "no native results"}
     nullok = report.get("pam_nullok")
-    w('<div class="panel"><h2>Native criteria</h2>\n<p class="reason">%s</p>\n'
-      % _esc(NATIVE_FRAMING))
+    w('<div class="panel" id="native-criteria"><h2>Native criteria</h2>\n'
+      '<p class="reason">%s</p>\n' % _esc(NATIVE_FRAMING))
     if native.get("status") != "EVALUATED":
         w("<p>Not shown: %s (%s).</p>\n" % (_esc(native.get("reason") or "; ".join(
             native.get("problems") or [])), _esc(native.get("status"))))
@@ -685,6 +710,8 @@ def to_html(report):
                 w("<tr><th></th><td colspan=\"2\">observed %s</td></tr>\n" % _esc(_observed(o)))
             w('<tr><th></th><td colspan="2" class="reason">scope: %s</td></tr>\n'
               % _esc(r.get("scope")))
+            for line in nss_lines(report.get("nss_scope"), r["criterion_id"]):
+                w('<tr><th></th><td colspan="2" class="reason">NSS: %s</td></tr>\n' % _esc(line))
             if nullok and r["criterion_id"] == nullok.get("beside"):
                 for line in nullok_lines(nullok):
                     w('<tr><th></th><td colspan="2">%s</td></tr>\n' % _esc(line))
@@ -695,9 +722,10 @@ def to_html(report):
 
     cmp_ = report.get("baseline_comparison") or {"status": "NOT_EVALUATED",
                                                  "reason": "no comparison in this report"}
-    w('<div class="panel"><h2>Baseline comparison</h2>\n<p class="reason">%s</p>\n'
+    w('<div class="panel" id="baseline-comparison"><h2>Baseline comparison</h2>\n'
+      '<p class="reason">%s</p>\n'
       % _esc(COMPARISON_FRAMING))
-    if cmp_.get("status") == "NOT_EVALUATED":
+    if cmp_.get("status") in ("NOT_EVALUATED", "NOT_SHOWN"):
         w("<p>Not shown: %s.</p>\n" % _esc(cmp_.get("reason")))
     elif cmp_.get("status") == "NO_BASELINE":
         w("<p>No approved baseline: nothing was compared. %s.</p>\n" % _esc(HOW_TO_APPROVE))

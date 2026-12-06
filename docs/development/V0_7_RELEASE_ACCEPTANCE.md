@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS
 -->
 # v0.7 Release acceptance record
 
-Status: PLANNING. In progress. The results of the v0.7 campaign (D-133), each with the exact build it ran on.
+Status: IMPLEMENTED, released in 0.7.0 (2026-12-01). A historical record of the v0.7 campaign (D-133), each result with the exact build it ran on.
 Every build below is a **development build** (`0.7.0-dev`), named by its source commit; none is a
 release, and none of these results replaces the acceptance of the release candidate, which repeats
 them on the exact candidate commit. Evidence directories are on the lab side (`isedraf-lab-evidence/`).

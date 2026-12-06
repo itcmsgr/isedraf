@@ -6,6 +6,7 @@ isedraf.baseline.approve,lib/isedraf/baseline/approve.py,_write_current,FS_WRITE
 isedraf.baseline.approve,lib/isedraf/baseline/approve.py,commit,FS_WRITE,makedirs unlink,no
 isedraf.baseline.revision,lib/isedraf/baseline/revision.py,_read,FS_READ,open read,no
 isedraf.catalog,lib/isedraf/catalog/__init__.py,load,FS_READ,open read,no
+isedraf.catalog.verification,lib/isedraf/catalog/verification.py,load,FS_READ,open read,no
 isedraf.cli,lib/isedraf/cli.py,__call__,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,_commit_run,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,_field,FS_WRITE,write,yes
@@ -31,6 +32,8 @@ isedraf.cli,lib/isedraf/cli.py,cmd_verify,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,main,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,show,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,write,FS_WRITE,write,yes
+isedraf.evaluate.criteria,lib/isedraf/evaluate/criteria.py,ise_storage_001,FS_READ,read,yes
+isedraf.evaluate.criteria,lib/isedraf/evaluate/criteria.py,ise_storage_002,FS_READ,read,yes
 isedraf.evaluate.record,lib/isedraf/evaluate/record.py,load,FS_READ,open read,no
 isedraf.evaluate.run,lib/isedraf/evaluate/run.py,_read,FS_READ,open read,no
 isedraf.evaluate.run,lib/isedraf/evaluate/run.py,commit,FS_READ,listdir,no
@@ -199,6 +202,10 @@ isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,read_fixed_tree,FS_
 isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,read_regular_file,FS_READ,fstat open read stat,no
 isedraf.supervisor.serve,lib/isedraf/supervisor/serve.py,_read_request,FS_READ,read,yes
 isedraf.supervisor.serve,lib/isedraf/supervisor/serve.py,_write_all,FS_WRITE,write,yes
+isedraf.timesync.acquire,lib/isedraf/timesync/acquire.py,_expand,FS_READ,listdir lstat stat,no
+isedraf.timesync.acquire,lib/isedraf/timesync/acquire.py,_read,FS_READ,read_file,no
+isedraf.timesync.acquire,lib/isedraf/timesync/acquire.py,_regular,FS_READ,lstat stat,no
+isedraf.timesync.acquire,lib/isedraf/timesync/acquire.py,collect,SUBPROCESS,run,yes
 isedraf.verify,lib/isedraf/verify.py,_authority,FS_READ,open read,no
 isedraf.verify,lib/isedraf/verify.py,_auxiliary,FS_READ,open read,no
 isedraf.verify,lib/isedraf/verify.py,verify_snapshot,FS_READ,open read,no
@@ -277,6 +284,9 @@ scripts.compat.reboot_pass,scripts/compat/reboot_pass.py,main,ENVIRONMENT,enviro
 scripts.compat.reboot_pass,scripts/compat/reboot_pass.py,main,FS_WRITE,write,yes
 scripts.docs.bash_completion,scripts/docs/bash_completion.py,main,FS_WRITE,mkdir,no
 scripts.docs.criteria_pages,scripts/docs/criteria_pages.py,main,FS_WRITE,mkdir,no
+scripts.docs.criteria_verification,scripts/docs/criteria_verification.py,committed_rows,SUBPROCESS,check_output,no
+scripts.docs.criteria_verification,scripts/docs/criteria_verification.py,problems,CLOCK,now,no
+scripts.docs.criteria_verification,scripts/docs/criteria_verification.py,validity,CLOCK,now,no
 scripts.docs.current_state,scripts/docs/current_state.py,count,SUBPROCESS,check_output,no
 scripts.docs.current_state,scripts/docs/current_state.py,counted,SUBPROCESS,check_output,no
 scripts.docs.public_ux,scripts/docs/public_ux.py,_write_tree,FS_WRITE,mkdir,no

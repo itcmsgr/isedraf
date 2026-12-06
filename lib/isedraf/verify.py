@@ -190,6 +190,18 @@ def _auxiliary(snapshot_dir, core):
             and not os.path.exists(os.path.join(snapshot_dir, runtime))):
         out.append("%s: D-115 auxiliary artifact %s is required for a run written by ISEDRAF "
                    "%s and is not bound" % (snapshot_dir, runtime, core.get("engine_version")))
+    # v0.7.x (owner decision 2026-12-01, D-115 extended): an AUDIT run - one that binds the
+    # audit sections - written from the version that first writes sections/time.json must bind
+    # it. An identity run binds no section and is not concerned; an older audit run verifies
+    # without it and reads "not recorded".
+    time_section = snapshot_mod.TIME_SECTION
+    audit_run = any(p.startswith("sections/") for p in seen)
+    if (audit_run and time_section not in seen
+            and snapshot_mod.time_section_required(core.get("engine_version"))
+            and not os.path.exists(os.path.join(snapshot_dir, time_section))):
+        out.append("%s: D-115 auxiliary artifact %s is required for an audit run written by "
+                   "ISEDRAF %s and is not bound"
+                   % (snapshot_dir, time_section, core.get("engine_version")))
     return out
 
 

@@ -21,7 +21,7 @@
 """Factual summaries of committed audit sections."""
 
 # Report order (owner, 2026-09-27): the host first, then identity, then access paths.
-ORDER = ("inventory", "accounts", "nss", "hostname", "mounts", "ssh", "pam", "sudo",
+ORDER = ("inventory", "time", "accounts", "nss", "hostname", "mounts", "ssh", "pam", "sudo",
          "authorizedkeys", "loginpolicy")
 
 TITLES = {
@@ -29,6 +29,7 @@ TITLES = {
     "hostname": "Hostname", "accounts": "Local accounts and groups", "sudo": "sudo",
     "ssh": "SSH server configuration", "pam": "PAM", "loginpolicy": "Login policy",
     "mounts": "Mounts", "authorizedkeys": "SSH authorized keys",
+    "time": "Time synchronization",
 }
 
 
@@ -131,8 +132,53 @@ def dimensions(name, section):
         return []
 
 
+CLOCK_RESERVATION = ("CLOCK_UNSYNCHRONIZED: a reservation on this run's event times, from the "
+                     "state observed at collection (REC-005)")
+
+
+def _ns(value, unit_label="ns"):
+    return None if value is None else "%+d %s" % (value, unit_label)
+
+
+def _time(e):
+    """v0.7.x (owner decisions 2026-12-01): what the host reported about its clock."""
+    kernel = e.get("kernel") or {}
+    chrony = e.get("chrony") or {}
+    tracking = chrony.get("tracking") or {}
+    selected = ((chrony.get("sources") or {}).get("selected") or [])
+    timesyncd = ((e.get("timesyncd") or {}).get("status") or {})
+    declared = e.get("declared") or {}
+    offset = tracking.get("offset_ns") if tracking else timesyncd.get("offset_ns")
+    source = None
+    if tracking.get("reference_id") not in (None, "00000000"):
+        source = "%s (reference %s), stratum %s, leap status %s" % (
+            ", ".join(selected) or tracking.get("reference_name") or "unnamed",
+            tracking.get("reference_id"), tracking.get("stratum"), tracking.get("leap_status"))
+    elif timesyncd.get("server_address"):
+        source = "%s, stratum %s, packet count %s" % (
+            timesyncd.get("server_address"), timesyncd.get("stratum"),
+            timesyncd.get("packet_count"))
+    flag = {True: "synchronized", False: "not synchronized", None: "not read"}[
+        kernel.get("synchronized")]
+    rows = [
+        ("Answer", "%s - %s" % (e.get("answer"), e.get("answer_explanation"))),
+        ("Mechanism", (e.get("mechanism") or {}).get("name")),
+        ("Kernel flag", "%s (timedatectl NTPSynchronized)" % flag),
+        ("Selected source", source),
+        ("Offset (measurement, local - reference)", _ns(offset)),
+        ("Last offset (chrony, separate measurement)", _ns(tracking.get("last_offset_ns"))),
+        ("Declared sources", len(declared.get("sources") or []) or None),
+        ("Unresolved configuration", ", ".join(
+            "%s %s (%s)" % (u.get("directive"), u.get("target"), u.get("reason"))
+            for u in (declared.get("unresolved") or [])) or None),
+    ]
+    if e.get("answer") == "REPORTED_NOT_SYNCHRONIZED":
+        rows.append(("Event times", CLOCK_RESERVATION))
+    return rows
+
+
 _SUMMARIES = {"inventory": _inventory, "accounts": _accounts, "nss": _nss,
-              "hostname": _hostname, "ssh": _ssh}
+              "hostname": _hostname, "ssh": _ssh, "time": _time}
 
 
 def summarize(name, section):

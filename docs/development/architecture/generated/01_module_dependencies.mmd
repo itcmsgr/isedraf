@@ -29,6 +29,8 @@ graph TD
     isedraf_audit --> isedraf_ssh_acquire
     isedraf_audit --> isedraf_status
     isedraf_audit --> isedraf_sudo_acquire
+    isedraf_audit --> isedraf_timesync
+    isedraf_audit --> isedraf_timesync_acquire
     isedraf_authorizedkeys_acquire --> isedraf
     isedraf_authorizedkeys_acquire --> isedraf_authorizedkeys_model
     isedraf_authorizedkeys_acquire --> isedraf_authorizedkeys_sources
@@ -72,6 +74,7 @@ graph TD
     isedraf_cli --> isedraf_baseline_approve
     isedraf_cli --> isedraf_baseline_revision
     isedraf_cli --> isedraf_catalog
+    isedraf_cli --> isedraf_catalog_verification
     isedraf_cli --> isedraf_commands
     isedraf_cli --> isedraf_evaluate
     isedraf_cli --> isedraf_evaluate_run
@@ -254,7 +257,11 @@ graph TD
     isedraf_report_model --> isedraf_verify
     isedraf_report_render --> isedraf_inventory
     isedraf_report_render --> isedraf_inventory_model
+    isedraf_report_render --> isedraf_report
+    isedraf_report_render --> isedraf_report_run_summary
     isedraf_report_render --> isedraf_report_sections
+    isedraf_report_run_summary --> isedraf_report_sections
+    isedraf_report_run_summary --> isedraf_summary
     isedraf_shared_bounded --> isedraf
     isedraf_shared_bounded --> isedraf_shared_result
     isedraf_shared_bounded --> isedraf_textbytes
@@ -325,6 +332,13 @@ graph TD
     isedraf_summary --> isedraf_status
     isedraf_supervisor_perform --> isedraf_supervisor
     isedraf_supervisor_serve --> isedraf_supervisor
+    isedraf_timesync_acquire --> isedraf
+    isedraf_timesync_acquire --> isedraf_hostio
+    isedraf_timesync_acquire --> isedraf_inventory
+    isedraf_timesync_acquire --> isedraf_inventory_collectors
+    isedraf_timesync_acquire --> isedraf_status
+    isedraf_timesync_acquire --> isedraf_timesync
+    isedraf_timesync_acquire --> isedraf_timesync_sources
     isedraf_verify --> isedraf
     isedraf_verify --> isedraf_canonical
     isedraf_verify --> isedraf_ledger

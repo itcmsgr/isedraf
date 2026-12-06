@@ -29,15 +29,26 @@ ARTIFACT_KIND = "isedraf.inventory-artifact"
 ARTIFACT_VERSION = 1
 
 
-def build(inventory, collected_at=None, collection_id=None):
+# 0.7.1: build(..., collected_at=None) records an unknown collection time as None; only a
+# caller that passes nothing gets the current time.
+_NOW = object()
+
+
+def build(inventory, collected_at=_NOW, collection_id=None):
     """Wrap one inventory collection into an addressable artifact.
 
     The digest covers the artifact WITHOUT its own digest, for the same reason
     `manifest_hash` is excluded from its own preimage (SNAP-020): a value cannot be an
-    input to itself.
+    input to itself. `collected_at=None` means the collection time is not recorded: the
+    artifact then carries None for both the time and the identifier, never the time of
+    the call.
     """
-    collected_at = collected_at or ids.now_utc()
-    collection_id = collection_id or ids.new_id("INV", collected_at)
+    if collected_at is _NOW:
+        collected_at = ids.now_utc()
+    if collected_at is None:
+        collection_id = None
+    else:
+        collection_id = collection_id or ids.new_id("INV", collected_at)
     core = {
         "artifact_kind": ARTIFACT_KIND,
         "artifact_version": ARTIFACT_VERSION,

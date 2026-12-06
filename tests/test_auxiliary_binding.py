@@ -111,7 +111,7 @@ class BoundAndVerified(Bundle):
 
     def test_the_registry_is_explicit_and_bounded(self):
         # Not a directory walk: snapshot identity must not depend on accidental files.
-        # Still an exact list. The ten audit sections join it by owner decision of
+        # Still an exact list. The audit sections join it by owner decision of
         # 2026-09-27 (GA v0.1, D-115 extension); the amendment text is pending, and this
         # branch does not merge before it lands.
         self.assertEqual(sorted(snapshot.AUXILIARY_ARTIFACTS),
@@ -121,7 +121,8 @@ class BoundAndVerified(Bundle):
                           "sections/hostname.json", "sections/inventory.json",
                           "sections/loginpolicy.json", "sections/mounts.json",
                           "sections/nss.json", "sections/pam.json",
-                          "sections/ssh.json", "sections/sudo.json"])
+                          "sections/ssh.json", "sections/sudo.json",
+                          "sections/time.json"])
 
     def test_a_stray_file_in_the_bundle_does_not_enter_the_binding(self):
         path, _ = self.commit()

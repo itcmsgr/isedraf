@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS
 -->
 # v0.7 Self-audit record
 
-Status: PLANNING. In progress. The self-audit of D-133, in the seven areas of the v0.7 design (section 7).
+Status: IMPLEMENTED, released in 0.7.0 (2026-12-01). A historical record of the self-audit of D-133, in the seven areas of the v0.7 design (section 7).
 Each area records what was checked, how, on which build, the evidence and every finding with its
 disposition. Findings are triaged with the GA gate question, "does it stop the release?": **FIX-NOW**
 (yes, fixed before the release candidate) or **BACKLOG** (no, registered).

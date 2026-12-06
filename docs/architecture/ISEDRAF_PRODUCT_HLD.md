@@ -202,7 +202,8 @@ manifest auxiliary binding  snapshot-bundle integrity
 
 `D-115` binds authoritative auxiliary bundle artifacts — currently
 `method/host_identity.json`, `coverage/evidence_limits.json`, the audit sections and, from
-`0.7.0-dev`, the runtime record `method/runtime.json` (`D-133`) — through `manifest_core`,
+`0.7.0-dev`, the runtime record `method/runtime.json` (`D-133`) and, from `0.7.1-dev`, the time
+synchronization section `sections/time.json` — through `manifest_core`,
 `manifest_hash` and the ledger chain. Those artifacts are **not** part of `state_hash`.
 
 `coverage_digest` is *not* the integrity anchor for snapshot membership: a self-digest proves

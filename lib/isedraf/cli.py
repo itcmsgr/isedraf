@@ -29,6 +29,7 @@ from . import (ENGINE_VERSION, identity, inventory, ledger, report, snapshot,
                stateroot, storecheck, verify)
 from . import audit as audit_mod
 from . import catalog, commands, explain as explain_mod, listing, space, summary
+from .catalog import verification
 from .baseline import approve as baseline_approve
 from .baseline import revision as baseline_revision
 from .evaluate import run as evaluate_run
@@ -518,7 +519,11 @@ def cmd_explain(args, out=None, err=None):
                 c["criterion_id"] for c in registry["criteria"]) or "none"),
             "Nothing was read from any evidence store.", "isedraf explain ISE-ACCOUNT-001"))
         return USAGE_OR_ENGINE
-    out.write("\n".join(explain_mod.lines(record)) + "\n")
+    try:
+        verified = explain_mod.verified_lines(record["criterion_id"], verification.load())
+    except verification.Unreadable as exc:
+        verified = explain_mod.verified_lines(record["criterion_id"], unreadable=str(exc))
+    out.write("\n".join(explain_mod.lines(record) + verified) + "\n")
     return OK
 
 

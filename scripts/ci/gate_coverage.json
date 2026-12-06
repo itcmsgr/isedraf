@@ -279,6 +279,16 @@
         "docs/architecture/NATIVE_CONTROL_CATALOG.md"
       ]
     },
+    "check-criteria-verification": {
+      "script": "scripts/docs/criteria_verification.py",
+      "implements": "D-134, D-130, EVAL-002",
+      "falsification": "D-134 a fixture row is relabelled LAB_CONFIRMED",
+      "eligible": [
+        "docs/development/verification/RESULTS.json",
+        "docs/reference/NATIVE_CRITERIA_VERIFICATION.csv",
+        "lib/isedraf/catalog/verification.json"
+      ]
+    },
     "check-evidence-limits": {
       "script": "scripts/ci/check_evidence_limits_schema.py",
       "implements": "D-122, D-115, D-121",

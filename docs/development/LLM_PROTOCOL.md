@@ -129,8 +129,9 @@ project's capabilities without verifying them against that project's own documen
 
 ## 7. Transparency
 
-Every commit discloses AI assistance: `Assisted-by: <tool> (<role>)`, or `Assisted-by: none`. The
-`commit-msg` hook enforces it. Tooling-added `Co-Authored-By:` trailers are kept, never disabled. Pull
+Every commit discloses AI assistance: one `Assisted-by: <tool> (<role>)` trailer per tool that contributed to the commit, or `Assisted-by: none`. The
+`commit-msg` hook enforces it. A `Co-Authored-By:` trailer naming an AI tool is never added; a
+tool that adds one is configured not to, and the hook rejects it (D-93). Pull
 requests declare the AI tools and roles used. `docs/development/DESIGN_PROVENANCE.md` *(PLANNED — not yet created)* maps design phases to
 decision IDs, the AI tools involved and the human approval point.
 

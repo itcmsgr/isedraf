@@ -189,6 +189,13 @@ It is required per run, by the run's recorded ISEDRAF version (`0.7.0-dev` or la
 version order); a run of an earlier version without it reads "not recorded". The W1-A golden-vector
 builder path writes no runtime record, so no vector byte changes.
 
+**Time synchronization section (`D-115`, extended 2026-12-01).** `sections/time.json` holds what the
+host's time mechanism and kernel reported about the clock at collection. It is bound the same way and
+enters neither `state_hash` nor any field that decides baseline comparability; its offset, selected
+source, uptime and synchronization state are observations of that collection only. It is required per
+audit run from `0.7.1-dev` in the project's version order; an identity run is not concerned, and an
+earlier audit run without it verifies. No vector byte changes.
+
 Three identities remain distinct and SHALL NOT be conflated:
 
 ```text
