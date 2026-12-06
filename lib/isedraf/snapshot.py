@@ -56,7 +56,11 @@ _FINAL = 4
 # owner's amendment): one report section per audited domain, bound as an auxiliary
 # artifact - integrity-bound by manifest_core, outside state_hash. Named, not globbed.
 SECTION_NAMES = ("inventory", "nss", "hostname", "accounts", "sudo", "ssh", "pam",
-                 "loginpolicy", "mounts", "authorizedkeys")
+                 "loginpolicy", "mounts", "authorizedkeys", "time")
+# v0.7.x (owner decision 2026-12-01, D-115 extended): sections/time.json, required per audit run
+# from the version that first writes it, like the runtime record; older runs verify without it.
+TIME_SECTION = "sections/time.json"
+TIME_SECTION_REQUIRED_FROM = "0.7.1-dev"
 SECTION_ARTIFACTS = tuple("sections/%s.json" % n for n in SECTION_NAMES)
 AUXILIARY_ARTIFACTS = AUXILIARY_ARTIFACTS + SECTION_ARTIFACTS
 
@@ -73,6 +77,14 @@ def version_key(version):
     major, minor, patch, stage, number = match.groups()
     return (int(major), int(minor), int(patch), _STAGES[stage] if stage else _FINAL,
             int(number) if number else 0)
+
+
+def time_section_required(engine_version):
+    """Whether an audit run written by `engine_version` must bind sections/time.json.
+
+    Fail-safe like runtime_required: a version outside the grammar is held to the contract."""
+    key = version_key(engine_version)
+    return key is None or key >= version_key(TIME_SECTION_REQUIRED_FROM)
 
 
 def runtime_required(engine_version):

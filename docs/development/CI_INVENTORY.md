@@ -270,7 +270,7 @@ existing baseline** — a schema or collector-version change across an upgrade i
 |---|---|---|---|---|
 | K-01 payload parity | one install manifest drives DEB and RPM; payloads match | D-61 | W4 | `build-packages.yml` (ADAPT) |
 | K-02 maintainer-script safety | scripts only create ISEDRAF-owned dirs/permissions; never touch SSH, PAM, audit, sysctl, users, services, MAC | D-60 | W4 | new |
-| K-03 evidence survival | remove/purge never deletes `/var/lib/isedraf`; only `isedraf purge-data` does | D-53 | W4 | `check-uninstall-firewall-safety.sh` (pattern) |
+| K-03 evidence survival | remove/purge never deletes `/var/lib/isedraf`; only `isedraf purge-data` would (specified, PLANNED; no such command exists today) | D-53 | W4 | `check-uninstall-firewall-safety.sh` (pattern) |
 | K-04 conffile stability | shipped config not silently mutated; RPM `%config(noreplace)` / DEB conffile parity | D-53 | W4 | `check-conffile-mutation.sh` (ADAPT) |
 | K-05 honest upgrade test | upgrade scenarios run **without** `--force-confold --force-confdef` | test 3 | W4 | lesson from `ci-update-canonization.yml` |
 | K-06 no `.pyc` in package | byte-compile disabled | D-17 | W4 | new |

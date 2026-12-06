@@ -512,18 +512,26 @@ v0.6  Native audit coverage, delivered in 0.6.0 (published 2026-11-24)
       needs a revision first). Acceptance of the installed packages:
       docs/development/V0_6_RELEASE_ACCEPTANCE.md.
 
-v0.7  Audit of ISEDRAF itself, delivered in 0.7.0 (prepared 2026-12-01, not yet published)
+v0.7  Audit of ISEDRAF itself, delivered in 0.7.0 (published 2026-12-01)
       security boundaries, evidence correctness, privileges, CLI, packaging, upgrades, and the
       comprehensive alignment of every documentation surface with verified behaviour.
       Self-audit: docs/development/V0_7_SELF_AUDIT_RECORD.md; acceptance of the installed
       packages: docs/development/V0_7_RELEASE_ACCEPTANCE.md.
 
+v0.7.1  delivered in 0.7.1 (prepared 2026-12-05, not yet published)
+      two more native criteria (sixteen), the time synchronization area, where each criterion
+      has been verified (isedraf explain, NATIVE_CRITERIA_VERIFICATION.csv), the run summary at
+      the top of the report, the NSS sources beside the identity criteria. Acceptance:
+      docs/development/V0_7X_RELEASE_ACCEPTANCE.md.
+
 v0.8  First framework - mapping overlays
-      one explicitly chosen framework: mappings, coverage, overlap and gaps over native results;
+      the mapping mechanism and a first pack on the Annex to Commission Implementing Regulation
+      (EU) 2024/2690, in Mode B (D-65): mappings, coverage, overlap and gaps over native results;
       Modes A, B and C (D-112) govern licensing and redistribution; the OD-08 rights gate first.
       Mappings never change collection, criteria, results, snapshots, ledger, baseline or delta.
 
-v0.9  Second framework, separately scoped.
+v0.9  Second framework: NIST CSF 2.0 in Mode B, first scope PR.AA and PR.PS (D-65), under the
+      terms of NIST's final letter.
 
 later pruning, retention and checkpoints (STORE-012/014/018, deferred and registered);
       delegated reporting (an operator group reading exported reports); APT/DNF package

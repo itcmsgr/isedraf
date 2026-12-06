@@ -1,0 +1,4080 @@
+{
+  "$comment": "The one source of where each native criterion has been verified (docs/development/V0_7X_CRITERIA_VERIFICATION_MATRIX_DESIGN.md). One row per verified scenario, written once: a committed row is never changed or removed, and a new measurement is a new row. De-identified: no lab address, host name, user name or raw output. scripts/docs/criteria_verification.py generates docs/reference/NATIVE_CRITERIA_VERIFICATION.csv and lib/isedraf/catalog/verification.json from it.",
+  "schema_version": 1,
+  "rows": [
+    {
+      "verification_id": "VER-0001",
+      "criterion_id": "ISE-ACCOUNT-006",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "78e5f5f62addcc41d899445cdaa3afcba242c266",
+      "package_sha256": "456a36cc5476b18d7a26a2e6f78edf247d5ad97c481dd8bb76c99a5431fc7e18",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1",
+          "name": "engine:/etc/passwd"
+        },
+        {
+          "digest": "cb4ee8ac89c29869ca7c8beffe71e6d48cf569ce172081512e79b815dd1aa3a1",
+          "name": "op:read_shadow_v1"
+        }
+      ],
+      "scenario": "unchanged host",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "NO_MIN_AGE_ABOVE_MAX_AGE",
+      "independent_check": "the minimum and maximum password ages in /etc/shadow for every /etc/passwd account, read as root with awk",
+      "independent_result": "22 compared, 9 without a limit, 0 without a shadow entry; no minimum above its maximum",
+      "agreement": "AGREES",
+      "measured_status": "LAB_CONFIRMED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0001",
+      "measured_on": "2026-12-01",
+      "summary_sha256": "d88623a90bff70b53f895d749803ea7b65d091ac3c41a9d3bed88491639cf6ea"
+    },
+    {
+      "verification_id": "VER-0002",
+      "criterion_id": "ISE-ACCOUNT-006",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "78e5f5f62addcc41d899445cdaa3afcba242c266",
+      "package_sha256": "456a36cc5476b18d7a26a2e6f78edf247d5ad97c481dd8bb76c99a5431fc7e18",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1",
+          "name": "engine:/etc/passwd"
+        },
+        {
+          "digest": "cb4ee8ac89c29869ca7c8beffe71e6d48cf569ce172081512e79b815dd1aa3a1",
+          "name": "op:read_shadow_v1"
+        }
+      ],
+      "scenario": "temporary account with minimum 30 and maximum 10",
+      "expected": "FAIL",
+      "result": "FAIL",
+      "reason_code": "MIN_AGE_ABOVE_MAX_AGE",
+      "independent_check": "the minimum and maximum password ages in /etc/shadow for every /etc/passwd account, read as root with awk",
+      "independent_result": "23 compared, 9 without a limit; one minimum above its maximum: the temporary account, 30 and 10",
+      "agreement": "AGREES",
+      "measured_status": "LAB_CONFIRMED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0002",
+      "measured_on": "2026-12-01",
+      "summary_sha256": "9bff0b9f90fbe9df7b32d90c1a42bee76a2cc824c4e91c813c7688256532cefd"
+    },
+    {
+      "verification_id": "VER-0003",
+      "criterion_id": "ISE-STORAGE-002",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "78e5f5f62addcc41d899445cdaa3afcba242c266",
+      "package_sha256": "456a36cc5476b18d7a26a2e6f78edf247d5ad97c481dd8bb76c99a5431fc7e18",
+      "sections": {
+        "mounts": {
+          "collector_id": "isedraf.mounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "digest": "395ee4fdd67468395db04d317706c7a9fc17fa1a060676586923a6fb87f2fda4",
+          "name": "engine:/proc/1/mountinfo"
+        }
+      ],
+      "scenario": "unchanged host",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DEV_SHM_NODEV",
+      "independent_check": "the /dev/shm line of /proc/1/mountinfo and its per-mount options, read as root",
+      "independent_result": "one /dev/shm line; per-mount options rw,nosuid,nodev",
+      "agreement": "AGREES",
+      "measured_status": "LAB_CONFIRMED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0003",
+      "measured_on": "2026-12-01",
+      "summary_sha256": "879b958cd8ed4191e3cf8f7c35e90e5ca67b6ff2f8cd5be8d8fbac5273c186fd"
+    },
+    {
+      "verification_id": "VER-0004",
+      "criterion_id": "ISE-STORAGE-001",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "78e5f5f62addcc41d899445cdaa3afcba242c266",
+      "package_sha256": "456a36cc5476b18d7a26a2e6f78edf247d5ad97c481dd8bb76c99a5431fc7e18",
+      "sections": {
+        "mounts": {
+          "collector_id": "isedraf.mounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "digest": "395ee4fdd67468395db04d317706c7a9fc17fa1a060676586923a6fb87f2fda4",
+          "name": "engine:/proc/1/mountinfo"
+        }
+      ],
+      "scenario": "unchanged host",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DEV_SHM_NOSUID",
+      "independent_check": "the /dev/shm line of /proc/1/mountinfo and its per-mount options, read as root",
+      "independent_result": "one /dev/shm line; per-mount options rw,nosuid,nodev",
+      "agreement": "AGREES",
+      "measured_status": "LAB_CONFIRMED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0004",
+      "measured_on": "2026-12-01",
+      "summary_sha256": "018204866aac91dad4fcb3e3ea8cf7b20c5fe341a18e196539448a667fa313ad"
+    },
+    {
+      "verification_id": "VER-0005",
+      "criterion_id": "ISE-STORAGE-002",
+      "criterion_version": 1,
+      "distro_id": null,
+      "distro_version_id": null,
+      "arch": null,
+      "route": null,
+      "install": "fixture",
+      "build_commit": "16259339e003b96f0fa41694337231dff8cc14c6",
+      "package_sha256": null,
+      "sections": {
+        "mounts": {
+          "collector_id": "isedraf.mounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": null,
+      "scenario": "/dev/shm mounted rw,nosuid, without nodev",
+      "expected": "FAIL",
+      "result": "FAIL",
+      "reason_code": "DEV_SHM_DEVICES_ALLOWED",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "FIXTURE_ONLY",
+      "test_file": "tests/test_criteria_d134.py",
+      "test_name": "DevShmNodev.test_nodev_passes_and_its_absence_fails_with_the_options_shown",
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0005",
+      "measured_on": "2026-12-01",
+      "summary_sha256": "e09d325c7a94ce4fea26b5070ff73e107fc7df23b6f648486ad61e0e1670ef9f"
+    },
+    {
+      "verification_id": "VER-0006",
+      "criterion_id": "ISE-ACCOUNT-006",
+      "criterion_version": 1,
+      "distro_id": null,
+      "distro_version_id": null,
+      "arch": null,
+      "route": null,
+      "install": "fixture",
+      "build_commit": "16259339e003b96f0fa41694337231dff8cc14c6",
+      "package_sha256": null,
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": null,
+      "scenario": "minimum 30 above maximum 10 beside an account whose age cannot be read",
+      "expected": "FAIL",
+      "result": "FAIL",
+      "reason_code": "MIN_AGE_ABOVE_MAX_AGE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "FIXTURE_ONLY",
+      "test_file": "tests/test_criteria_d134.py",
+      "test_name": "MinAboveMax.test_fail_lists_unresolved_accounts_as_observations",
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0006",
+      "measured_on": "2026-12-01",
+      "summary_sha256": "603e9852c0a32488b8807615a506d63f568248ad0171f0dc5248dc81dc6ac2e0"
+    },
+    {
+      "verification_id": "VER-0007",
+      "criterion_id": "ISE-SSH-003",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "92f579ea9a6772274a48d93e234e7be0d053a286",
+      "package_sha256": "eccbd25efe6f6d94a3b30d35772516d2871bc969804c626e270e754f69addcd3",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host",
+      "expected": "MANUAL_REVIEW",
+      "result": "MANUAL_REVIEW",
+      "reason_code": "ROOT_LOGIN_WITHOUT_PASSWORD",
+      "independent_check": "sshd -T run as root outside ISEDRAF, the permitrootlogin line",
+      "independent_result": "permitrootlogin without-password",
+      "agreement": "AGREES",
+      "measured_status": "LAB_CONFIRMED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0007",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "d3988888fd304f2a096e3a2a2ce342b21bc726924dcf862cb08dc82aff9110f3"
+    },
+    {
+      "verification_id": "VER-0008",
+      "criterion_id": "ISE-SSH-004",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "92f579ea9a6772274a48d93e234e7be0d053a286",
+      "package_sha256": "eccbd25efe6f6d94a3b30d35772516d2871bc969804c626e270e754f69addcd3",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "HOSTBASED_NO",
+      "independent_check": "sshd -T run as root outside ISEDRAF, the hostbasedauthentication line",
+      "independent_result": "hostbasedauthentication no",
+      "agreement": "AGREES",
+      "measured_status": "LAB_CONFIRMED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0008",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "fa81c4c870823d4f9f77aeb1951b8e93959390f183ebc8e5178670866477a6ab"
+    },
+    {
+      "verification_id": "VER-0009",
+      "criterion_id": "ISE-SSH-005",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "92f579ea9a6772274a48d93e234e7be0d053a286",
+      "package_sha256": "eccbd25efe6f6d94a3b30d35772516d2871bc969804c626e270e754f69addcd3",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host",
+      "expected": "NOT_APPLICABLE",
+      "result": "NOT_APPLICABLE",
+      "reason_code": "HOSTBASED_OFF",
+      "independent_check": "sshd -T run as root outside ISEDRAF, the hostbasedauthentication and ignorerhosts lines",
+      "independent_result": "hostbasedauthentication no, ignorerhosts yes",
+      "agreement": "AGREES",
+      "measured_status": "LAB_CONFIRMED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0009",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "c7ed1cdf06171d600ae04f7d53d78195507bf02e18d72f92975edeb78b2252fd"
+    },
+    {
+      "verification_id": "VER-0010",
+      "criterion_id": "ISE-STORAGE-001",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "92f579ea9a6772274a48d93e234e7be0d053a286",
+      "package_sha256": "eccbd25efe6f6d94a3b30d35772516d2871bc969804c626e270e754f69addcd3",
+      "sections": {
+        "mounts": {
+          "collector_id": "isedraf.mounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/proc/1/mountinfo",
+          "digest": "395ee4fdd67468395db04d317706c7a9fc17fa1a060676586923a6fb87f2fda4"
+        }
+      ],
+      "scenario": "unchanged host",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DEV_SHM_NOSUID",
+      "independent_check": "findmnt -no OPTIONS /dev/shm, run outside ISEDRAF",
+      "independent_result": "rw,nosuid,nodev,inode64",
+      "agreement": "AGREES",
+      "measured_status": "LAB_CONFIRMED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0010",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "744029de24cd3274ec2191cca52d97e90c8b09750a27e4eaef3ee2af5c0cf20c"
+    },
+    {
+      "verification_id": "VER-0011",
+      "criterion_id": "ISE-SSH-003",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "92f579ea9a6772274a48d93e234e7be0d053a286",
+      "package_sha256": "403cd812ea01478c9f36598336c16001422c33734e1cbdd6e64ec4f7fe31e1c3",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host",
+      "expected": "MANUAL_REVIEW",
+      "result": "MANUAL_REVIEW",
+      "reason_code": "ROOT_LOGIN_WITHOUT_PASSWORD",
+      "independent_check": "sshd -T run as root outside ISEDRAF, the permitrootlogin line",
+      "independent_result": "permitrootlogin without-password",
+      "agreement": "AGREES",
+      "measured_status": "LAB_CONFIRMED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0011",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "1ee18be70744605faaf724feca22df71c23a5f16f4c6f1ae19d34b47a576e8d5"
+    },
+    {
+      "verification_id": "VER-0012",
+      "criterion_id": "ISE-SSH-004",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "92f579ea9a6772274a48d93e234e7be0d053a286",
+      "package_sha256": "403cd812ea01478c9f36598336c16001422c33734e1cbdd6e64ec4f7fe31e1c3",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "HOSTBASED_NO",
+      "independent_check": "sshd -T run as root outside ISEDRAF, the hostbasedauthentication line",
+      "independent_result": "hostbasedauthentication no",
+      "agreement": "AGREES",
+      "measured_status": "LAB_CONFIRMED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0012",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "870fe6a76ee50d19ab3c996a428d44c3578c53dc0d79af9b2f27f858d4e59843"
+    },
+    {
+      "verification_id": "VER-0013",
+      "criterion_id": "ISE-SSH-005",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "92f579ea9a6772274a48d93e234e7be0d053a286",
+      "package_sha256": "403cd812ea01478c9f36598336c16001422c33734e1cbdd6e64ec4f7fe31e1c3",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host",
+      "expected": "NOT_APPLICABLE",
+      "result": "NOT_APPLICABLE",
+      "reason_code": "HOSTBASED_OFF",
+      "independent_check": "sshd -T run as root outside ISEDRAF, the hostbasedauthentication and ignorerhosts lines",
+      "independent_result": "hostbasedauthentication no, ignorerhosts yes",
+      "agreement": "AGREES",
+      "measured_status": "LAB_CONFIRMED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0013",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "3f4e0263f6552cba3e6fce187d97ba20f8eb295fbfa4e4939b3af256e99e11b0"
+    },
+    {
+      "verification_id": "VER-0014",
+      "criterion_id": "ISE-STORAGE-001",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "92f579ea9a6772274a48d93e234e7be0d053a286",
+      "package_sha256": "403cd812ea01478c9f36598336c16001422c33734e1cbdd6e64ec4f7fe31e1c3",
+      "sections": {
+        "mounts": {
+          "collector_id": "isedraf.mounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/proc/1/mountinfo",
+          "digest": "395ee4fdd67468395db04d317706c7a9fc17fa1a060676586923a6fb87f2fda4"
+        }
+      ],
+      "scenario": "unchanged host",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DEV_SHM_NOSUID",
+      "independent_check": "findmnt -no OPTIONS /dev/shm, run outside ISEDRAF",
+      "independent_result": "rw,nosuid,nodev,seclabel,inode64",
+      "agreement": "AGREES",
+      "measured_status": "LAB_CONFIRMED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0014",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "e8d88f19101afdd51a27f256103d287d8e4f5fa118c3ca228f1142b3e955cfe8"
+    },
+    {
+      "verification_id": "VER-0015",
+      "criterion_id": "ISE-ACCOUNT-001",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "ONLY_ROOT_HAS_UID_0",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0015",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "e0b27f940244a07af43bcea004f2c2540bfd88b79b34be2fe8b010a5c153cf66"
+    },
+    {
+      "verification_id": "VER-0016",
+      "criterion_id": "ISE-ACCOUNT-002",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        },
+        {
+          "name": "op:read_shadow_v1",
+          "digest": "cb4ee8ac89c29869ca7c8beffe71e6d48cf569ce172081512e79b815dd1aa3a1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "NO_EMPTY_SHADOW_PASSWORD_FIELD",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0016",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "e794406d73e94755a9f5d4b698a34eea5dabbf3a1fcce13caf03337354d56c22"
+    },
+    {
+      "verification_id": "VER-0017",
+      "criterion_id": "ISE-ACCOUNT-003",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "UIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0017",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "278815e02a18b2e384362a38ac2d547e6bbc4c97309a1683af17f73eda41d949"
+    },
+    {
+      "verification_id": "VER-0018",
+      "criterion_id": "ISE-ACCOUNT-004",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        },
+        {
+          "name": "op:read_shadow_v1",
+          "digest": "cb4ee8ac89c29869ca7c8beffe71e6d48cf569ce172081512e79b815dd1aa3a1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "NO_MD5_PASSWORD_HASH",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0018",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "4e52fe25f0da870359fbc2636e88b6ca6884b1607f081e4845dc1a42d14934f1"
+    },
+    {
+      "verification_id": "VER-0019",
+      "criterion_id": "ISE-ACCOUNT-005",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/group",
+          "digest": "8976a6ef5e0b64ded7de0d93ed85ed723133de6c8e150c3d6ee00505f63a181a"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0019",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "3f5470660a173e8808ece247fd2583cea96214b024e635738e7e6f192b4bd0ab"
+    },
+    {
+      "verification_id": "VER-0020",
+      "criterion_id": "ISE-AUTH-001",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "loginpolicy": {
+          "collector_id": "isedraf.loginpolicy",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/login.defs",
+          "digest": "5618f21c22a16a43172175c36ad3781e35a06b467bdc5298fe6d42771b13b55d"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DECLARED_METHOD_NOT_LEGACY",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0020",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "01345daa42a29302b31d216d3736e4acde09961507bfada7cdcd4f51a7e0b1c9"
+    },
+    {
+      "verification_id": "VER-0021",
+      "criterion_id": "ISE-PRIV-001",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "sudo": {
+          "collector_id": "isedraf.sudo",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:read_sudoers_graph_v1",
+          "digest": "902fb7a9d78c24034ee6b9f8768cb9b6548e243360c9fbc80173e1f45812aa64"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "FAIL",
+      "result": "FAIL",
+      "reason_code": "UNAUTHENTICATED_ALL_AS_ROOT",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0021",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "babe4ae99785768f8af04a16220d3ed8955d8e04fe77828a6f9bff538d50f3cf"
+    },
+    {
+      "verification_id": "VER-0022",
+      "criterion_id": "ISE-PRIV-002",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "sudo": {
+          "collector_id": "isedraf.sudo",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:read_sudoers_graph_v1",
+          "digest": "902fb7a9d78c24034ee6b9f8768cb9b6548e243360c9fbc80173e1f45812aa64"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "AUTHENTICATION_NOT_DISABLED",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0022",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "02c0199a8295341e43064b1a19bc0e117608ac16747e17b73fbb4bdc30d0f7d6"
+    },
+    {
+      "verification_id": "VER-0023",
+      "criterion_id": "ISE-SSH-001",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        },
+        {
+          "name": "op:read_sshd_declared_config_v1",
+          "digest": "ce3547fc7b5107b6be891befe6398b9005deeb8143401f0ae0d02e7460dbea81"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GLOBAL_PERMITEMPTYPASSWORDS_NO",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0023",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "978885764342e8ca2c76a8e624053b481af266f400dfe3f8172ede7597e5040a"
+    },
+    {
+      "verification_id": "VER-0024",
+      "criterion_id": "ISE-SSH-002",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GLOBAL_STRICTMODES_YES",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0024",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "187d247cc6b37814cd6689f5df222f625378527b67ee82ad5f8f82e19e297504"
+    },
+    {
+      "verification_id": "VER-0025",
+      "criterion_id": "ISE-SSH-003",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "MANUAL_REVIEW",
+      "result": "MANUAL_REVIEW",
+      "reason_code": "ROOT_LOGIN_WITHOUT_PASSWORD",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0025",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "8c0504a917355492c203ac97f06f5419ca5b1d2238b6bbc68cdb229352f4dd01"
+    },
+    {
+      "verification_id": "VER-0026",
+      "criterion_id": "ISE-SSH-004",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "HOSTBASED_NO",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0026",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "a7a57805a2362ec61f9a36798f3b3579a588962630eb1936b076b0da094fe25b"
+    },
+    {
+      "verification_id": "VER-0027",
+      "criterion_id": "ISE-SSH-005",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "NOT_APPLICABLE",
+      "result": "NOT_APPLICABLE",
+      "reason_code": "HOSTBASED_OFF",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0027",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "ab34d2fd0881f7d95153803f5d4e1688890cdc7f56653899858c5117ba13ae35"
+    },
+    {
+      "verification_id": "VER-0028",
+      "criterion_id": "ISE-STORAGE-001",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "mounts": {
+          "collector_id": "isedraf.mounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/proc/1/mountinfo",
+          "digest": "395ee4fdd67468395db04d317706c7a9fc17fa1a060676586923a6fb87f2fda4"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DEV_SHM_NOSUID",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0028",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "f7729e31d3e33d9694517854d151293fc8b0d1fa31c12e4284814d5bd8a7f9d0"
+    },
+    {
+      "verification_id": "VER-0029",
+      "criterion_id": "ISE-ACCOUNT-001",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "ONLY_ROOT_HAS_UID_0",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0029",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "02e7eb258362576c67937cf6e1cc6143d3de229f1bc1a51adeb90a30e69220de"
+    },
+    {
+      "verification_id": "VER-0030",
+      "criterion_id": "ISE-ACCOUNT-002",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        },
+        {
+          "name": "op:read_shadow_v1",
+          "digest": "cb4ee8ac89c29869ca7c8beffe71e6d48cf569ce172081512e79b815dd1aa3a1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "NO_EMPTY_SHADOW_PASSWORD_FIELD",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0030",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "93d0419082e8e63a46e2834aaee60909afedfab11aa5ce08fc9ef8b755cbe6ee"
+    },
+    {
+      "verification_id": "VER-0031",
+      "criterion_id": "ISE-ACCOUNT-003",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "UIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0031",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "9d6645f9cab16b78d446c1e7c53e6359f6bb2b5a2c062be99d721d9560f716b3"
+    },
+    {
+      "verification_id": "VER-0032",
+      "criterion_id": "ISE-ACCOUNT-004",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        },
+        {
+          "name": "op:read_shadow_v1",
+          "digest": "cb4ee8ac89c29869ca7c8beffe71e6d48cf569ce172081512e79b815dd1aa3a1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "NO_MD5_PASSWORD_HASH",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0032",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "78929e8e89873e6ded0a4a5fed4386bbf1a5dbf00b4e168fe3377c43f77fe146"
+    },
+    {
+      "verification_id": "VER-0033",
+      "criterion_id": "ISE-ACCOUNT-005",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/group",
+          "digest": "8976a6ef5e0b64ded7de0d93ed85ed723133de6c8e150c3d6ee00505f63a181a"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0033",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "276026ebb4182dff4f4d7b32791e3d9bddb7f72359f2e233cc9cc291578d62c6"
+    },
+    {
+      "verification_id": "VER-0034",
+      "criterion_id": "ISE-AUTH-001",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "loginpolicy": {
+          "collector_id": "isedraf.loginpolicy",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/login.defs",
+          "digest": "5618f21c22a16a43172175c36ad3781e35a06b467bdc5298fe6d42771b13b55d"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DECLARED_METHOD_NOT_LEGACY",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0034",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "b9f77f177143a4d1386c51aba94078d9a0c5d71afb54abcacb6e731e2c221477"
+    },
+    {
+      "verification_id": "VER-0035",
+      "criterion_id": "ISE-PRIV-001",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "sudo": {
+          "collector_id": "isedraf.sudo",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:read_sudoers_graph_v1",
+          "digest": "902fb7a9d78c24034ee6b9f8768cb9b6548e243360c9fbc80173e1f45812aa64"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "FAIL",
+      "result": "FAIL",
+      "reason_code": "UNAUTHENTICATED_ALL_AS_ROOT",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0035",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "278b40a629ff8a736fc3b28a20db5a8f3345894da8d20612a02a73d2454a0630"
+    },
+    {
+      "verification_id": "VER-0036",
+      "criterion_id": "ISE-PRIV-002",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "sudo": {
+          "collector_id": "isedraf.sudo",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:read_sudoers_graph_v1",
+          "digest": "902fb7a9d78c24034ee6b9f8768cb9b6548e243360c9fbc80173e1f45812aa64"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "AUTHENTICATION_NOT_DISABLED",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0036",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "c9c6f516460690c1bfd29112c4e4f4dbd49a2799e1d20a62ba73bc7559c1e6bd"
+    },
+    {
+      "verification_id": "VER-0037",
+      "criterion_id": "ISE-SSH-001",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        },
+        {
+          "name": "op:read_sshd_declared_config_v1",
+          "digest": "ce3547fc7b5107b6be891befe6398b9005deeb8143401f0ae0d02e7460dbea81"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GLOBAL_PERMITEMPTYPASSWORDS_NO",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0037",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "309648b14b62dd4f1d908b6eb17245e454e479d6983b2e4d7ae542ad6e47d272"
+    },
+    {
+      "verification_id": "VER-0038",
+      "criterion_id": "ISE-SSH-002",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GLOBAL_STRICTMODES_YES",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0038",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "786ea635dbc861c7f2380d7f5d7eeac96d4dbec5c83e37b7615ac6139a655777"
+    },
+    {
+      "verification_id": "VER-0039",
+      "criterion_id": "ISE-SSH-003",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "MANUAL_REVIEW",
+      "result": "MANUAL_REVIEW",
+      "reason_code": "ROOT_LOGIN_WITHOUT_PASSWORD",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0039",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "796040b783fe779beef535aa4000248d8eef952ac853838ccb6205150f596ddb"
+    },
+    {
+      "verification_id": "VER-0040",
+      "criterion_id": "ISE-SSH-004",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "HOSTBASED_NO",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0040",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "c5e0f96e7093213689f0dcf747a1fafafe8e420bbcc785a57680237a8759f417"
+    },
+    {
+      "verification_id": "VER-0041",
+      "criterion_id": "ISE-SSH-005",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "NOT_APPLICABLE",
+      "result": "NOT_APPLICABLE",
+      "reason_code": "HOSTBASED_OFF",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0041",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "8729c44fab79c6b130d6613f696e018c2bbcc8dcb832a706e682a91dbc62885a"
+    },
+    {
+      "verification_id": "VER-0042",
+      "criterion_id": "ISE-STORAGE-001",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "FULL_AUDIT",
+      "install": "deb",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "716d2e425fe4165e012f6a56176cc62ebde8fc591d753ce0ce605dbd69848f4a",
+      "sections": {
+        "mounts": {
+          "collector_id": "isedraf.mounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/proc/1/mountinfo",
+          "digest": "395ee4fdd67468395db04d317706c7a9fc17fa1a060676586923a6fb87f2fda4"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DEV_SHM_NOSUID",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0042",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "53a5da7d89085525747b92bc1179390e29ba12ae1177098fcd115b241604e995"
+    },
+    {
+      "verification_id": "VER-0043",
+      "criterion_id": "ISE-ACCOUNT-001",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "ONLY_ROOT_HAS_UID_0",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0043",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "3e2af162d1d6e34196135b16d9fb9bc9944dfd8734040da07cbae0c52e139f41"
+    },
+    {
+      "verification_id": "VER-0044",
+      "criterion_id": "ISE-ACCOUNT-002",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        },
+        {
+          "name": "op:read_shadow_v1",
+          "digest": "cb4ee8ac89c29869ca7c8beffe71e6d48cf569ce172081512e79b815dd1aa3a1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "NO_EMPTY_SHADOW_PASSWORD_FIELD",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0044",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "de5c1443ba425562b413305e740890bebd93414250d4801cc6bfa0ef948c3c14"
+    },
+    {
+      "verification_id": "VER-0045",
+      "criterion_id": "ISE-ACCOUNT-003",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "UIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0045",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "a5d93477d801ea1ad6bdff83aea7e18d4f028b86f9167fec260ce7d029c9e3f5"
+    },
+    {
+      "verification_id": "VER-0046",
+      "criterion_id": "ISE-ACCOUNT-004",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        },
+        {
+          "name": "op:read_shadow_v1",
+          "digest": "cb4ee8ac89c29869ca7c8beffe71e6d48cf569ce172081512e79b815dd1aa3a1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "NO_MD5_PASSWORD_HASH",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0046",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "b621c9449ecd9c40c67c468b303dcd4cf5a9c932855f6036e9768bb04182e1bc"
+    },
+    {
+      "verification_id": "VER-0047",
+      "criterion_id": "ISE-ACCOUNT-005",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/group",
+          "digest": "8976a6ef5e0b64ded7de0d93ed85ed723133de6c8e150c3d6ee00505f63a181a"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0047",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "f57e8962bcc117fa31ba607c560adaf5f785bce80d208d369cef58b4076f1c4a"
+    },
+    {
+      "verification_id": "VER-0048",
+      "criterion_id": "ISE-AUTH-001",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "loginpolicy": {
+          "collector_id": "isedraf.loginpolicy",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/login.defs",
+          "digest": "5618f21c22a16a43172175c36ad3781e35a06b467bdc5298fe6d42771b13b55d"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DECLARED_METHOD_NOT_LEGACY",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0048",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "fa0a996ce35da48e78c3ffbbb088dcabc710a85eba19c17bef8a288bb94b5309"
+    },
+    {
+      "verification_id": "VER-0049",
+      "criterion_id": "ISE-PRIV-001",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "sudo": {
+          "collector_id": "isedraf.sudo",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:read_sudoers_graph_v1",
+          "digest": "902fb7a9d78c24034ee6b9f8768cb9b6548e243360c9fbc80173e1f45812aa64"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "FAIL",
+      "result": "FAIL",
+      "reason_code": "UNAUTHENTICATED_ALL_AS_ROOT",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0049",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "5cab8fa399866b1ec1b235ffa4e4058f5b263e2a79553659a176f26e1c9bc27d"
+    },
+    {
+      "verification_id": "VER-0050",
+      "criterion_id": "ISE-PRIV-002",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "sudo": {
+          "collector_id": "isedraf.sudo",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:read_sudoers_graph_v1",
+          "digest": "902fb7a9d78c24034ee6b9f8768cb9b6548e243360c9fbc80173e1f45812aa64"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "AUTHENTICATION_NOT_DISABLED",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0050",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "68cef932299d03f176010f20e68cf0113f5a7c506cf204aabf2a87748ed43bda"
+    },
+    {
+      "verification_id": "VER-0051",
+      "criterion_id": "ISE-SSH-001",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        },
+        {
+          "name": "op:read_sshd_declared_config_v1",
+          "digest": "ce3547fc7b5107b6be891befe6398b9005deeb8143401f0ae0d02e7460dbea81"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GLOBAL_PERMITEMPTYPASSWORDS_NO",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0051",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "09a0d3bc5ae4dc16436c54d27de2f502d780ea3eaa9727c6c1f7517d52416db5"
+    },
+    {
+      "verification_id": "VER-0052",
+      "criterion_id": "ISE-SSH-002",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GLOBAL_STRICTMODES_YES",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0052",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "568864a640d05b163671fd80eed5cb88862909f4939a5b7bf5108d94d74d676d"
+    },
+    {
+      "verification_id": "VER-0053",
+      "criterion_id": "ISE-SSH-003",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "MANUAL_REVIEW",
+      "result": "MANUAL_REVIEW",
+      "reason_code": "ROOT_LOGIN_WITHOUT_PASSWORD",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0053",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "44a8a20270e9386789b218829d5d079ebe393fd5fb9f0cf3cb0228504b708ee2"
+    },
+    {
+      "verification_id": "VER-0054",
+      "criterion_id": "ISE-SSH-004",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "HOSTBASED_NO",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0054",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "2c60ac1745a5c44c3f6630277677eb8028562577c4913416d23af2f6a341a37d"
+    },
+    {
+      "verification_id": "VER-0055",
+      "criterion_id": "ISE-SSH-005",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "NOT_APPLICABLE",
+      "result": "NOT_APPLICABLE",
+      "reason_code": "HOSTBASED_OFF",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0055",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "ac5a43da09fe921456ff96d674b1a8fa66f112d6049bec1a353c6de5633fefa4"
+    },
+    {
+      "verification_id": "VER-0056",
+      "criterion_id": "ISE-STORAGE-001",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "mounts": {
+          "collector_id": "isedraf.mounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/proc/1/mountinfo",
+          "digest": "395ee4fdd67468395db04d317706c7a9fc17fa1a060676586923a6fb87f2fda4"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DEV_SHM_NOSUID",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0056",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "592f30c8e1fb213817fc6c4070d1139c03abdb03782ad9de65f7aee6b3c94118"
+    },
+    {
+      "verification_id": "VER-0057",
+      "criterion_id": "ISE-ACCOUNT-001",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "ONLY_ROOT_HAS_UID_0",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0057",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "4128150b19f9098dc5f66e52ef96d126e8f4b89b13c41687f8b2a0e08dbef9fa"
+    },
+    {
+      "verification_id": "VER-0058",
+      "criterion_id": "ISE-ACCOUNT-002",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        },
+        {
+          "name": "op:read_shadow_v1",
+          "digest": "cb4ee8ac89c29869ca7c8beffe71e6d48cf569ce172081512e79b815dd1aa3a1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "NO_EMPTY_SHADOW_PASSWORD_FIELD",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0058",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "12132ec466964b4b5ad039d1a1ed02a4b59ca0f23aca56381c36cfa8756b30de"
+    },
+    {
+      "verification_id": "VER-0059",
+      "criterion_id": "ISE-ACCOUNT-003",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "UIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0059",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "32915f59965cd267b769d0e587429f1812115813be95aea31550577d2f1f23f9"
+    },
+    {
+      "verification_id": "VER-0060",
+      "criterion_id": "ISE-ACCOUNT-004",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "855a78d397eec8a9dccd3bd153d58d2498dc27e1cc811b5c5574158d1d68b8f1"
+        },
+        {
+          "name": "op:read_shadow_v1",
+          "digest": "cb4ee8ac89c29869ca7c8beffe71e6d48cf569ce172081512e79b815dd1aa3a1"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "NO_MD5_PASSWORD_HASH",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0060",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "56c7af3f1e4c9dbd69b47cb78c7d0a1134791a98e580a561b9e09319dac8d5b6"
+    },
+    {
+      "verification_id": "VER-0061",
+      "criterion_id": "ISE-ACCOUNT-005",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/group",
+          "digest": "8976a6ef5e0b64ded7de0d93ed85ed723133de6c8e150c3d6ee00505f63a181a"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0061",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "f96c2d63e2b30d0a28dc6aa7cce7f60de9a7c88aa1ebf71a0460b7c959d334ae"
+    },
+    {
+      "verification_id": "VER-0062",
+      "criterion_id": "ISE-AUTH-001",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "loginpolicy": {
+          "collector_id": "isedraf.loginpolicy",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/login.defs",
+          "digest": "5618f21c22a16a43172175c36ad3781e35a06b467bdc5298fe6d42771b13b55d"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DECLARED_METHOD_NOT_LEGACY",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0062",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "888959a289d683e4b263b0bc136119b40e45e53947f693757bc7d491cb076c28"
+    },
+    {
+      "verification_id": "VER-0063",
+      "criterion_id": "ISE-PRIV-001",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "sudo": {
+          "collector_id": "isedraf.sudo",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:read_sudoers_graph_v1",
+          "digest": "902fb7a9d78c24034ee6b9f8768cb9b6548e243360c9fbc80173e1f45812aa64"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "FAIL",
+      "result": "FAIL",
+      "reason_code": "UNAUTHENTICATED_ALL_AS_ROOT",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0063",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "6ff46b5abaf5af6b73ae92ef9f25640d1bbb08537b9e896fb4162f0f03b2a225"
+    },
+    {
+      "verification_id": "VER-0064",
+      "criterion_id": "ISE-PRIV-002",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "sudo": {
+          "collector_id": "isedraf.sudo",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:read_sudoers_graph_v1",
+          "digest": "902fb7a9d78c24034ee6b9f8768cb9b6548e243360c9fbc80173e1f45812aa64"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "AUTHENTICATION_NOT_DISABLED",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0064",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "91158bfd5ae122be61d6681c03ab86b54987342fe407ea17df61d7e46416e952"
+    },
+    {
+      "verification_id": "VER-0065",
+      "criterion_id": "ISE-SSH-001",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        },
+        {
+          "name": "op:read_sshd_declared_config_v1",
+          "digest": "ce3547fc7b5107b6be891befe6398b9005deeb8143401f0ae0d02e7460dbea81"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GLOBAL_PERMITEMPTYPASSWORDS_NO",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0065",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "21493f8a84901c75c06568e5ad212a742f574c36e19900d3e6d6b1605c226c24"
+    },
+    {
+      "verification_id": "VER-0066",
+      "criterion_id": "ISE-SSH-002",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GLOBAL_STRICTMODES_YES",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0066",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "363f83fc46ac27125537f4106a48bd35728b5514802de8f820c0d470f3c9c209"
+    },
+    {
+      "verification_id": "VER-0067",
+      "criterion_id": "ISE-SSH-003",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "MANUAL_REVIEW",
+      "result": "MANUAL_REVIEW",
+      "reason_code": "ROOT_LOGIN_WITHOUT_PASSWORD",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0067",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "b0ede0edc802373c8f4589c6bf60d47222c120c103532fa4545e57d6c65b2914"
+    },
+    {
+      "verification_id": "VER-0068",
+      "criterion_id": "ISE-SSH-004",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "HOSTBASED_NO",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0068",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "5a0553cf996cbb8a9c470f6c58a529cb4bb9499f4ed584b736332ad0bf8ef1a6"
+    },
+    {
+      "verification_id": "VER-0069",
+      "criterion_id": "ISE-SSH-005",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "ssh": {
+          "collector_id": "isedraf.ssh",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "op:resolve_sshd_effective_config_v1",
+          "digest": "c4bf1a49137a17f4c8033858d56d54f329a5ff10d9230fe82a04badbcebbc5ef"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "NOT_APPLICABLE",
+      "result": "NOT_APPLICABLE",
+      "reason_code": "HOSTBASED_OFF",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0069",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "30f9469c1156da49f6962d018433bb6e0819d87708ac8ca4dc89414d59e8b01a"
+    },
+    {
+      "verification_id": "VER-0070",
+      "criterion_id": "ISE-STORAGE-001",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "FULL_AUDIT",
+      "install": "rpm",
+      "build_commit": "bf0c0a60e5a2262cf24604f64c00b41bf63adfab",
+      "package_sha256": "0253e7cba8782d3ccfe2346242b9b347ae465e5ba6b99bedfb283e0b80bd43f8",
+      "sections": {
+        "mounts": {
+          "collector_id": "isedraf.mounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/proc/1/mountinfo",
+          "digest": "395ee4fdd67468395db04d317706c7a9fc17fa1a060676586923a6fb87f2fda4"
+        }
+      ],
+      "scenario": "unchanged host after the upgrade from 0.5.0",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DEV_SHM_NOSUID",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0070",
+      "measured_on": "2026-11-24",
+      "summary_sha256": "e9b9311c2f25913e3e09e3ec318036c971340c5525a916af9138e89416a22f95"
+    },
+    {
+      "verification_id": "VER-0071",
+      "criterion_id": "ISE-ACCOUNT-001",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "ONLY_ROOT_HAS_UID_0",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0071",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "87602fc701dd3958f0c7fc1114b4bd26f9f98bfd1e3d0cb3b60e978f9ebaeeea"
+    },
+    {
+      "verification_id": "VER-0072",
+      "criterion_id": "ISE-ACCOUNT-003",
+      "criterion_version": 2,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "UIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0072",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "83b0bdb5d59bcd92d926c36411ab48c41d2453bef7325811e4a92639931b5376"
+    },
+    {
+      "verification_id": "VER-0073",
+      "criterion_id": "ISE-ACCOUNT-005",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/group",
+          "digest": "1d9f935084ce4d262b8956907b507875e2f1ec855f2b531e0e8d98fc5ec52737"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0073",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "681a5efc3d732ac1334acbd8a340bbbfab7932d93241ed47c7a7db3198bb2584"
+    },
+    {
+      "verification_id": "VER-0074",
+      "criterion_id": "ISE-AUTH-001",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "12",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "loginpolicy": {
+          "collector_id": "isedraf.loginpolicy",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/login.defs",
+          "digest": "0248e71e7cbfb60d219715bce76c7c8e3122437620c740d9a6300136e634fb08"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DECLARED_METHOD_NOT_LEGACY",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0074",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "10470038567adf18297952f5491f448653642fb73ba0c33c46db777958ea90fd"
+    },
+    {
+      "verification_id": "VER-0075",
+      "criterion_id": "ISE-ACCOUNT-001",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "ONLY_ROOT_HAS_UID_0",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0075",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "c71674e4a7df390205d2a5ab3b09a9ff925a9d0537b2351c3b7bc37512357390"
+    },
+    {
+      "verification_id": "VER-0076",
+      "criterion_id": "ISE-ACCOUNT-003",
+      "criterion_version": 2,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "UIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0076",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "e7e5a8c3eca43b01cbf1b769e13a89f86ad3d33a1dc8f2f1080f630350795a8b"
+    },
+    {
+      "verification_id": "VER-0077",
+      "criterion_id": "ISE-ACCOUNT-005",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/group",
+          "digest": "1d9f935084ce4d262b8956907b507875e2f1ec855f2b531e0e8d98fc5ec52737"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0077",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "dffd650c69c82e11950477527df2fb560943a094e236d210ee4a489ab64570c3"
+    },
+    {
+      "verification_id": "VER-0078",
+      "criterion_id": "ISE-AUTH-001",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "24.04",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "loginpolicy": {
+          "collector_id": "isedraf.loginpolicy",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/login.defs",
+          "digest": "0248e71e7cbfb60d219715bce76c7c8e3122437620c740d9a6300136e634fb08"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DECLARED_METHOD_NOT_LEGACY",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0078",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "97589ceb030d502e5a0d8066e9b716742b5572003de180187968ecf0de20a69f"
+    },
+    {
+      "verification_id": "VER-0079",
+      "criterion_id": "ISE-ACCOUNT-001",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "ONLY_ROOT_HAS_UID_0",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0079",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "97c3ce54f480279efed6570e5b54958cd53aa9e1442f1acda50a66caa34e720e"
+    },
+    {
+      "verification_id": "VER-0080",
+      "criterion_id": "ISE-ACCOUNT-003",
+      "criterion_version": 2,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "UIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0080",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "f7a5d855618e1a578450bd6d9c133a6fbd48bd75a9fd20c3f5cf51e3eb5e3d59"
+    },
+    {
+      "verification_id": "VER-0081",
+      "criterion_id": "ISE-ACCOUNT-005",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/group",
+          "digest": "1d9f935084ce4d262b8956907b507875e2f1ec855f2b531e0e8d98fc5ec52737"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0081",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "0a61610218bca74812dc3cc5cf4b6f71729e9681bc55e6dfb152685f5aae50fe"
+    },
+    {
+      "verification_id": "VER-0082",
+      "criterion_id": "ISE-AUTH-001",
+      "criterion_version": 1,
+      "distro_id": "rocky",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "loginpolicy": {
+          "collector_id": "isedraf.loginpolicy",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/login.defs",
+          "digest": "0248e71e7cbfb60d219715bce76c7c8e3122437620c740d9a6300136e634fb08"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DECLARED_METHOD_NOT_LEGACY",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0082",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "2340148ec04b14ea67d4a1738b4d32a0661fc1d4ef3dcad5a56b25acfe9030da"
+    },
+    {
+      "verification_id": "VER-0083",
+      "criterion_id": "ISE-ACCOUNT-001",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "ONLY_ROOT_HAS_UID_0",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0083",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "63bea62be74ff7436aa06db51b1ef41fb0e86b9effed2b0a39df945914a423c3"
+    },
+    {
+      "verification_id": "VER-0084",
+      "criterion_id": "ISE-ACCOUNT-003",
+      "criterion_version": 2,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "UIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0084",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "90bfe6b7b22245883cbecc3d77d8f84466c6aada1030ea2249be549a5d5eabde"
+    },
+    {
+      "verification_id": "VER-0085",
+      "criterion_id": "ISE-ACCOUNT-005",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/group",
+          "digest": "1d9f935084ce4d262b8956907b507875e2f1ec855f2b531e0e8d98fc5ec52737"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0085",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "69bc1ea6cd529a34bf9d7f273e227e0c94c98f69e5efa59456312e775fae162f"
+    },
+    {
+      "verification_id": "VER-0086",
+      "criterion_id": "ISE-AUTH-001",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "9.7",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "loginpolicy": {
+          "collector_id": "isedraf.loginpolicy",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/login.defs",
+          "digest": "0248e71e7cbfb60d219715bce76c7c8e3122437620c740d9a6300136e634fb08"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DECLARED_METHOD_NOT_LEGACY",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0086",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "5557cd89458d06ed9761da398ffc4d6df3e8f61a142fad709d042a346d700fba"
+    },
+    {
+      "verification_id": "VER-0087",
+      "criterion_id": "ISE-ACCOUNT-001",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "13",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "ONLY_ROOT_HAS_UID_0",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0087",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "ae10af84799dc80de42874e4581b0b8ffea8c0e8a3cad9c8d0911bc150e11dea"
+    },
+    {
+      "verification_id": "VER-0088",
+      "criterion_id": "ISE-ACCOUNT-003",
+      "criterion_version": 2,
+      "distro_id": "debian",
+      "distro_version_id": "13",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "UIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0088",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "b9c6ca4a0540f208d3c5dbc1b5236f19b487cf92535199a9e87725f47ebe6c68"
+    },
+    {
+      "verification_id": "VER-0089",
+      "criterion_id": "ISE-ACCOUNT-005",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "13",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/group",
+          "digest": "1d9f935084ce4d262b8956907b507875e2f1ec855f2b531e0e8d98fc5ec52737"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0089",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "520c7a943d20ac669aa120a30e019d9666309384e3d19a078902f6a4383d7343"
+    },
+    {
+      "verification_id": "VER-0090",
+      "criterion_id": "ISE-AUTH-001",
+      "criterion_version": 1,
+      "distro_id": "debian",
+      "distro_version_id": "13",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "loginpolicy": {
+          "collector_id": "isedraf.loginpolicy",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/login.defs",
+          "digest": "0248e71e7cbfb60d219715bce76c7c8e3122437620c740d9a6300136e634fb08"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "NOT_EVALUATED",
+      "result": "NOT_EVALUATED",
+      "reason_code": "PLATFORM_SUPPORT_NOT_EVIDENCED",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0090",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "c384ee1c390520feefb3d115742271997ddc69ffb597efcc9fc9a66851f48980"
+    },
+    {
+      "verification_id": "VER-0091",
+      "criterion_id": "ISE-ACCOUNT-001",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "26.04",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "ONLY_ROOT_HAS_UID_0",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0091",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "6f6465a83809438d8fef96a5bd22a5a54c1b0d1918ccf4d512822415a99525b6"
+    },
+    {
+      "verification_id": "VER-0092",
+      "criterion_id": "ISE-ACCOUNT-003",
+      "criterion_version": 2,
+      "distro_id": "ubuntu",
+      "distro_version_id": "26.04",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "UIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0092",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "c1facc5a0c7e494f2329e5f73bc08a616c2b794dd49e26fdfc932d84f56d23b3"
+    },
+    {
+      "verification_id": "VER-0093",
+      "criterion_id": "ISE-ACCOUNT-005",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "26.04",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/group",
+          "digest": "1d9f935084ce4d262b8956907b507875e2f1ec855f2b531e0e8d98fc5ec52737"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0093",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "f35e8b56e2b85c349e4c28be9541c715ef8d899ad52124c3c6830296d412377f"
+    },
+    {
+      "verification_id": "VER-0094",
+      "criterion_id": "ISE-AUTH-001",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "26.04",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "loginpolicy": {
+          "collector_id": "isedraf.loginpolicy",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/login.defs",
+          "digest": "0248e71e7cbfb60d219715bce76c7c8e3122437620c740d9a6300136e634fb08"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "NOT_EVALUATED",
+      "result": "NOT_EVALUATED",
+      "reason_code": "PLATFORM_SUPPORT_NOT_EVIDENCED",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0094",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "db08aaedc0fabca2e8903fb5710973cdf6fcf96d5b4d71c2d8b9849f734ec7db"
+    },
+    {
+      "verification_id": "VER-0095",
+      "criterion_id": "ISE-ACCOUNT-001",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "22.04",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "ONLY_ROOT_HAS_UID_0",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0095",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "75301e27cef5d9696f8251b26dba24786e715ae71c4907c171f9e93fd9b62f48"
+    },
+    {
+      "verification_id": "VER-0096",
+      "criterion_id": "ISE-ACCOUNT-003",
+      "criterion_version": 2,
+      "distro_id": "ubuntu",
+      "distro_version_id": "22.04",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "UIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0096",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "70d5ab6765441b1bcfe18e3d81097a7c5528cc552e70d5a0cfe16cd3d31c9a33"
+    },
+    {
+      "verification_id": "VER-0097",
+      "criterion_id": "ISE-ACCOUNT-005",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "22.04",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/group",
+          "digest": "1d9f935084ce4d262b8956907b507875e2f1ec855f2b531e0e8d98fc5ec52737"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0097",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "43a61e8e89acf3d1a08c9944ceb104c4178df7cca6ed41d0d61a7ceff5030fbe"
+    },
+    {
+      "verification_id": "VER-0098",
+      "criterion_id": "ISE-AUTH-001",
+      "criterion_version": 1,
+      "distro_id": "ubuntu",
+      "distro_version_id": "22.04",
+      "arch": "amd64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "loginpolicy": {
+          "collector_id": "isedraf.loginpolicy",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/login.defs",
+          "digest": "0248e71e7cbfb60d219715bce76c7c8e3122437620c740d9a6300136e634fb08"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DECLARED_METHOD_NOT_LEGACY",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0098",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "c8c5dff50ebb9654712be9d0da5d1706204c6b44158c97bc8f5bb4acde78b0b2"
+    },
+    {
+      "verification_id": "VER-0099",
+      "criterion_id": "ISE-ACCOUNT-001",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "8.10",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "ONLY_ROOT_HAS_UID_0",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0099",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "b2cf9039427eb0e91a351e33bb49d5c194fd2fea6a454c112f481bc981fb13b2"
+    },
+    {
+      "verification_id": "VER-0100",
+      "criterion_id": "ISE-ACCOUNT-003",
+      "criterion_version": 2,
+      "distro_id": "almalinux",
+      "distro_version_id": "8.10",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "UIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0100",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "83f21de967b1bcb89bdd7c4620667ea80f435db2cdb440fde52756ddcd4e9b4b"
+    },
+    {
+      "verification_id": "VER-0101",
+      "criterion_id": "ISE-ACCOUNT-005",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "8.10",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/group",
+          "digest": "1d9f935084ce4d262b8956907b507875e2f1ec855f2b531e0e8d98fc5ec52737"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0101",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "33770d15e599e6925fd3001d84a9a06f9a613638a9433289adde4f80e5c954cf"
+    },
+    {
+      "verification_id": "VER-0102",
+      "criterion_id": "ISE-AUTH-001",
+      "criterion_version": 1,
+      "distro_id": "almalinux",
+      "distro_version_id": "8.10",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "loginpolicy": {
+          "collector_id": "isedraf.loginpolicy",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/login.defs",
+          "digest": "0248e71e7cbfb60d219715bce76c7c8e3122437620c740d9a6300136e634fb08"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DECLARED_METHOD_NOT_LEGACY",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0102",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "35e7ba2293c84faaaef9ff7357480594b039198e023bc969d1221ed56273c62d"
+    },
+    {
+      "verification_id": "VER-0103",
+      "criterion_id": "ISE-ACCOUNT-001",
+      "criterion_version": 1,
+      "distro_id": "opensuse-leap",
+      "distro_version_id": "15.6",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "ONLY_ROOT_HAS_UID_0",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0103",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "efe0dabea1b93f877398bab8ecaf7edac50e20d5622d7b1063d1431e768e1138"
+    },
+    {
+      "verification_id": "VER-0104",
+      "criterion_id": "ISE-ACCOUNT-003",
+      "criterion_version": 2,
+      "distro_id": "opensuse-leap",
+      "distro_version_id": "15.6",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/passwd",
+          "digest": "82c75610eb40f06257ff7456d48389ede5f7f0033b923a53e5246dfa65f5e84f"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "UIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0104",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "9dd389d6857351a40dd471371cfe1395061a1a958c08eda7a97df2b0c55080fd"
+    },
+    {
+      "verification_id": "VER-0105",
+      "criterion_id": "ISE-ACCOUNT-005",
+      "criterion_version": 1,
+      "distro_id": "opensuse-leap",
+      "distro_version_id": "15.6",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "accounts": {
+          "collector_id": "isedraf.accounts",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/group",
+          "digest": "1d9f935084ce4d262b8956907b507875e2f1ec855f2b531e0e8d98fc5ec52737"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "GIDS_UNIQUE",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0105",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "f9dc0e29feef2c0712f8e83afa9ab24b862522365685b76f3a70501389b1dac2"
+    },
+    {
+      "verification_id": "VER-0106",
+      "criterion_id": "ISE-AUTH-001",
+      "criterion_version": 1,
+      "distro_id": "opensuse-leap",
+      "distro_version_id": "15.6",
+      "arch": "x86_64",
+      "route": "STANDARD_AUDIT",
+      "install": "tarball",
+      "build_commit": "e18f54cf4d49fdb69c279f330a7b3b5afc5bd185",
+      "package_sha256": "a64ed10319e818ee37dab9a51711c56238c5391f048fd54882e3091a15dd5829",
+      "sections": {
+        "loginpolicy": {
+          "collector_id": "isedraf.loginpolicy",
+          "collector_version": "1",
+          "parser_version": "1"
+        }
+      },
+      "access": [
+        {
+          "name": "engine:/etc/login.defs",
+          "digest": "0248e71e7cbfb60d219715bce76c7c8e3122437620c740d9a6300136e634fb08"
+        }
+      ],
+      "scenario": "unchanged host, tarball run as a normal user",
+      "expected": "PASS",
+      "result": "PASS",
+      "reason_code": "DECLARED_METHOD_NOT_LEGACY",
+      "independent_check": null,
+      "independent_result": null,
+      "agreement": null,
+      "measured_status": "RAN_NOT_VERIFIED",
+      "test_file": null,
+      "test_name": null,
+      "acceptance_ref": "docs/development/V0_7X_RELEASE_ACCEPTANCE.md#VER-0106",
+      "measured_on": "2026-11-28",
+      "summary_sha256": "cfb47c9d05747b0e170ec670959db4b32bd06f8063bf5b3decd1dac1a8b320bb"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS
 -->
 # v0.7 — Self-audit, documentation alignment and Standard Audit compatibility: design
 
-Status: PLANNING
+Status: IMPLEMENTED, released in 0.7.0 (2026-12-01). A historical record of the v0.7 design and the owner decisions it carried.
 
 Implements: D-133, D-129, D-12, D-16, D-86
 

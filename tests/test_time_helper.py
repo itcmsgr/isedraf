@@ -65,6 +65,16 @@ class TimeIsNeverSilentlyComplete(unittest.TestCase):
         self.assertEqual(block["data"]["stratum"], 2)
         self.assertEqual(block["data"]["offset_nanoseconds"], 1872)
 
+    def test_the_offset_keeps_its_direction(self):
+        """T-1 (v0.7.x time design, owner 2026-12-01): "slow" and "fast" were both stored as a
+        positive value. offset_nanoseconds is local - reference: a slow clock is negative.
+        The line is the real Rocky 9.7 sample of 2026-12-01."""
+        slow = TRACKING.replace("0.000001872 seconds fast",
+                                "0.000000559 seconds slow of NTP time")
+        block, _calls = self.collect({"timedatectl": hostio.Outcome(value=TIMEDATECTL),
+                                      "chronyc": hostio.Outcome(value=slow)})
+        self.assertEqual(block["data"]["offset_nanoseconds"], -559)
+
     def test_a_failing_chronyc_is_never_silently_collected(self):
         block, _calls = self.collect({"timedatectl": hostio.Outcome(value=TIMEDATECTL),
                                       "chronyc": hostio.Outcome(ok=False, reason="ERROR")})

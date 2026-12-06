@@ -361,7 +361,8 @@ class RecordShape(Slice):
                                                     "ISE-AUTH-001": 1, "ISE-SSH-002": 1,
                                                     "ISE-PRIV-001": 1, "ISE-PRIV-002": 1,
                                                     "ISE-SSH-003": 1, "ISE-SSH-004": 1,
-                                                    "ISE-SSH-005": 1, "ISE-STORAGE-001": 1})
+                                                    "ISE-SSH-005": 1, "ISE-STORAGE-001": 1,
+                                                    "ISE-STORAGE-002": 1, "ISE-ACCOUNT-006": 1})
         self.assertEqual(m["sections"]["sections/accounts.json"]["collector_id"],
                          "isedraf.accounts")
 

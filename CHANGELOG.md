@@ -12,6 +12,105 @@ Semantic Versioning once a release exists. `VERSION` is the single source of the
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-05
+
+ISEDRAF 0.7.1: two more native criteria, a time synchronization area, where each criterion has been
+verified, a run summary at the top of the report, the NSS sources beside the identity criteria, and
+three fixes. The 0.7.1-rc1 entry below lists every change; after 0.7.1-rc1 only the version changed.
+
+### Upgrading
+- From 0.7.0: as in the 0.7.1-rc1 entry below. Existing runs, evaluations, baselines and the
+  ledger are kept with their bytes; a run evaluated by 0.7.0 reports `NO_EVALUATION` until it is
+  evaluated again, which gives sixteen results; a baseline approved under 0.7.0 still applies. The
+  JSON report's schema version is 8.
+
+### Tested
+- 0.7.1-rc1: `make check`; the full falsification run, 632 injections detected; the installed
+  packages upgraded from the published 0.7.0 with a Full Audit on Debian 12, Ubuntu 24.04, Rocky
+  Linux 9.7 and AlmaLinux 9.7 (every 0.7.0 file unchanged, the 0.7.0 baseline compared with no
+  change, a stored evaluation that does not verify said as such); `isedraf explain` "Verified on"
+  from the DEB and the RPM; the Standard Audit on AlmaLinux 8.10 with CPython 3.6.8 from the
+  installed package; every command and case on both routes in an 80-column terminal (125 cases
+  each; one line, the manual check command of `isedraf explain ISE-ACCOUNT-006`, is 120 columns,
+  whole in a code span alone on its line, and was accepted as a named exception).
+
+## [0.7.1-rc1] - 2026-12-05
+
+ISEDRAF 0.7.1: two more native criteria, a time synchronization area, where each criterion has been
+verified, a run summary at the top of the report, the NSS sources beside the identity criteria, and
+three fixes.
+
+### Upgrading
+- From 0.7.0: existing runs, evaluations, baselines and the ledger are kept with their bytes and
+  still read; the ledger is only appended to. Nothing is approved, re-evaluated or deleted
+  automatically.
+- An evaluation binds the engine and the catalogue: after the upgrade, `isedraf report` of a run
+  evaluated by 0.7.0 says `NO_EVALUATION` until `isedraf evaluate` (or `sudo isedraf evaluate`)
+  runs again, which gives sixteen results. The 0.7.0 evaluation stays in the store unchanged.
+- A baseline approved under 0.7.0 still applies: the sections it compares (accounts, host
+  identity, login policy, SSH) have the same collection methods.
+- Runs written before 0.7.1 have no time synchronization area and verify without it.
+- The JSON report's schema version is 8.
+
+### Added
+- The verification matrix now covers the fourteen earlier criteria, only from what committed
+  acceptance records prove: 100 more rows, each keeping the build that was measured. Eight are
+  `LAB_CONFIRMED` (SSH and `/dev/shm` values compared with `sshd -T` and `findmnt` read as root
+  outside ISEDRAF); the others are `RAN_NOT_VERIFIED` (0.6.0-rc1 on four platforms, the Standard
+  Audit on nine). `isedraf explain` shows `NEEDS_RECHECK` beside a row whose criterion, section
+  methods or access changed since that build.
+- Beside each criterion that reads `/etc/passwd`, `/etc/group` or `/etc/shadow`, the report names
+  the other sources NSS declares for that database, from the NSS section of the same run: "The
+  criterion evaluated the entries of /etc/passwd. NSS also declares altfiles. Entries from that
+  source were not evaluated." An NSS configuration that was not read, or a database line it does
+  not declare, is said as such and never read as "files only". `compat` is not listed: it reads the
+  file itself. Presentation only; no criterion result changes. JSON: `nss_scope`; report schema 8,
+  which also marks the two 0.7.1 report fixes below.
+- A run summary at the top of the Markdown and HTML report: six lines (run, evidence, areas,
+  native criteria, findings, baseline), each counting the section it links to. It is rendered from
+  the same report model and judges nothing again: a missing or failing evaluation and a comparison
+  that was not performed are said as such, never as zero, and the evidence line names what the
+  verifier checked. The JSON report is unchanged.
+- A time synchronization area, `sections/time.json`. It records what the host's time mechanism
+  (chrony or systemd-timesyncd) and the kernel reported about the clock at collection, and gives one
+  of three answers: `REPORTED_SYNCHRONIZED`, `REPORTED_NOT_SYNCHRONIZED` or `NOT_ESTABLISHED`.
+  - Conflicting signals are kept and explained.
+  - The offset is in nanoseconds, signed local − reference.
+  - The declared sources come from named configuration files and directives only, and any include
+    it cannot resolve is named.
+  - Nothing is installed and no network probe is made.
+  - An audit run written by 0.7.1-dev or later must bind the area. Older runs verify without it.
+- Two more native criteria (D-134), both needing a Full Audit:
+  - `ISE-STORAGE-002`: `/dev/shm` mounted `nodev` in the host's mount table (medium). It is judged
+    apart from `nosuid` (`ISE-STORAGE-001`), so `rw,nosuid` passes one and fails the other.
+  - `ISE-ACCOUNT-006`: a local account's minimum password age above its maximum (low). A FAIL
+    names the account and both values. An empty field and `-1` mean no limit and are not
+    compared; 99999 is a number. A PASS gives the number of comparisons and of accounts without
+    a set limit.
+- Where each native criterion has been verified (D-134): `isedraf explain` ends with "Verified on",
+  one line per platform, route and scenario, with the outcome and whether an independent reading
+  confirmed it, or "No independent verification recorded.". The data is installed with the code, so
+  an RPM installed without documentation still has it, and a file that cannot be read is reported as
+  such. The first rows are the Debian 12 amd64 lab check of `ISE-ACCOUNT-006`, `ISE-STORAGE-001` and
+  `ISE-STORAGE-002`, and the two fixtures that cover what that host could not show. The catalogue
+  `docs/reference/NATIVE_CRITERIA_VERIFICATION.csv` lists every row.
+
+### Fixed
+- The report's inventory `collected_at` and `collection_id` were stamped when the report was
+  rendered, so a field named as the collection time carried the render time, and two renderings
+  of one run gave different values and a different `artifact_digest`. They now come from the run:
+  its recorded time and an identifier derived from its snapshot. JSON reports of an earlier run
+  rendered by 0.7.1 therefore show different values in these three fields than before; a run
+  without a recorded time shows "not recorded".
+- When a stored evaluation exists but does not verify, the report's Baseline comparison said the
+  run "has not been evaluated". It now says that the evaluation exists, does not verify, and that
+  this is why no comparison is shown (`baseline_comparison.status` `NOT_SHOWN`).
+- The inventory's chrony offset kept its size but lost its direction. It is now signed local −
+  reference, so a clock "slow of NTP time" is negative.
+
+Development builds were versioned `0.7.1-dev`. The published release is 0.7.0; this is a release
+candidate, not a release.
+
 ## [0.7.0] - 2026-12-01
 
 ISEDRAF 0.7: an audit of ISEDRAF itself and the alignment of its documentation with verified

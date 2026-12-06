@@ -745,12 +745,15 @@ def collect_time(root="/", sandboxed=False):
                     except ValueError:
                         pass
                 elif key == "System time":
-                    m = re.match(r"([0-9.]+)", value)
+                    m = re.match(r"([0-9.]+)\s+seconds\s+(slow|fast)\b", value)
                     if m:
                         # Integer nanoseconds: NORM-035 forbids floats in canonical
                         # form, and a measurement that cannot be serialized
                         # deterministically has no business in evidence.
-                        data["offset_nanoseconds"] = int(round(float(m.group(1)) * 1e9))
+                        # T-1 (v0.7.x): signed local - reference; "slow" is negative.
+                        magnitude = int(round(float(m.group(1)) * 1e9))
+                        data["offset_nanoseconds"] = (-magnitude if m.group(2) == "slow"
+                                                      else magnitude)
             method += " + chronyc tracking"
     reason = None if status == model.COLLECTED else partial_reason
     if helper_reason:

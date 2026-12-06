@@ -139,8 +139,9 @@ ISEDRAF is built with AI assistance under human ownership, and says so plainly. 
   approvals, responsibility, copyright); how contributions are marked; what always requires human review
   (architecture, security claims and limitations, privilege/capability changes, licensing/provenance,
   release notes, governance files). Model versions only when known. Credits are factual, not promotional.
-- **Commits:** an `Assisted-by: <tool>` trailer (ISEDRAF commits use `Assisted-by: Claude Code`), or
-  `Assisted-by: none`. An AI `Co-Authored-By:` trailer is rejected: it claims authorship, and AI tools
+- **Commits:** one `Assisted-by: <tool> (<role>)` trailer per tool that contributed to the commit, or `Assisted-by: none`,
+  for example `Assisted-by: Claude Code (implementation and testing)`. A `Co-Authored-By:` trailer
+  naming an AI tool is rejected: it claims authorship, and AI tools
   hold no rights in ISEDRAF (D-92, D-93). Both enforced by `commit-msg`.
 - **PRs:** AI tools/roles field is mandatory.
 - **`docs/development/DESIGN_PROVENANCE.md` *(PLANNED — not yet created)*:** design phases → decision IDs → AI tools involved → reviewed

@@ -1190,6 +1190,48 @@ inject "ISE-SSH-003 without-password is read as no" \
   'sed -i "s|    if value == \"no\":|    if value in (\"no\", \"without-password\"):|" lib/isedraf/evaluate/criteria.py' \
   'FAILED|Error'
 
+# D-134: the verification matrix. Each injection breaks one row; the gate must refuse it.
+inject "D-134 a fixture row is relabelled LAB_CONFIRMED" \
+  'python3 scripts/docs/criteria_verification.py check' \
+  'sed -i "s|\"measured_status\": \"FIXTURE_ONLY\"|\"measured_status\": \"LAB_CONFIRMED\"|" docs/development/verification/RESULTS.json' \
+  'FAIL'
+
+inject "D-134 a verified row is moved to another distribution version" \
+  'python3 scripts/docs/criteria_verification.py check' \
+  'sed -i "s|\"distro_version_id\": \"12\"|\"distro_version_id\": \"13\"|" docs/development/verification/RESULTS.json' \
+  'FAIL'
+
+inject "D-134 a verified row is moved to another architecture" \
+  'python3 scripts/docs/criteria_verification.py check' \
+  'sed -i "s|\"arch\": \"amd64\"|\"arch\": \"arm64\"|" docs/development/verification/RESULTS.json' \
+  'FAIL'
+
+inject "D-134 a verified PASS is turned into a FAIL" \
+  'python3 scripts/docs/criteria_verification.py check' \
+  'sed -i "s|\"result\": \"PASS\"|\"result\": \"FAIL\"|" docs/development/verification/RESULTS.json' \
+  'FAIL'
+
+# D-134: /dev/shm nodev and the minimum password age above the maximum.
+inject "ISE-STORAGE-002 nosuid is accepted in place of nodev" \
+  'python3 tests/test_criteria_d134.py' \
+  'sed -i "s|    if \"nodev\" in options:|    if \"nodev\" in options or \"nosuid\" in options:|" lib/isedraf/evaluate/criteria.py' \
+  'FAILED|Error'
+
+inject "ISE-ACCOUNT-006 a literal -1 is compared as a number" \
+  'python3 tests/test_criteria_d134.py' \
+  'sed -i "s|    if value == NO_LIMIT_SENTINEL:|    if False:|" lib/isedraf/evaluate/criteria.py' \
+  'FAILED|Error'
+
+inject "ISE-ACCOUNT-006 equal ages are read as a contradiction" \
+  'python3 tests/test_criteria_d134.py' \
+  'sed -i "s|            if low\[1\] > high\[1\]:|            if low[1] >= high[1]:|" lib/isedraf/evaluate/criteria.py' \
+  'FAILED|Error'
+
+inject "ISE-ACCOUNT-006 an unresolved account no longer blocks PASS" \
+  'python3 tests/test_criteria_d134.py' \
+  'sed -i "s|    if unresolved and not contradictions:|    if False:|" lib/isedraf/evaluate/criteria.py' \
+  'FAILED|Error'
+
 # D-132 (3): the report additions.
 inject "Report nullok: a password-type line is read as an auth line" \
   'python3 tests/test_report_additions.py' \
@@ -3813,9 +3855,9 @@ inject "AUTH-031 the report stops saying Match is not resolved" \
   'python3 - <<PYX
 import pathlib
 p = pathlib.Path("lib/isedraf/report/sections.py"); s = p.read_text()
-old = "\"hostname\": _hostname, \"ssh\": _ssh}"
+old = "\"hostname\": _hostname, \"ssh\": _ssh, \"time\": _time}"
 assert old in s, "mutation anchor miss"
-p.write_text(s.replace(old, "\"hostname\": _hostname}", 1))
+p.write_text(s.replace(old, "\"hostname\": _hostname, \"time\": _time}", 1))
 PYX' \
   'FAILED|Error'
 

@@ -57,7 +57,9 @@
       "isedraf.status.NOT_TESTED",
       "isedraf.status.PARTIAL",
       "isedraf.sudo",
-      "isedraf.sudo.acquire"
+      "isedraf.sudo.acquire",
+      "isedraf.timesync",
+      "isedraf.timesync.acquire"
     ],
     "isedraf.authorizedkeys.acquire": [
       "isedraf",
@@ -130,6 +132,7 @@
     ],
     "isedraf.canonical": [],
     "isedraf.catalog": [],
+    "isedraf.catalog.verification": [],
     "isedraf.cli": [
       "isedraf",
       "isedraf.ENGINE_VERSION",
@@ -138,6 +141,7 @@
       "isedraf.baseline.approve",
       "isedraf.baseline.revision",
       "isedraf.catalog",
+      "isedraf.catalog.verification",
       "isedraf.commands",
       "isedraf.evaluate",
       "isedraf.evaluate.run",
@@ -498,8 +502,16 @@
     "isedraf.report.render": [
       "isedraf.inventory",
       "isedraf.inventory.model",
+      "isedraf.report",
+      "isedraf.report.run_summary",
       "isedraf.report.sections",
       "isedraf.report.sections.ORDER"
+    ],
+    "isedraf.report.run_summary": [
+      "isedraf.report.sections",
+      "isedraf.report.sections.ORDER",
+      "isedraf.summary",
+      "isedraf.summary.STORE_WORDS"
     ],
     "isedraf.report.sections": [],
     "isedraf.shared.bounded": [
@@ -644,6 +656,20 @@
       "isedraf.supervisor"
     ],
     "isedraf.textbytes": [],
+    "isedraf.timesync": [],
+    "isedraf.timesync.acquire": [
+      "isedraf",
+      "isedraf.hostio",
+      "isedraf.inventory",
+      "isedraf.inventory.collectors",
+      "isedraf.status",
+      "isedraf.status.COLLECTED",
+      "isedraf.status.NOT_TESTED",
+      "isedraf.status.PARTIAL",
+      "isedraf.timesync",
+      "isedraf.timesync.sources"
+    ],
+    "isedraf.timesync.sources": [],
     "isedraf.verify": [
       "isedraf",
       "isedraf.canonical",

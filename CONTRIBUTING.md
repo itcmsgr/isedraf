@@ -78,11 +78,17 @@ AI tool cannot make one.
 
 ## Disclosing AI assistance
 
-Separately from the DCO, every commit states whether AI tools assisted, with an `Assisted-by:` trailer.
+Separately from the DCO, every commit states whether AI tools assisted: one `Assisted-by: <tool> (<role>)` trailer per tool that contributed to the commit, or `Assisted-by: none`.
 The `commit-msg` hook enforces it:
 
 ```
-Assisted-by: Claude (implementation via Claude Code)
+Assisted-by: Claude Code (implementation and testing)
+Assisted-by: ChatGPT (design review)
+```
+
+or, when no AI tool assisted:
+
+```
 Assisted-by: none
 ```
 

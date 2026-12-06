@@ -3,7 +3,7 @@ SPDX-License-Identifier: MPL-2.0
 SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS
 -->
 <!-- GENERATED FILE — DO NOT EDIT MANUALLY.
-     Source: lib/isedraf/catalog/native_controls.json
+     Source: lib/isedraf/catalog/native_controls.json and verification.json
      Regenerate: python3 scripts/docs/criteria_pages.py generate
      `make check` fails when this page and the registry disagree. -->
 
@@ -131,4 +131,18 @@ Baseline state  belongs to an evidence store, not to a criterion:
                 latest run with the store's approved baseline
 Delta           per run, in the Baseline comparison of the evaluation and of
                 the report (since 0.4.0)
+
+Verified on (matrix 7aea7e19d7ff)
+  debian 12 amd64, Full Audit, build bf0c0a6
+    unchanged host after the upgrade from 0.5.0: PASS, ran, not independently
+      verified
+  ubuntu 24.04 amd64, Full Audit, build bf0c0a6
+    unchanged host after the upgrade from 0.5.0: PASS, ran, not independently
+      verified
+  rocky 9.7 x86_64, Full Audit, build bf0c0a6
+    unchanged host after the upgrade from 0.5.0: PASS, ran, not independently
+      verified
+  almalinux 9.7 x86_64, Full Audit, build bf0c0a6
+    unchanged host after the upgrade from 0.5.0: PASS, ran, not independently
+      verified
 ```

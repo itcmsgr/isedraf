@@ -6,10 +6,10 @@
 
 ISEDRAF is the Linux Host Assurance, State Delta & Evidence Engine. The logo's two lines spell out the name: Integrity · State · Evidence · Delta · Reporting · Analysis · Facts.
 
-[![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue)](LICENSE) [![Version](https://img.shields.io/badge/version-0.7.0-lightgrey)](VERSION) [![Status](https://img.shields.io/badge/status-general%20availability-green)](docs/CURRENT_STATE.md) [![Platforms](https://img.shields.io/badge/platforms-11%20Linux%20distributions%20measured-informational)](docs/reference/PLATFORM_COMPATIBILITY.md) [![Governance](https://github.com/itcmsgr/isedraf/actions/workflows/governance.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/governance.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/itcmsgr/isedraf/badge)](https://scorecard.dev/viewer/?uri=github.com/itcmsgr/isedraf) [![OpenSSF Baseline](https://www.bestpractices.dev/projects/15010/baseline)](https://www.bestpractices.dev/en/projects/15010/baseline-1)
+[![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue)](LICENSE) [![Version](https://img.shields.io/badge/version-0.7.1-lightgrey)](VERSION) [![Status](https://img.shields.io/badge/status-general%20availability-green)](docs/CURRENT_STATE.md) [![Platforms](https://img.shields.io/badge/platforms-11%20Linux%20distributions%20measured-informational)](docs/reference/PLATFORM_COMPATIBILITY.md) [![Governance](https://github.com/itcmsgr/isedraf/actions/workflows/governance.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/governance.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/itcmsgr/isedraf/badge)](https://scorecard.dev/viewer/?uri=github.com/itcmsgr/isedraf) [![OpenSSF Baseline](https://www.bestpractices.dev/projects/15010/baseline)](https://www.bestpractices.dev/en/projects/15010/baseline-1)
 
-> **Current release: 0.7.0 — General Availability.** ISEDRAF 0.7 audits itself: each run records its Python,
-> `isedraf verify` checks your store, the packages name their source commit, and the Standard Audit runs from Python 3.6.
+> **Current release: 0.7.1 — General Availability.** Sixteen native criteria, each with where it has been verified
+> (`isedraf explain`), a time synchronization area, and a run summary at the top of the report.
 
 ## What is ISEDRAF?
 
@@ -31,7 +31,7 @@ on the host you audit, you can read what it collects, what it stores and how it 
 
 ## What does it collect?
 
-One run reads ten areas of the host, once:
+One run reads eleven areas of the host, once:
 
 | Area | What is read |
 |---|---|
@@ -45,14 +45,14 @@ One run reads ten areas of the host, once:
 | Login policy | password ageing and login defaults |
 | Mounts | declared and active mounts |
 | SSH authorized keys | key files named by the SSH configuration, where readable |
+| Time synchronization | what the host's time mechanism and kernel reported about the clock at collection |
 
-Each area gets a status: **COLLECTED**, **PARTIAL**, **NOT_TESTED** or **ERROR**, with the
-reason, and every source records how it was read.
+Each area gets a status: **COLLECTED**, **PARTIAL**, **NOT_TESTED** or **ERROR**, with the reason, and every source records how it was read.
 
 ## What it does not claim
 
 - **NOT_TESTED is not a pass.** It means the fact was not observed.
-- **Results come only from the fourteen [native criteria](docs/reference/NATIVE_CRITERIA.csv)** (EXPERIMENTAL), over committed evidence;
+- **Results come only from the sixteen [native criteria](docs/reference/NATIVE_CRITERIA.csv)** (EXPERIMENTAL), over committed evidence;
   FAIL or MANUAL_REVIEW is a finding. No score; an approved baseline means accepted, not secure.
 - **`sshd -T` is the global effective configuration only.** Values that depend on `Match`
   blocks, for a given user or address, are not resolved and are reported as such.

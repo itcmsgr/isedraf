@@ -34,11 +34,13 @@ from . import artifact as artifact_module
 from . import sections as section_summaries
 from .profile import IDENTITY_DISCLAIMER
 
-REPORT_SCHEMA_VERSION = 7          # 2: evidence_limitations (IQ-042 (3)); 3: native_results (D-125)
+REPORT_SCHEMA_VERSION = 8          # 2: evidence_limitations (IQ-042 (3)); 3: native_results (D-125)
                                    # 4: baseline_comparison (D-127, D-128)
                                    # 5: pam_nullok, password_max_age (D-132)
                                    # 6: identity_evidence.interpreter (D-133)
                                    # 7: native_results.not_evaluated (v0.7 review)
+                                   # 8: nss_scope; baseline_comparison NOT_SHOWN; inventory
+                                   #    collected_at/collection_id from the run (0.7.1)
 
 # D-133 point 4: the run's bound interpreter record (snapshot.RUNTIME_ARTIFACT), read by path -
 # a renderer does not import the module that writes runs.
@@ -421,8 +423,17 @@ COMPARISON_NOT_EVALUATED = ("the run has not been evaluated, so no comparison wa
                             "run `isedraf evaluate` (a report never compares)")
 
 
+EVALUATION_DOES_NOT_VERIFY = ("the stored evaluation %s exists but does not verify, so the "
+                              "comparison it records is not shown")
+
+
 def baseline_comparison(native):
     """The committed changes.json of the reported evaluation, or why there is none."""
+    if native and native.get("status") == "DOES_NOT_VERIFY":
+        # 0.7.1: the run was evaluated; its stored evaluation fails verification. Saying
+        # "not evaluated" here was wrong (owner, 2026-12-04).
+        return {"status": "NOT_SHOWN",
+                "reason": EVALUATION_DOES_NOT_VERIFY % native.get("evaluation_id")}
     if not native or native.get("status") != "EVALUATED":
         return {"status": "NOT_EVALUATED", "reason": COMPARISON_NOT_EVALUATED}
     changes = native.get("changes") or {}
@@ -483,6 +494,56 @@ def pam_nullok(audit_sections, snapshot_id):
     return dict(block, status="NOT_OBSERVED" if status == "COLLECTED" else "NOT_ESTABLISHED")
 
 
+# 0.7.1 (owner wording, 2026-12-02): beside a criterion that reads a local identity file, the
+# other sources NSS declares for that database, from the NSS section of the same snapshot. A
+# presentation of recorded evidence: it is not a criterion and changes no committed result.
+IDENTITY_FILES = (("etc/passwd", "passwd"), ("etc/group", "group"), ("etc/shadow", "shadow"),
+                  ("etc/gshadow", "gshadow"))
+NSS_COLLECTED = ("COLLECTED", "PARTIAL")
+NSS_COMPAT = "COMPAT"           # reads the file itself; its +/- inclusions are judged elsewhere
+NSS_DEFAULT_NOT_ASSERTED = "DEFAULT_NOT_ASSERTED"
+
+
+def _names(services):
+    return services[0] if len(services) == 1 else "%s and %s" % (", ".join(services[:-1]),
+                                                                  services[-1])
+
+
+def _nss_line(path, database, status, evidence):
+    if status not in NSS_COLLECTED or not isinstance(evidence, dict):
+        return ("Whether NSS declares other sources for %s was not established: the NSS "
+                "configuration is %s in this run." % (path, status or "absent"))
+    services = []
+    for s in evidence.get("non_files_identity_sources") or []:
+        if (s.get("database") == database and s.get("class") != NSS_COMPAT
+                and s.get("service") not in services):
+            services.append(s.get("service"))
+    if services:
+        return ("The criterion evaluated the entries of %s. NSS also declares %s. Entries from "
+                "%s were not evaluated." % (path, _names(services),
+                                            "that source" if len(services) == 1
+                                            else "those sources"))
+    undeclared = evidence.get("undeclared_identity_databases") or {}
+    if undeclared.get(database) == NSS_DEFAULT_NOT_ASSERTED:
+        return ("NSS declares no %s line; the default glibc applies is not asserted, so other "
+                "sources for %s are not excluded." % (database, path))
+    return None
+
+
+def nss_scope(audit_sections, snapshot_id, registry):
+    """Per criterion that reads a local identity file, what NSS declares besides the file."""
+    status, _reason, evidence = _section_evidence(audit_sections, "nss")
+    notes = {}
+    for c in registry.get("criteria") or []:
+        facts = json.dumps(c.get("facts_required"))
+        lines = [_nss_line("/" + rel, database, status, evidence)
+                 for rel, database in IDENTITY_FILES if rel in facts]
+        lines = [line for line in lines if line]
+        if lines:
+            notes[c["criterion_id"]] = lines
+    return {"snapshot_id": snapshot_id, "nss_section_status": status, "notes": notes}
+
+
 MAX_AGE_NOTE = ("The maximum password age each local account's /etc/shadow record states, as "
                 "recorded: a setting, not a criterion, with no threshold applied. An empty field "
                 "(no limit), a number of days as written (99999 included) and a value that was "
@@ -528,8 +589,8 @@ def build(root, inventory, assessment=None, generated_at=None, report_id=None,
     """The whole model. Assessment metadata is presentation and touches no evidence."""
     generated_at = generated_at or ids.now_utc()
     report_id = report_id or ids.new_id("RPT", generated_at)
-    art = inventory_artifact or artifact_module.build(inventory)
     identity = identity_evidence(root)
+    art = inventory_artifact or run_inventory_artifact(inventory, identity)
     summary = _collection_summary(inventory)
 
     host = (inventory.get("subdomains", {}).get("host", {}).get("data") or {})
@@ -601,6 +662,9 @@ def build(root, inventory, assessment=None, generated_at=None, report_id=None,
                        if audit_sections is not None else None),
         "password_max_age": (password_max_age(audit_sections, snapshot_id)
                              if audit_sections is not None else None),
+        # 0.7.1: what NSS declares besides each local identity file a criterion reads.
+        "nss_scope": (nss_scope(audit_sections, snapshot_id, catalog.load()[0])
+                      if audit_sections is not None else None),
         "evidence_limitations": evidence_limitations(coverage_manifest),
         "limitations": (_limitations(inventory) + _coverage_limitations(coverage_manifest)
                         + ([FULL_AUDIT_KEYS_LIMITATION]
@@ -615,6 +679,22 @@ def build(root, inventory, assessment=None, generated_at=None, report_id=None,
             "collection_methods": {r["subdomain"]: r["method"] for r in summary},
         },
     }
+
+
+def run_inventory_artifact(inventory, identity):
+    """The inventory artifact of the reported run (0.7.1, owner 2026-12-04).
+
+    Its time is the run's recorded `created_at` and its identifier is derived from the
+    snapshot, so two renderings of one snapshot give the same `collected_at`,
+    `collection_id` and `artifact_digest`. Before 0.7.1 the artifact took the time of the
+    rendering, which a field named `collected_at` must never carry. A run without a
+    recorded time gives None for both, rendered as "not recorded".
+    """
+    snapshot_id, created_at = identity.get("snapshot_id"), identity.get("created_at")
+    if not snapshot_id or not created_at:
+        return artifact_module.build(inventory, collected_at=None)
+    return artifact_module.build(inventory, collected_at=created_at,
+                                 collection_id="INV" + snapshot_id[len("SDS"):])
 
 
 # Fields that must change between two renderings of the same evidence. Excluding them is

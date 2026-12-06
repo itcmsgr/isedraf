@@ -5,7 +5,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>
 #
 # Purpose: Render one native criterion record - `isedraf explain` and the generated page.
-# Implements: D-77, D-80, D-111, EVAL-001, EVAL-009
+# Implements: D-77, D-80, D-111, D-134, EVAL-001, EVAL-009
 #
 # Pure: a record in, lines out. The CLI prints them; scripts/docs/criteria_pages.py writes
 # the same lines as the generated documentation page, so the two can never say different
@@ -30,6 +30,50 @@ STORE_STATE = ("belongs to an evidence store, not to a criterion: `isedraf evalu
                "isedraf evaluate`) compares the latest run with the store's approved baseline")
 STORE_DELTA = ("per run, in the Baseline comparison of the evaluation and of the report "
                "(since 0.4.0)")
+
+
+# The "Verified on" part (v0.7.x verification matrix design, section 8): lab runs of ISEDRAF
+# itself, never a statement about the host being explained.
+ROUTES = {"STANDARD_AUDIT": "Standard Audit", "FULL_AUDIT": "Full Audit"}
+MEASURED = {"LAB_CONFIRMED": "independently confirmed",
+            "MISMATCH": "MISMATCH, the independent reading disagreed",
+            "RAN_NOT_VERIFIED": "ran, not independently verified",
+            "FIXTURE_ONLY": "by fixture"}
+NO_ROW = "No independent verification recorded."
+UNREADABLE = "Verification data could not be read (%s); this says nothing about the criterion."
+
+
+def verified_lines(criterion_id, matrix=None, unreadable=None):
+    """The "Verified on" lines for one criterion, from the loaded matrix or the reason it
+    could not be loaded. One heading per platform and route (or per fixture file), then one
+    line per scenario with its outcome."""
+    if unreadable is not None:
+        return ["", "Verified on"] + wrap("  ", UNREADABLE % unreadable, 2)
+    rows = [r for r in matrix["rows"] if r.get("criterion_id") == criterion_id]
+    out = ["", "Verified on (matrix %s)" % matrix["matrix_version"][:12]]
+    if not rows:
+        return out + wrap("  ", NO_ROW, 2)
+    groups = []
+    for r in rows:
+        if r.get("measured_status") == "FIXTURE_ONLY":
+            head = "Fixture, %s" % (r.get("test_file") or "test")
+        else:
+            head = "%s %s %s, %s, build %s" % (r.get("distro_id"), r.get("distro_version_id"),
+                                               r.get("arch"), ROUTES.get(r.get("route"),
+                                                                         r.get("route")),
+                                               (r.get("build_commit") or "")[:7])
+        if head not in [g[0] for g in groups]:
+            groups.append((head, []))
+        [g for g in groups if g[0] == head][0][1].append(r)
+    for head, members in groups:
+        out += wrap("  ", head, 4)
+        for r in members:
+            text = "%s: %s, %s" % (r.get("scenario"), r.get("result"),
+                                   MEASURED.get(r.get("measured_status"), r.get("measured_status")))
+            if r.get("current_validity") == "NEEDS_RECHECK":
+                text += ", NEEDS_RECHECK"
+            out += wrap("    ", text, 6)
+    return out
 
 
 def _items(value):

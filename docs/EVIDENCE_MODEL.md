@@ -28,9 +28,13 @@ snapshots/SDS-<time>-<random>/
   state/host_identity.json the pseudonymous host id
   method/host_identity.json how the host id was derived
   method/runtime.json      which Python ran the collection (from 0.7)
-  sections/<area>.json     one file per collected area, ten in all
+  sections/<area>.json     one file per collected area (see below)
   coverage/evidence_limits.json  what the run could and could not observe
 ```
+
+Full and Standard Audit snapshots written by 0.7.0 contain ten area sections. Starting with the
+0.7.1 release series, these snapshots also include `sections/time.json`, bringing the total to
+eleven.
 
 The commit happens in a fixed order, under a lock that allows one run at a time:
 

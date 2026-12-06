@@ -24,10 +24,23 @@ SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS
 |---|---|
 | Report ID | `RPT-20260920T171548Z-71072fdd5e6cd97e` |
 | Generated (UTC) | 2026-09-20T17:15:48Z |
-| ISEDRAF version | 0.7.0 |
+| ISEDRAF version | 0.7.1 |
 | Report status | **COMPLETE** |
 
 > This report describes what was **observed**. It contains no secure/insecure verdict, because host inventory is evidence and a score would be a judgement the data does not support.
+
+## Run summary
+
+| | | Detail |
+|---|---|---|
+| Run | SDS-20260920T171541Z-4810e53a3805777d, development run, Debian GNU/Linux 12 (bookworm) x86_64 | [Evidence](#evidence) |
+| Evidence | does NOT verify: 1 problem; see Evidence | [Evidence](#evidence) |
+| Areas | no audit sections in this report | [Audit sections](#audit-sections) |
+| Native criteria | not shown: no evaluation was looked up for this rendering. Run `isedraf evaluate` then `isedraf report` for your own store, or `sudo isedraf evaluate` then `sudo isedraf report` for a Full Audit (D-125, D-126) | [Native criteria](#native-criteria) |
+| Findings | none shown, because not shown: no evaluation was looked up for this rendering. Run `isedraf evaluate` then `isedraf report` for your own store, or `sudo isedraf evaluate` then `sudo isedraf report` for a Full Audit (D-125, D-126) | [Native criteria](#native-criteria) |
+| Baseline | no comparison: the run has not been evaluated, so no comparison was recorded; run `isedraf evaluate` (a report never compares) | [Baseline comparison](#baseline-comparison) |
+
+*Each line counts the section it names; nothing is judged again here, and Report status keeps its meaning.*
 
 ## Native criteria
 

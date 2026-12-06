@@ -19,7 +19,7 @@ codes are defined once in `lib/isedraf/exitcodes.json`; their full meanings are 
 `isedraf` with no arguments, and `isedraf help`:
 
 ```text
-isedraf 0.7.0 - Linux host evidence and assurance tool.
+isedraf 0.7.1 - Linux host evidence and assurance tool.
 
 ISEDRAF collects evidence about this Linux host, commits it as one run,
 evaluates it against its native criteria and reports on it.

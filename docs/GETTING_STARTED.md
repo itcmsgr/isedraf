@@ -78,23 +78,24 @@ As your normal user:
 isedraf audit
 ```
 
-This reads the ten areas described in the [README](../README.md), commits them as one run
-and prints a summary. On a small test host it looked like this (the evidence path is
-shortened):
+This reads the eleven areas described in the [README](../README.md), commits them as one run
+and prints a summary. This is a real run: ISEDRAF 0.7.1-rc1 · CPython 3.6.8 · Standard Audit, on
+AlmaLinux 8.10 with only `platform-python` (the snapshot id, host id and evidence path are
+replaced by placeholders):
 
 ```text
 ------------------------------------------------------------------------------
-ISEDRAF 0.7.0 | isedraf audit
+ISEDRAF 0.7.1-rc1 | isedraf audit
 Standard Audit, your personal evidence store
-snapshot SDS-20261115T065303Z-2a8c61d4974efe03, collected 2026-11-15T06:53:03Z
+snapshot SDS-<time>-<id>, collected <time>
 ------------------------------------------------------------------------------
 host identity: COLLECTED, host id
-  sha256:4956f552f82650b1fa4a40fc9f65f1f0a92b36deede852462f907096fbfe3532
+  sha256:<host id>
 privilege level: UNPRIVILEGED - evidence that needs root is NOT_TESTED, never
   assumed
 
 Committed: one run, incomplete (some areas could not be fully read).
-Coverage of 10 areas: 5 COLLECTED, 3 PARTIAL, 2 NOT_TESTED, 0 ERROR.
+Coverage of 11 areas: 8 COLLECTED, 2 PARTIAL, 1 NOT_TESTED, 0 ERROR.
 Not fully collected:
   accounts        PARTIAL    etc/shadow: SOURCE_UNREADABLE: etc/shadow could
                              not be read: permission denied. Password and
@@ -104,10 +105,12 @@ Not fully collected:
   sudo            NOT_TESTED /etc/sudoers could not be read
                              (SOURCE_UNREADABLE). Full Audit (sudo isedraf
                              audit) reads the sudo policy files.
-  ...
+  authorizedkeys  PARTIAL    UNRESOLVED_SOURCE_UNIVERSE for 30 of 30
+                             account(s): ACCOUNT_EVIDENCE_INCOMPLETE,
+                             CANDIDATE_NOT_OBSERVED
 Full Audit runs on Debian 12, Ubuntu 24.04, Rocky Linux 9, AlmaLinux 9, with
 systemd.
-Stored in your personal evidence store: ~/.local/state/isedraf
+Stored in your personal evidence store: <your state directory>/isedraf
   (private to you: a 0700 directory only your account can read)
 Next:
   isedraf evaluate     evaluate this run against the native criteria
@@ -234,7 +237,7 @@ development and testing, and it is refused under root and sudo.
 
 | Command | What it does |
 |---|---|
-| `isedraf audit` | collect all ten areas once and commit one run |
+| `isedraf audit` | collect all eleven areas once and commit one run |
 | `isedraf report` | render the last committed run; `--json`, `--html`, `--save` |
 | `isedraf list` | what your store holds: committed runs, evaluations, the baseline, saved reports with their paths; `--all` for every entry |
 | `isedraf verify` | check your store's internal integrity, read-only: the ledger chain, every run it binds and the baseline in force; exit 0 verified, 64 a problem found, 66 inconclusive (run it again) |

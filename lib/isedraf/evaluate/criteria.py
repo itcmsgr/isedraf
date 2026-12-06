@@ -7,7 +7,7 @@
 # Purpose: Native criterion evaluation over committed evidence - pure functions.
 # Implements: D-121, D-125, CMP-003, EVAL-003, EVAL-004, ISE-ACCOUNT-001, ISE-ACCOUNT-002,
 #             ISE-ACCOUNT-003, ISE-ACCOUNT-004, ISE-ACCOUNT-005, ISE-AUTH-001, ISE-SSH-001,
-#             ISE-SSH-002
+#             ISE-SSH-002, ISE-STORAGE-002, ISE-ACCOUNT-006, D-134
 #
 # Data in, data out: a section object already read from a verified snapshot, and the
 # criterion record from the installed registry. Nothing here opens a file, reads the
@@ -1269,7 +1269,11 @@ MOUNT_NOTE = ("The active mount of /dev/shm in the host's mount table (PID 1's m
               "other mount namespaces are not observed.")
 
 
-def ise_storage_001(section, record, digests):
+def _dev_shm_mount(section, digests):
+    """D-132/D-134: the one active /dev/shm mount of the host's mount table.
+
+    Returns (options, observations, evidence) when the evidence is sufficient, else the whole
+    NOT_EVALUATED result (five items). ISE-STORAGE-001 and -002 share every sufficiency rule."""
     if not isinstance(section, dict) or section.get("section") != "mounts" or \
             section.get("schema_version") != SECTION_SCHEMA_VERSION:
         raise MalformedEvidence("sections/mounts.json is not a mounts section of schema %d"
@@ -1315,12 +1319,138 @@ def ise_storage_001(section, record, digests):
     if shm.get("parse_status") != "OK" or not isinstance(options, list):
         return (NE, "DEV_SHM_MOUNT_NOT_PARSED", "the /dev/shm mount line could not be read. "
                 + MOUNT_NOTE, seen, evidence)
+    return options, seen, evidence
+
+
+def ise_storage_001(section, record, digests):
+    read = _dev_shm_mount(section, digests)
+    if len(read) == 5:
+        return read
+    options, seen, evidence = read
     if "nosuid" in options:
         return ("PASS", "DEV_SHM_NOSUID", "/dev/shm is mounted nosuid: set-user-ID and set-group-ID "
                 "bits on files there are ignored. " + MOUNT_NOTE, seen, evidence)
     return ("FAIL", "DEV_SHM_SUID_ALLOWED", "/dev/shm is mounted without nosuid: a set-user-ID file "
             "placed in this world-writable directory would run with its owner's privileges. "
             + MOUNT_NOTE, seen, evidence)
+
+
+# --- ISE-STORAGE-002: /dev/shm mounted nodev (D-134) -----------------------------------
+
+STORAGE_002 = "ISE-STORAGE-002"
+STORAGE_002_POINTERS = STORAGE_001_POINTERS
+
+
+def ise_storage_002(section, record, digests):
+    read = _dev_shm_mount(section, digests)
+    if len(read) == 5:
+        return read
+    options, seen, evidence = read
+    if "nodev" in options:
+        return ("PASS", "DEV_SHM_NODEV", "/dev/shm is mounted nodev: device files there are not "
+                "honoured. " + MOUNT_NOTE, seen, evidence)
+    return ("FAIL", "DEV_SHM_DEVICES_ALLOWED", "/dev/shm is mounted without nodev: a device file "
+            "created in this world-writable directory would give access to the device it names. "
+            + MOUNT_NOTE, seen, evidence)
+
+
+# --- ISE-ACCOUNT-006: minimum password age above the maximum (D-134) -------------------
+
+ACCOUNT_006 = "ISE-ACCOUNT-006"
+P_MIN = P_ACCOUNTS + "/<i>/shadow/min_days"
+P_MIN_SOURCE = P_ACCOUNTS + "/<i>/shadow/min_days_source"
+P_MAX = P_ACCOUNTS + "/<i>/shadow/max_days"
+P_MAX_SOURCE = P_ACCOUNTS + "/<i>/shadow/max_days_source"
+ACCOUNT_006_POINTERS = (
+    ACCOUNT_001_POINTERS[0], (ARTIFACT_ACCOUNTS, P_STATUS), (ARTIFACT_ACCOUNTS, P_SHADOW_STATUS),
+    (ARTIFACT_ACCOUNTS, P_INCLUDED), (ARTIFACT_ACCOUNTS, P_RELATION),
+    (ARTIFACT_ACCOUNTS, P_MIN), (ARTIFACT_ACCOUNTS, P_MIN_SOURCE),
+    (ARTIFACT_ACCOUNTS, P_MAX), (ARTIFACT_ACCOUNTS, P_MAX_SOURCE),
+    (ARTIFACT_ACCOUNTS, P_NAME), (ARTIFACT_ACCOUNTS, P_LINE))
+AGE_SOURCES = ("OBSERVED", "UNSPECIFIED", "MALFORMED")
+NO_LIMIT_SENTINEL = -1      # shadow(5) empty field; glibc stores an empty field as -1
+AGEING_NOTE = ("The minimum and maximum password age in /etc/shadow as committed; whether a "
+               "password change is then refused is not tested.")
+
+
+def _age(shadow, field, where):
+    """('DAYS', n) | ('NO_LIMIT', why) | ('UNRESOLVED', why). Shape refused, never guessed.
+
+    An empty field and a literal -1 are kept apart in the evidence; both mean "no limit" here,
+    because glibc reads an empty field as -1. Any other negative number is not a defined age."""
+    source, value = shadow.get(field + "_source"), shadow.get(field)
+    if source not in AGE_SOURCES:
+        raise MalformedEvidence("%s/%s_source %r is not an ageing source" % (where, field, source))
+    if source == "UNSPECIFIED":
+        if value is not None:
+            raise MalformedEvidence("%s/%s is UNSPECIFIED and holds a value" % (where, field))
+        return ("NO_LIMIT", "empty")
+    if source == "MALFORMED":
+        return ("UNRESOLVED", "%s malformed" % field)
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise MalformedEvidence("%s/%s is OBSERVED and not an integer" % (where, field))
+    if value == NO_LIMIT_SENTINEL:
+        return ("NO_LIMIT", "-1")
+    if value < 0:
+        return ("UNRESOLVED", "%s is %d, not a defined age" % (field, value))
+    return ("DAYS", value)
+
+
+def ise_account_006(section, record, digests):
+    status, has, evidence = _accounts_envelope(section, digests)
+    if not has:
+        return (NE, "SECTION_" + status, "the accounts section is %s and holds no evidence. "
+                % status + AGEING_NOTE, [], evidence)
+    passwd, shadow_status, included = _shadow_sources(section, evidence, digests)
+    rows = _shadow_rows(section)
+    accounts = resolve(section, P_ACCOUNTS)
+    contradictions, unresolved = [], []
+    compared = no_limit = 0
+    for (i, name_hex, line, relation, _state, shown) in rows:
+        name = _named(name_hex, shown)
+        if relation != "PRESENT":
+            unresolved.append((i, {"passwd_line": line, "name": name,
+                                   "ageing": "NOT_ESTABLISHED", "detail": relation}))
+            continue
+        where = "%s/%d/shadow" % (P_ACCOUNTS, i)
+        shadow = accounts[i]["shadow"]
+        low, high = _age(shadow, "min_days", where), _age(shadow, "max_days", where)
+        bad = [x[1] for x in (low, high) if x[0] == "UNRESOLVED"]
+        if bad:
+            unresolved.append((i, {"passwd_line": line, "name": name,
+                                   "ageing": "NOT_ESTABLISHED", "detail": "; ".join(bad)}))
+        elif low[0] == "DAYS" and high[0] == "DAYS":
+            compared += 1
+            if low[1] > high[1]:
+                contradictions.append((i, {"passwd_line": line, "name": name,
+                                           "ageing": "MIN_ABOVE_MAX", "min_days": low[1],
+                                           "max_days": high[1]}))
+        else:
+            no_limit += 1
+    gap = _insufficient(passwd, shadow_status, included)
+    if gap and shadow_status not in (COLLECTED, PARTIAL):
+        unresolved = []         # /etc/shadow was not read at all: its status is the reason
+    for i, o in contradictions + unresolved:
+        fields = (P_RELATION, P_NAME, P_LINE) if o["ageing"] == "NOT_ESTABLISHED" and \
+            o["detail"] in RELATIONS else (P_RELATION, P_MIN, P_MIN_SOURCE, P_MAX, P_MAX_SOURCE,
+                                           P_NAME, P_LINE)
+        for p in fields:
+            evidence.append(_pointer(ARTIFACT_ACCOUNTS, p.replace("<i>", str(i)), digests))
+    observations = [o for _i, o in contradictions + unresolved]
+    counts = ("%d numeric comparison(s), %d account(s) without a set limit"
+              % (compared, no_limit))
+    if contradictions:
+        return ("FAIL", "MIN_AGE_ABOVE_MAX_AGE", "%d account(s) have a minimum password age "
+                "above the maximum, so the password must be changed before it may be changed "
+                "(%s). " % (len(contradictions), counts) + AGEING_NOTE, observations, evidence)
+    if gap:
+        return (NE, gap[0], gap[1] + ". " + AGEING_NOTE, observations, evidence)
+    if unresolved and not contradictions:
+        return (NE, "AGEING_NOT_ESTABLISHED", "no contradiction was found, but the ageing of "
+                "%d account(s) is not established (%s). " % (len(unresolved), counts)
+                + AGEING_NOTE, observations, evidence)
+    return ("PASS", "NO_MIN_AGE_ABOVE_MAX_AGE", "no account has a minimum password age above "
+            "the maximum (%s). " % counts + AGEING_NOTE, observations, evidence)
 
 
 # The evaluators this engine implements, keyed by criterion_id, with the pointers each
@@ -1341,8 +1471,11 @@ EVALUATORS = {
     SSH_004: (ise_ssh_004, SSH_004_POINTERS, (ARTIFACT_SSH,)),
     SSH_005: (ise_ssh_005, SSH_005_POINTERS, (ARTIFACT_SSH,)),
     STORAGE_001: (ise_storage_001, STORAGE_001_POINTERS, (ARTIFACT_MOUNTS,)),
+    STORAGE_002: (ise_storage_002, STORAGE_002_POINTERS, (ARTIFACT_MOUNTS,)),
+    ACCOUNT_006: (ise_account_006, ACCOUNT_006_POINTERS, (ARTIFACT_ACCOUNTS,)),
 }
 # Which record dimension states a result's scope (EVAL-004): the declared files for the
 # account and login.defs criteria, the resolved configuration for sshd -T.
 SCOPE_DIMENSION = {SSH_001: "resolved", SSH_002: "resolved", SSH_003: "resolved",
-                   SSH_004: "resolved", SSH_005: "resolved", STORAGE_001: "active"}
+                   SSH_004: "resolved", SSH_005: "resolved", STORAGE_001: "active",
+                   STORAGE_002: "active"}

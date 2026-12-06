@@ -86,7 +86,9 @@ LAYERS = [
                 "isedraf.listing",
                 # v0.7 (owner decision 2026-11-28): read-only verification of a store
                 # (isedraf verify); no lock, no recovery, no write.
-                "isedraf.storecheck")),
+                "isedraf.storecheck",
+                # v0.7.x (owner decision 2026-12-01): the time synchronization section.
+                "isedraf.timesync")),
     # D-129: the command table (help, reference, completion) is presentation data.
     ("presentation", ("isedraf.report", "isedraf.explain", "isedraf.commands",
                       "isedraf.summary")),
@@ -109,7 +111,7 @@ PURE = ("isedraf.shared.keyvalue", "isedraf.shared.compare", "isedraf.shared.res
         "isedraf.supervisor.protocol", "isedraf.supervisor.contracts",
         "isedraf.evaluate.criteria", "isedraf.explain",
         "isedraf.baseline.profile", "isedraf.baseline.projection",
-        "isedraf.commands", "isedraf.summary")
+        "isedraf.commands", "isedraf.summary", "isedraf.timesync.sources")
 
 # D-125 EVAL-001: the report and `explain` render; they never evaluate. Importing the
 # module that creates an evaluation would let a rendering produce a result.
@@ -128,7 +130,8 @@ ACQUISITION = ("isedraf.hostio", "isedraf.inventory.collectors",
                "isedraf.shared.filemeta", "isedraf.shared.include_graph",
                "isedraf.authorizedkeys.acquire", "isedraf.mounts.acquire",
                "isedraf.nss.acquire", "isedraf.hostname.acquire",
-               "isedraf.supervisor.perform", "isedraf.supervisor.serve", "isedraf.fixedop")
+               "isedraf.supervisor.perform", "isedraf.supervisor.serve", "isedraf.fixedop",
+               "isedraf.timesync.acquire")
 
 FAIL = []
 
