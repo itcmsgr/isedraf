@@ -16,6 +16,8 @@
 
 # --- root documents and metadata a reader sees first ---------------------------------
 *.md
+llms.txt
+AI.txt
 LICENSE
 COPYRIGHT
 NOTICE
@@ -23,10 +25,12 @@ REUSE.toml
 VERSION
 Makefile
 .gitignore
+.gitleaks.toml
 
 # --- what the packages install ---------------------------------------------------------
 bin/**
 lib/**
+frameworks/**
 
 # --- what the source tarball additionally carries --------------------------------------
 docs/**

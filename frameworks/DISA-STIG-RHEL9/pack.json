@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "kind": "REFERENCE_ONLY",
+  "framework": "DISA-STIG-RHEL9",
+  "name": "Red Hat Enterprise Linux 9 STIG",
+  "version": "Version 2, Release 10, 30 September 2026",
+  "source": "Red Hat Enterprise Linux 9 Security Technical Implementation Guide, Defense Information Systems Agency",
+  "source_url": "https://public.cyber.mil/stigs/",
+  "mapping_version": "0.2 (draft)",
+  "mapping_date": "2026-12-23",
+  "review_status": "PROPOSED",
+  "scope": "seventeen selected STIG identifiers",
+  "out_of_scope": "every other identifier, every other release and every other product; Rocky Linux and AlmaLinux have no STIG of their own here",
+  "rights": {
+    "provenance": "Each identifier was found in the official public file of Version 2, Release 10 on 2026-12-22.",
+    "terms": "DISA offers the unclassified STIGs to the general public. Its overview document says that product names and references do not imply endorsement by DISA.",
+    "unverified": [
+      "Whether the public file states terms for redistribution; none was found.",
+      "Whether a product may use the name STIG or DISA beyond naming the source."
+    ]
+  },
+  "notice": [
+    "DISA has not reviewed or endorsed ISEDRAF or this mapping. The numbers identify places in its publication; nothing of its text is here.",
+    "Identifiers change between releases. These belong to the release named above."
+  ],
+  "items": [
+    {
+      "item": "RHEL-09-231110",
+      "relationship": "SUPPORTS",
+      "criteria": [
+        "ISE-STORAGE-002"
+      ],
+      "areas": [
+        "mounts"
+      ],
+      "rationale": "The criterion reads the nodev option of the active mount at /dev/shm.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-231120",
+      "relationship": "SUPPORTS",
+      "criteria": [
+        "ISE-STORAGE-001"
+      ],
+      "areas": [
+        "mounts"
+      ],
+      "rationale": "The criterion reads the nosuid option of the active mount at /dev/shm.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-255040",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-SSH-001"
+      ],
+      "areas": [
+        "ssh"
+      ],
+      "rationale": "The criterion reads the global PermitEmptyPasswords value that the daemon reports. Values inside Match blocks are not resolved.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-255045",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-SSH-003"
+      ],
+      "areas": [
+        "ssh"
+      ],
+      "rationale": "The criterion reads the global PermitRootLogin value. Its own rule may accept or refer to review a value that this source refuses, so the two results can differ.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-255080",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-SSH-004"
+      ],
+      "areas": [
+        "ssh"
+      ],
+      "rationale": "The criterion reads the global HostbasedAuthentication value that the daemon reports. Values inside Match blocks are not resolved.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-255145",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-SSH-005"
+      ],
+      "areas": [
+        "ssh"
+      ],
+      "rationale": "The criterion reads the global IgnoreRhosts value, and judges it only when host-based authentication is on.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-255160",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-SSH-002"
+      ],
+      "areas": [
+        "ssh"
+      ],
+      "rationale": "The criterion reads the global StrictModes value that the daemon reports. The modes of the files themselves are not evaluated.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-411030",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-003"
+      ],
+      "areas": [
+        "accounts"
+      ],
+      "rationale": "The criterion finds two names in /etc/passwd that share one user number, for every local account.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-411100",
+      "relationship": "SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-001"
+      ],
+      "areas": [
+        "accounts"
+      ],
+      "rationale": "The criterion finds every entry of /etc/passwd with UID 0 other than root. Other identity sources are not observed.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-411110",
+      "relationship": "SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-005"
+      ],
+      "areas": [
+        "accounts"
+      ],
+      "rationale": "The criterion finds two names in /etc/group that share one group number.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-432025",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-PRIV-002"
+      ],
+      "areas": [
+        "sudo"
+      ],
+      "rationale": "The criterion looks for sudo Defaults that turn authentication off, for all rules or for a scope.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-611085",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-PRIV-001"
+      ],
+      "areas": [
+        "sudo"
+      ],
+      "rationale": "The criterion looks for rules that give every command as root without authentication. NOPASSWD on a list of commands is outside it.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-611140",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-AUTH-001"
+      ],
+      "areas": [
+        "loginpolicy"
+      ],
+      "rationale": "The criterion reads ENCRYPT_METHOD in login.defs and finds only MD5 and DES. This source may ask for one named method, so the two results can differ.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-611155",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-002"
+      ],
+      "areas": [
+        "accounts"
+      ],
+      "rationale": "The criterion finds local accounts whose stored password field is empty and not locked. Whether such a login works is not tested.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-653015",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-LOG-004"
+      ],
+      "areas": [
+        "auditsys"
+      ],
+      "rationale": "The criterion asks whether the audit daemon receives records and its service is active at the time of the run. Whether it starts at the next boot is not its question. It needs a Full Audit.",
+      "confidence_note": "High for the identifier, medium for the relationship.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-653105",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-LOG-004"
+      ],
+      "areas": [
+        "auditsys"
+      ],
+      "rationale": "The criterion includes whether the daemon configuration writes a local log. It needs a Full Audit.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "RHEL-09-654265",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-LOG-003"
+      ],
+      "areas": [
+        "auditsys"
+      ],
+      "rationale": "The criterion asks whether the kernel stays silent when it cannot deliver a record, and does not prefer one of the other modes. This source may ask for one of them, so the two results can differ. It needs a Full Audit.",
+      "confidence_note": "High. Identifier checked in the official public file.",
+      "review_status": "PROPOSED"
+    }
+  ]
+}

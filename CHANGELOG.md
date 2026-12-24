@@ -12,6 +12,169 @@ Semantic Versioning once a release exists. `VERSION` is the single source of the
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-24
+
+ISEDRAF 0.9.0, a Preview for evaluation: forty-one native criteria, the audit subsystem, what changed
+since an earlier run, framework views as drafts, a new report with a workbook, offline collection and
+sanitized copies. It carries everything planned for 0.8 and 0.9; there was no public 0.8.
+
+### Upgrading
+- From 0.7.1: existing runs, evaluations, baselines and the ledger keep their bytes and are still read.
+  Nothing is approved, evaluated again or deleted automatically.
+- A run evaluated by 0.7.1 reports `NO_EVALUATION` until `isedraf evaluate` (or `sudo isedraf evaluate`)
+  runs again. That gives forty-one results, not sixteen.
+- A baseline approved by an earlier version still applies to the four sections it holds. The wider profile
+  comes with the next approval, which stays your decision.
+- Runs written before this version have no audit subsystem section and verify without it.
+- The JSON report's schema version is 9.
+
+### Added
+- A private run log: each `audit`, `evaluate` and `report`, as your normal user or with `sudo`, keeps one
+  file under `<evidence store>/logs/` with its steps, times and exit code. It is not evidence and holds no value
+  of the host. The newest 20 are kept, and a log that cannot be written never changes a run.
+- `sudo isedraf audit` shows each area on the terminal as it is collected.
+
+- The HTML report carries the ISEDRAF logo, and the organization's logo when the `--profile` file names
+  one (`logo`: a PNG under 64 KiB). Both are embedded: the page still loads nothing.
+
+- The report says how many criteria were evaluated, lists what needs attention in separate categories
+  with suggested next steps, and shows what was verified and what each check does not cover. When a
+  check fails, every page and every printed sheet says so.
+- A content digest that is the same in the HTML, Markdown and JSON of one report.
+- At the reading level Management the HTML report prints as a short report of three or four A4 sheets.
+- Sample reports of an invented host in every release: HTML, XLSX, CSV, JSON and Markdown.
+- The install guide says for each system what was tested and how.
+- `isedraf report --csv`: the criterion results as one table for a spreadsheet.
+- `isedraf report --xlsx`: the report as a workbook of nine sheets, without formulas or macros. With
+  `--from-json FILE` it converts a saved JSON report, so a Full Audit report needs no new root command.
+  The framework and gap sheets start with a summary of separate counts.
+- Every printed sheet of a sanitized, restricted or imported report says what it is, and VERIFIED in an
+  exported report is said of the original only.
+- Framework views: `--framework` on `isedraf report` and `isedraf explain` reads an installed framework
+  pack.
+- Eight framework packs: ISO/IEC 27001 and 27002, NIST SP 800-53, the RHEL 9 STIG, NIS 2 and its
+  implementing regulation, the Greek NIS 2 law, and ADAE Decision 304/2025. A pack holds item numbers and
+  ISEDRAF's own wording, never the text of the framework, and gives no result of its own.
+- The twenty criteria added in this version are linked to the items of seven framework packs, each as partial
+  support and as a draft. `docs/development/V0_9_CRITERIA_MAPPING_REVIEW.md` states each decision.
+- Framework packs of kind `REFERENCE_ONLY`: identifiers and ISEDRAF's own reasoning, without any text of
+  the framework. The Frameworks page shows the installed packs, the overlap of the selected ones and
+  their gaps; `isedraf explain --frameworks` lists the packs, and `isedraf explain CRITERION` names the
+  references of the installed ones.
+- `sudo isedraf report` also takes `--csv`, and `--html`, `--csv` or `--json` followed by `--framework all`,
+  exactly in these forms, for the last Full Audit run. The three framework forms exit 64 while no pack is
+  installed. The JSON one is a source for `isedraf report --xlsx --from-json`.
+- A new baseline uses the profile `v0.9-default-1`: PAM is required too, and sudo, declared mounts and
+  declared audit configuration are tracked when the approved run holds them. What is not tracked is named
+  with its reason. Baselines approved by earlier versions keep their profile and their evaluations.
+- `sudo isedraf report` compares the last Full Audit run with the one before it and shows the history of
+  the earlier ones. They are found from the ledger and verified before they are used.
+- `sudo isedraf report --since SDS-ID` compares with another earlier run instead, and `--sanitized` after
+  `--html` or `--json` gives a copy without names, addresses and other personal values, or nothing.
+- A finding that is in two runs says whether it worsened, improved, changed or stayed as it was. The
+  things it concerns are compared, not their number, and an improved finding still fails. The first page
+  names the finding to look at first and every finding that worsened; the work list, CSV and workbook too.
+- The report states what a baseline covers: each part of each area, whether it is tracked, which fields
+  are left out, and why.
+
+- Five native criteria for the Linux audit subsystem, `ISE-LOG-001` to `ISE-LOG-005`: auditing enabled,
+  declared rules loaded, failure mode, audit daemon with a local log, and lost records. They read the
+  kernel's own status and rules, which only a Full Audit asks for. A Standard Audit gives `NOT_EVALUATED`.
+- Twenty more native criteria over facts a run already holds: seven for SSH (`ISE-SSH-006` to
+  `ISE-SSH-012`), three for login policy (`ISE-AUTH-002` to `ISE-AUTH-004`), two for sudo
+  (`ISE-PRIV-003`, `ISE-PRIV-004`), four for `/tmp` and `/var/tmp` (`ISE-STORAGE-003` to
+  `ISE-STORAGE-006`), two for accounts and groups (`ISE-ACCOUNT-007`, `ISE-ACCOUNT-008`), one for the
+  clock (`ISE-TIME-001`) and one for a full audit log disk (`ISE-LOG-006`). A matter of policy gives
+  `MANUAL_REVIEW`, never `FAIL`.
+- The first page of the report shows evidence collection beside the number of criteria evaluated, audit
+  visibility by level, and what needs attention in three groups, each line with what to check next.
+
+- A Full Audit reads the declared audit configuration (`/etc/audit`): the daemon configuration, the rule
+  files, and the names in `plugins.d`.
+- A Full Audit reads a bounded window of the local audit log and keeps counts, times and sizes only,
+  never the text of a record. `isedraf recording` and the report show it.
+- A Full Audit asks the kernel for its audit status and its loaded rules, once each, in separate
+  temporary units that hold `CAP_AUDIT_CONTROL` alone and run `auditctl -s` or `auditctl -l`.
+- `isedraf recording` shows what the latest run established about event recording, and `isedraf compare`
+  compares two committed runs: host changes, coverage changes and result changes, kept apart.
+- Offline collection. `isedraf collector generate` prints a script, or a manual guide, for a host without
+  ISEDRAF. `isedraf import` commits its bundle as an `IMPORTED` run in a store of its own, and
+  `isedraf imported list`, `evaluate` and `report` read it. It never becomes a baseline.
+- `isedraf export` writes one restricted or one sanitized package of a run, and sends nothing. Exit codes 69
+  and 71 name a refused bundle and a refused export.
+- A fuzz test gives damaged input to 51 parsers in every `make check`, and for longer in a weekly workflow.
+- Workflows for dependency review and for known vulnerabilities in the pinned development packages, and
+  rules that hold every workflow to pinned actions, time limits and checked downloads.
+
+### Changed
+- The project is presented as a Preview, for evaluation. Earlier releases keep the name they were published
+  under. The README is new: it describes the version of its tree and names the public release apart.
+- `llms.txt` and `AI.txt` state the project's facts and limits for search engines and AI tools. Both are
+  generated from the registry and the code, and `make check` refuses them when they are stale.
+- A Full Audit says why `chronyc` could not be asked: its sandbox has no way to the time daemon, which does
+  not show that the time service is stopped. The inventory line names the area and its real reason.
+- A Full Audit that cannot read an existing `/etc/audit` completely now exits 2, as for the other areas
+  it reads as root. A Standard Audit keeps its exit codes.
+- The HTML report has a new layout: a navy menu that marks the current page, a printed cover, numbered
+  sheets, and tables that fit small screens. It still has no script and loads nothing.
+- Reading levels differ more: Management is a short decision view, Administrator groups the guidance
+  cards, Auditor shows everything.
+- Verified evidence reads VERIFIED or DOES_NOT_VERIFY in the report; PASS and FAIL are criterion results
+  only.
+
+### Fixed
+- Changing the reading level while on a page that level leaves out showed an empty report.
+- The last line of an offline collection counted a directory with an unreadable file twice.
+- Links were hard to read in dark mode, and words could break between letters in narrow columns.
+- The language and regional settings of the user no longer reach the engine. In a session that is not UTF-8
+  a home directory with a Greek name was looked for under another name, and its key file recorded as absent.
+- A sanitized export or report replaces names in every script. A name without a Latin letter could stay.
+- `#includedir` followed by a tab is followed, as sudo does.
+- A value of the host stays text in a Markdown report, and the HTML report has a content security policy.
+- `isedraf report` checks the evidence store like the other commands, and exits 64 when others can open it.
+- `--profile` takes one regular file of at most 1 MiB. A pipe is refused, also as `--profile <(command)`.
+- The start of the command for a normal user is stricter about the environment it accepts: a relative path in
+  `ISEDRAF_PYTHON`, or an installation path with a colon, is refused with exit code 64.
+- One value that is not UTF-8, for example in `sshd_config`, ended the whole run without evidence. Now that
+  area alone is `ERROR`, with the reason `SECTION_NOT_STORABLE`, and the others are kept.
+- Damaged input no longer stops a parser: a number too large to store, a superscript digit, or a very long
+  run of blanks in a sudoers file.
+
+### Changed in the evidence
+- Host files are taken apart as the programs that own them do: a line ends at a newline only, words are
+  separated by ASCII blanks, and digits and sudo alias names are ASCII. The parser version is raised for
+  sudo, SSH, PAM, login policy, mounts, authorized keys, time and inventory. The same state stays silent
+  after the upgrade. Where the old reading was wrong, the difference asks for a review and is not called
+  a change of the host.
+- The audit subsystem section records the state of the audit daemon's service, and has a place for the
+  kernel's status and loaded rules, which only a Full Audit asks for.
+- A login policy file that does not exist is recorded as a complete observation: it declares nothing.
+  Its status stays NOT_TESTED. A file that was refused still supports no such claim.
+- The report names a collected section that keeps no per-source coverage record apart from the
+  evidence limitations.
+- Every stored evidence and state file is read by one strict JSON reader
+  (`lib/isedraf/strictjson.py`, NORM-034, NORM-035): a duplicate key, NaN or Infinity, a
+  float, an integer outside the signed 64-bit range, a byte order mark, bytes that are not
+  UTF-8, an unpaired surrogate, trailing data, or a size, depth, string or member count beyond
+  its bound is refused with a named reason (`JSON_DUPLICATE_KEY`, ...) through the existing
+  refusal of that read, with its existing exit code. Evidence written by released versions is
+  read as before.
+
+### Packages
+- The bytes of the packages no longer depend on the umask of the person who builds them.
+
+### Limits to know
+- How a finding evolved is measured for 13 of the 41 criteria. The others say `NOT_MEASURED`.
+- Every framework mapping is a draft. The RHEL 9 STIG pack has no link to the twenty newest criteria, and there
+  is no NIST CSF pack.
+- Some file names can stay in a sanitized report. Read it before you share it.
+- Full Audit runs on Debian 12, Ubuntu 24.04, Rocky Linux 9 and AlmaLinux 9. ARM64 is not tested.
+
+### Tested
+- `docs/development/V0_9_RELEASE_ACCEPTANCE.md` says what was tested, on which system and with which package.
+
+Development builds were versioned `0.8.0-dev`, and one internal candidate `0.9.0-rc1`.
+
 ## [0.7.1] - 2026-12-05
 
 ISEDRAF 0.7.1: two more native criteria, a time synchronization area, where each criterion has been

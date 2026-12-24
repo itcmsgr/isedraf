@@ -34,7 +34,7 @@ sys.path.insert(0, LIB)
 sys.path.insert(0, HERE)
 
 from isedraf import canonical, cli, ledger, stateroot                       # noqa: E402
-from isedraf.baseline import approve, revision                              # noqa: E402
+from isedraf.baseline import approve, profile                     # noqa: E402
 from isedraf.exitcodes import (APPROVAL_REFUSED, OK, PRIVILEGE_REFUSED,      # noqa: E402
                                STATE_ROOT_UNUSABLE, TOOL_INTEGRITY_FAILURE, USAGE_OR_ENGINE)
 from isedraf.launcher import (baselineunit, evalunit, outer, reportunit,     # noqa: E402
@@ -52,6 +52,7 @@ HOST = dict(route.HOST, **{
     "etc/security/faillock.conf": "deny = 5\n",
     "etc/security/limits.conf": "* hard core 0\n",
     "etc/hostname": "fixturehost\n",
+    "etc/pam.d/sshd": "auth required pam_unix.so\naccount required pam_unix.so\n",
 })
 NOT_ROOT = unittest.skipIf(os.geteuid() == 0, "file permissions do not bind root")
 
@@ -288,6 +289,39 @@ class Route(route.NoLeakedPipe, unittest.TestCase):
             [("action", b"NEW"), ("baselines/BL-000001.json", canonical.canonical_bytes(forged))]))
         self.assertEqual(code, USAGE_OR_ENGINE, err)
         self.assertFalse(os.path.exists(os.path.join(self.root, "baselines")))
+
+    def test_the_root_side_checks_the_tracked_sections_and_does_not_choose_them(self):
+        """AUTH-034 (D-140): the required ones and any of the optional ones, sorted, no other."""
+        packaged = profile.default()
+        required, optional = packaged["required_sections"], packaged["optional_sections"]
+        for tracked in (required, sorted(required + optional), sorted(required + optional[1:])):
+            self.assertTrue(baselineunit.tracked_conform(tracked, packaged), tracked)
+        for tracked in (None, "sudo", [], required[1:], optional, list(reversed(required)),
+                        sorted(required + ["sudo", "sudo"]), sorted(required + ["nss"]),
+                        sorted(required + ["mounts"]), required + [None], [required]):
+            self.assertFalse(baselineunit.tracked_conform(tracked, packaged), tracked)
+
+    def test_an_answer_that_tracks_another_name_is_refused(self):
+        self.audit(**{"etc/sudoers": "root ALL=(ALL:ALL) ALL\n"})
+        _action, obj, _raw = approve.plan(
+            self.root, CLASS, ledger.snapshot_records(self.root)[-1]["snapshot_id"],
+            lambda s: __import__("isedraf.evaluate.run", fromlist=["run"]).verified_run(
+                self.root, s))
+        self.assertIn("sudo", obj["tracked_sections"])
+        forged = dict(obj, tracked_sections=sorted(obj["tracked_sections"] + ["nss"]))
+        code, _o, err = self.approve(argv=fake_approver(
+            [("action", b"NEW"), ("baselines/BL-000001.json", canonical.canonical_bytes(forged))]))
+        self.assertEqual(code, USAGE_OR_ENGINE, err)
+        self.assertFalse(os.path.exists(os.path.join(self.root, "baselines")))
+
+    def test_the_approval_names_what_is_tracked_and_what_is_not(self):
+        self.audit(**{"etc/sudoers": "root ALL=(ALL:ALL) ALL\n"})
+        code, _out, err = self.approve()
+        self.assertEqual(code, OK, err)
+        self.assertIn("also tracked: sudo", err)
+        self.assertIn("not tracked by this baseline: mounts.declared is NOT_TESTED", err)
+        self.assertNotIn("not tracked by this baseline: sudo", err)
+        self.assertLessEqual(max(len(l) for l in err.splitlines() if self.base not in l), 79)
 
     def test_an_answer_with_another_action_is_refused(self):
         _action, _obj, raw = approve.plan(

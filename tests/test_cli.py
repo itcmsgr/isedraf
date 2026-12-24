@@ -17,7 +17,6 @@
 """GA track step 1: every exit the CLI can take is in the frozen W1-A exit set."""
 import contextlib
 import io
-import os
 import pathlib
 import sys
 import unittest

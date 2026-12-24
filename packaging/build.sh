@@ -26,6 +26,9 @@
 # =============================================================================
 set -uo pipefail
 ROOT="$(git rev-parse --show-toplevel)"; cd "$ROOT" || exit 2
+# The rights of what is written here come from this line, not from the person who builds: with
+# another umask three entries of the DEB's control archive had other rights, and so other bytes.
+umask 022
 
 VERSION="$(tr -d '[:space:]' < VERSION)"
 # Debian orders `~` BEFORE the release, so 0.1.0~alpha1 < 0.1.0. RPM needs the same
@@ -96,6 +99,20 @@ install -D -m 0644 lib/isedraf/catalog/native_controls.json \
 # documentation, so that an RPM installed without documentation still has it.
 install -D -m 0644 lib/isedraf/catalog/verification.json \
     "$STAGE/usr/lib/isedraf/catalog/verification.json" || die "staging the verification matrix"
+# ISR-TASK-005: the report knowledge base (administrator guidance), read by `isedraf report`.
+install -D -m 0644 lib/isedraf/report/guidance.json \
+    "$STAGE/usr/lib/isedraf/report/guidance.json" || die "staging the report knowledge base"
+# D-112, OD-08: a framework pack is payload only when it is in frameworks/, where check_licensing.py
+# admits nothing without a recorded rights review. None there means none shipped.
+for f in $(git ls-files 'frameworks/*/pack.json'); do
+    install -D -m 0644 "$f" "$STAGE/usr/lib/isedraf/frameworks/$(basename "$(dirname "$f")").json" \
+        || die "staging the framework pack $f"
+done
+# OD-V08-13: the two ISEDRAF logo renditions the HTML report embeds.
+for f in isedraf-header-2x.png isedraf-sidebar-2x.png; do
+    install -D -m 0644 "lib/isedraf/report/assets/$f" \
+        "$STAGE/usr/lib/isedraf/report/assets/$f" || die "staging the report logo $f"
+done
 find "$STAGE/usr/lib/isedraf" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null
 find "$STAGE" -name '*.pyc' -delete 2>/dev/null
 install -m 0644 LICENSE "$STAGE/usr/share/doc/isedraf/LICENSE" 2>/dev/null || true
@@ -240,12 +257,32 @@ fi
 # GitHub serves /releases/latest/download/<name> only for an EXACT asset name, so each
 # artifact is published twice: once versioned and immutable for the record, once under a
 # fixed name so one documented URL keeps working across every release.
-( cd "$DIST/packages"
+( cd "$DIST/packages" || exit 1
   for f in isedraf_*_all.deb;        do [ -e "$f" ] && cp "$f" "isedraf-latest_all.deb"; done
   for f in isedraf-*.noarch.rpm;     do [ -e "$f" ] && cp "$f" "isedraf-latest.noarch.rpm"; done
   for f in isedraf-*.tar.gz;         do case "$f" in *latest*) continue;; esac
                                        [ -e "$f" ] && cp "$f" "isedraf-latest.tar.gz"; done
 ) 2>/dev/null
+
+# ---- 5b. one download per system -----------------------------------------------------------
+# What a user downloads: https://.../releases/latest/download/isedraf-debian12.deb and so on,
+# the name of their own system and no version number. The packages are architecture- and
+# distribution-independent, so every name is a byte-identical copy of the one .deb or .rpm.
+# Kept outside dist/packages: these are names for people, not further artifacts.
+mkdir -p "$DIST/downloads"
+while IFS="$(printf '\t')" read -r name kind system; do
+    case "$name" in ''|'#'*) continue;; esac
+    case "$kind" in
+        deb) src="$DIST/packages/isedraf-latest_all.deb" ;;
+        rpm) src="$DIST/packages/isedraf-latest.noarch.rpm" ;;
+        *) die "packaging/downloads.tsv: unknown kind for $name ($system)" ;;
+    esac
+    [ -e "$src" ] || continue
+    cp "$src" "$DIST/downloads/$name" || die "download copy $name"
+done < packaging/downloads.tsv
+
+# ---- 5c. the sample reports: one invented host in the five report forms --------------------
+python3 -B "$ROOT/scripts/docs/release_samples.py" "$DIST/samples" || die "the sample reports"
 
 # ---- 6. SHA256SUMS.build — the local ground truth -----------------------------------------
 # Named .build deliberately. The release workflow downloads the published assets back and

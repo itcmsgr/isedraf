@@ -218,6 +218,21 @@ round-trip tested.
 and all of them derive from `lib/isedraf/exitcodes.json`. "Approval refused" has its own code and SHALL
 NOT reuse `2`.
 
+**OUT-023 (D-142, NEW) SHALL** **The workbook is text.** `isedraf report --xlsx` writes the finished report
+model as a workbook of the nine sheets `D-142` names. It computes no result; a value the model does not
+hold is shown as not in this report. Every cell is text: there is no formula, macro, external link or data
+connection, and a value that looks like a formula is stored as text without changing it, so the apostrophe
+of `OUT-016` is not used. Characters that `OUT-013` escapes are escaped here too. A value longer than a
+cell continues in the next row and says so; a workbook over the limits of the format is refused, never cut.
+The same report gives the same bytes. It is written to a file or a pipe, never to a terminal.
+
+**OUT-024 (D-142, NEW) SHALL** **A saved JSON report is untrusted input.** `isedraf report --xlsx
+--from-json FILE` converts a saved JSON report and opens no evidence store. The file is a regular file of
+at most 32 MiB, read with the strict JSON rules, of a supported report schema version, and its content
+digest matches its content. Anything else is refused with a named reason and nothing is written. The digest
+finds damage and edits; it is not a signature and says nothing about who made the file. The form is refused
+under euid 0 and with `SUDO_USER` set. There is no root form.
+
 ## 10. Provider neutrality and the separation of facts from criteria
 
 **HLD-060 (D-78) SHALL** Canonical concepts describe security **outcomes or host facts**, not particular
@@ -254,9 +269,11 @@ data map an auditor or DPO may rely on:
 | Location | Contains | `--redact` applies | Retention |
 |---|---|---|---|
 | `snapshots/` | usernames, UIDs, GECOS, home paths, key fingerprints, sudo rule bodies | on render/export | `STORE-014` |
+| `imports/` (`STORE-026`, `D-136`) | as `snapshots/`, of the collected hosts, and who transferred the bundle when that was stated | on render/export | as `snapshots/` |
 | `acceptances/ACC-*.json` | actor, timestamp, reason | no — reason is chained into `BASE-001` | life of the baseline |
 | `reports/` | rendered identity and privilege content | yes | defined per surface |
 | `exports/` | canonical JSON/JSONL entity rows | yes, by default on stdout | defined per surface |
+| `logs/RUNLOG-*.jsonl` (`STORE-025`, `D-141`) | times, steps, status words and exit codes only — **no personal data** | n/a | the newest 20 |
 | journal run records (`EXEC-005`) | invoking user, run id | no | host journal policy |
 | `ISEDRAF_CHECKPOINT=` stdout | IDs and hashes only | n/a | external |
 

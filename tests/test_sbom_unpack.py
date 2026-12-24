@@ -21,7 +21,6 @@
 """IQ-071: archive member paths are checked before extraction."""
 import importlib.util
 import io
-import os
 import pathlib
 import shutil
 import tarfile

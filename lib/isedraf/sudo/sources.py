@@ -41,11 +41,20 @@ import re
 from .. import textbytes
 from . import model
 
-_AT_DIRECTIVE = re.compile(r"^@include(?:dir)?(?:\s|$)")
-_ALIAS = re.compile(r"^(User_Alias|Runas_Alias|Host_Alias|Cmnd_Alias)\s+(\S+)\s*=\s*(.*)$")
-_DEFAULTS = re.compile(r"^Defaults(?:([:>@!])(\S+))?\s+(.*)$")
-_SPEC = re.compile(r"^(.+?)\s+([^\s=]+)\s*=\s*(.*)$")
-_OPTION = re.compile(r"^(!?)([A-Za-z_][A-Za-z0-9_]*)\s*(\+=|-=|=)?\s*(.*)$")
+# sudo separates words by spaces and tabs and ends a line at a newline, and nothing else: a
+# no-break space is a character of a name (measured with sudo 1.9.15p5, 2026-12-23).
+_BLANKS = textbytes.BLANKS
+_AT_DIRECTIVE = re.compile(r"^@include(?:dir)?(?:[ \t]|$)")
+_ALIAS = re.compile(r"^(User_Alias|Runas_Alias|Host_Alias|Cmnd_Alias)[ \t]+([^ \t]+)[ \t]*="
+                    r"[ \t]*(.*)$")
+_DEFAULTS = re.compile(r"^Defaults(?:([:>@!])([^ \t]+))?[ \t]+(.*)$")
+# The first group ends in a character of a name: otherwise a long run of blanks takes a time that
+# grows with its square.
+_SPEC = re.compile(r"^(.*?[^ \t])[ \t]+([^ \t=]+)[ \t]*=[ \t]*(.*)$")
+_OPTION = re.compile(r"^(!?)([A-Za-z_][A-Za-z0-9_]*)[ \t]*(\+=|-=|=)?[ \t]*(.*)$")
+_TAG = re.compile(r"^([A-Z_]+)[ \t]*:[ \t]*(.*)$")
+# sudoers(5): NAME ::= [A-Z]([A-Z][0-9]_)*, in ASCII. ΓΙΩΡΓΟΣ is a user.
+_ALIAS_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 
 
 def parse(text, source=None, start_ordinal=0):
@@ -58,7 +67,7 @@ def parse(text, source=None, start_ordinal=0):
     records, malformed = [], 0
     ordinal = start_ordinal
     for line_number, line, continued in _logical_lines(text):
-        stripped = line.strip()
+        stripped = line.strip(_BLANKS)
         if not stripped:
             continue
         if stripped.startswith("#") or _AT_DIRECTIVE.match(stripped):
@@ -75,16 +84,16 @@ def parse(text, source=None, start_ordinal=0):
 
 
 def _logical_lines(text):
-    physical = text.splitlines()
+    physical = textbytes.lines(text)
     index = 0
     while index < len(physical):
         start = index + 1
-        line = physical[index]
-        continued = False
-        while line.endswith("\\") and index + 1 < len(physical):
-            line = line[:-1] + " " + physical[index + 1].strip()
+        pieces = [physical[index]]
+        while pieces[-1].endswith("\\") and index + 1 < len(physical):
+            pieces[-1] = pieces[-1][:-1]
+            pieces.append(" " + physical[index + 1].strip(_BLANKS))
             index += 1
-            continued = True
+        line, continued = "".join(pieces), len(pieces) > 1
         index += 1
         yield start, line.rstrip("\\"), continued
 
@@ -140,16 +149,16 @@ def _runas_and_commands(rest):
     """`(runas)` is optional. Absent means sudo would default to root - that default is
     RESOLUTION, so the parser records that the source did not specify it."""
     runas_users = runas_groups = None
-    rest = rest.strip()
+    rest = rest.strip(_BLANKS)
     if rest.startswith("("):
         close = rest.find(")")
         if close != -1:
             inside = rest[1:close]
-            rest = rest[close + 1:].strip()
+            rest = rest[close + 1:].strip(_BLANKS)
             users, _, groups = inside.partition(":")
-            runas_users = [_negatable(u) for u in _split(users)] if users.strip() else []
+            runas_users = [_negatable(u) for u in _split(users)] if users.strip(_BLANKS) else []
             runas_groups = ([_negatable(g) for g in _split(groups)]
-                            if groups.strip() else None)
+                            if groups.strip(_BLANKS) else None)
     return runas_users, runas_groups, _commands(rest)
 
 
@@ -158,10 +167,10 @@ def _commands(text):
     commands, active = [], []
     for part in _split(text):
         while True:
-            tag_match = re.match(r"^([A-Z_]+)\s*:\s*(.*)$", part)
+            tag_match = _TAG.match(part)
             if tag_match and tag_match.group(1) in model.TAGS:
                 active.append(tag_match.group(1))
-                part = tag_match.group(2).strip()
+                part = tag_match.group(2).strip(_BLANKS)
                 continue
             break
         if not part:
@@ -173,12 +182,12 @@ def _commands(text):
 
 
 def _option(text):
-    match = _OPTION.match(text.strip())
+    match = _OPTION.match(text.strip(_BLANKS))
     if not match:
         return None
     negated, name, operator, value = match.groups()
     return {"name": name, "operator": operator or None,
-            "value": _unquote(value.strip()) if value.strip() else None,
+            "value": _unquote(value.strip(_BLANKS)) if value.strip(_BLANKS) else None,
             "negated": negated == "!"}
 
 
@@ -197,7 +206,7 @@ def _principal(text):
         kind, value = model.NETGROUP, value[1:]
     elif value.startswith("#"):
         kind, value = model.USER_ID, value[1:]
-    elif value.isupper() and value.replace("_", "").isalnum():
+    elif _ALIAS_NAME.match(value):
         # Convention, not proof: sudoers aliases are upper-case by requirement, but an
         # upper-case name may simply be a user. Recorded as a reference, never resolved.
         kind = model.ALIAS_REFERENCE
@@ -206,11 +215,11 @@ def _principal(text):
 
 def _negatable(text):
     """A dropped `!` inverts a policy. It is stripped from the value and kept as a fact."""
-    text = text.strip()
+    text = text.strip(_BLANKS)
     negated = False
     while text.startswith("!"):
         negated = not negated
-        text = text[1:].strip()
+        text = text[1:].strip(_BLANKS)
     return {"value": text, "negated": negated}
 
 
@@ -233,12 +242,12 @@ def _split(text):
             depth -= 1
             current.append(character)
         elif character == "," and depth == 0:
-            parts.append("".join(current).strip())
+            parts.append("".join(current).strip(_BLANKS))
             current = []
         else:
             current.append(character)
     if current:
-        parts.append("".join(current).strip())
+        parts.append("".join(current).strip(_BLANKS))
     return [p for p in parts if p]
 
 

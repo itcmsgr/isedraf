@@ -17,7 +17,10 @@ graph TD
     isedraf_accounts_sources --> isedraf_textbytes
     isedraf_audit --> isedraf
     isedraf_audit --> isedraf_accounts_acquire
+    isedraf_audit --> isedraf_auditsys
+    isedraf_audit --> isedraf_auditsys_acquire
     isedraf_audit --> isedraf_authorizedkeys_acquire
+    isedraf_audit --> isedraf_canonical
     isedraf_audit --> isedraf_coverage
     isedraf_audit --> isedraf_hostname_acquire
     isedraf_audit --> isedraf_inventory
@@ -25,12 +28,59 @@ graph TD
     isedraf_audit --> isedraf_mounts_acquire
     isedraf_audit --> isedraf_nss_acquire
     isedraf_audit --> isedraf_pam_acquire
+    isedraf_audit --> isedraf_progress
+    isedraf_audit --> isedraf_shared_text
     isedraf_audit --> isedraf_snapshot
     isedraf_audit --> isedraf_ssh_acquire
     isedraf_audit --> isedraf_status
     isedraf_audit --> isedraf_sudo_acquire
     isedraf_audit --> isedraf_timesync
     isedraf_audit --> isedraf_timesync_acquire
+    isedraf_auditsys_acquire --> isedraf
+    isedraf_auditsys_acquire --> isedraf_auditsys
+    isedraf_auditsys_acquire --> isedraf_auditsys_answers
+    isedraf_auditsys_acquire --> isedraf_auditsys_journal
+    isedraf_auditsys_acquire --> isedraf_auditsys_kernel
+    isedraf_auditsys_acquire --> isedraf_auditsys_logwindow
+    isedraf_auditsys_acquire --> isedraf_auditsys_model
+    isedraf_auditsys_acquire --> isedraf_auditsys_observe
+    isedraf_auditsys_acquire --> isedraf_auditsys_sources
+    isedraf_auditsys_acquire --> isedraf_coverage
+    isedraf_auditsys_acquire --> isedraf_hostio
+    isedraf_auditsys_acquire --> isedraf_inventory
+    isedraf_auditsys_acquire --> isedraf_inventory_collectors
+    isedraf_auditsys_acquire --> isedraf_shared_text
+    isedraf_auditsys_acquire --> isedraf_status
+    isedraf_auditsys_acquire --> isedraf_supervisor
+    isedraf_auditsys_acquire --> isedraf_supervisor_contracts
+    isedraf_auditsys_acquire --> isedraf_supervisor_frame
+    isedraf_auditsys_acquire --> isedraf_supervisor_protocol
+    isedraf_auditsys_answers --> isedraf_auditsys
+    isedraf_auditsys_answers --> isedraf_auditsys_model
+    isedraf_auditsys_answers --> isedraf_auditsys_sources
+    isedraf_auditsys_journal --> isedraf
+    isedraf_auditsys_journal --> isedraf_textbytes
+    isedraf_auditsys_kernel --> isedraf
+    isedraf_auditsys_kernel --> isedraf_auditsys
+    isedraf_auditsys_kernel --> isedraf_auditsys_sources
+    isedraf_auditsys_kernel --> isedraf_textbytes
+    isedraf_auditsys_logwindow --> isedraf_supervisor
+    isedraf_auditsys_logwindow --> isedraf_supervisor_frame
+    isedraf_auditsys_model --> isedraf_shared_result
+    isedraf_auditsys_observe --> isedraf
+    isedraf_auditsys_observe --> isedraf_auditsys
+    isedraf_auditsys_observe --> isedraf_auditsys_journal
+    isedraf_auditsys_observe --> isedraf_auditsys_logwindow
+    isedraf_auditsys_observe --> isedraf_auditsys_model
+    isedraf_auditsys_observe --> isedraf_coverage
+    isedraf_auditsys_observe --> isedraf_hostio
+    isedraf_auditsys_observe --> isedraf_status
+    isedraf_auditsys_observe --> isedraf_supervisor
+    isedraf_auditsys_observe --> isedraf_supervisor_contracts
+    isedraf_auditsys_observe --> isedraf_supervisor_frame
+    isedraf_auditsys_observe --> isedraf_supervisor_protocol
+    isedraf_auditsys_sources --> isedraf
+    isedraf_auditsys_sources --> isedraf_textbytes
     isedraf_authorizedkeys_acquire --> isedraf
     isedraf_authorizedkeys_acquire --> isedraf_authorizedkeys_model
     isedraf_authorizedkeys_acquire --> isedraf_authorizedkeys_sources
@@ -40,6 +90,7 @@ graph TD
     isedraf_authorizedkeys_acquire --> isedraf_shared_bounded
     isedraf_authorizedkeys_acquire --> isedraf_shared_filemeta
     isedraf_authorizedkeys_acquire --> isedraf_shared_result
+    isedraf_authorizedkeys_acquire --> isedraf_shared_text
     isedraf_authorizedkeys_acquire --> isedraf_textbytes
     isedraf_authorizedkeys_model --> isedraf_shared_result
     isedraf_authorizedkeys_model --> isedraf_status
@@ -53,21 +104,40 @@ graph TD
     isedraf_baseline_approve --> isedraf_ids
     isedraf_baseline_approve --> isedraf_ledger
     isedraf_baseline_approve --> isedraf_stateroot
+    isedraf_baseline_coverage --> isedraf_baseline
+    isedraf_baseline_coverage --> isedraf_baseline_parts
+    isedraf_baseline_coverage --> isedraf_baseline_profile
+    isedraf_baseline_coverage --> isedraf_shared_result
+    isedraf_baseline_parts --> isedraf
+    isedraf_baseline_parts --> isedraf_baseline
+    isedraf_baseline_parts --> isedraf_baseline_projection
+    isedraf_baseline_parts --> isedraf_canonical
+    isedraf_baseline_parts --> isedraf_hostname_model
+    isedraf_baseline_parts --> isedraf_shared_result
+    isedraf_baseline_parts --> isedraf_status
     isedraf_baseline_profile --> isedraf
     isedraf_baseline_profile --> isedraf_canonical
     isedraf_baseline_projection --> isedraf
     isedraf_baseline_projection --> isedraf_accounts_model
+    isedraf_baseline_projection --> isedraf_auditsys
+    isedraf_baseline_projection --> isedraf_auditsys_model
     isedraf_baseline_projection --> isedraf_canonical
     isedraf_baseline_projection --> isedraf_loginpolicy_model
+    isedraf_baseline_projection --> isedraf_pam_model
     isedraf_baseline_projection --> isedraf_ssh_model
+    isedraf_baseline_projection --> isedraf_sudo_model
     isedraf_baseline_revision --> isedraf
     isedraf_baseline_revision --> isedraf_baseline
+    isedraf_baseline_revision --> isedraf_baseline_parts
     isedraf_baseline_revision --> isedraf_baseline_profile
     isedraf_baseline_revision --> isedraf_baseline_projection
     isedraf_baseline_revision --> isedraf_canonical
     isedraf_baseline_revision --> isedraf_ledger
     isedraf_baseline_revision --> isedraf_stateroot
     isedraf_baseline_revision --> isedraf_status
+    isedraf_baseline_revision --> isedraf_strictjson
+    isedraf_catalog_verification --> isedraf
+    isedraf_catalog_verification --> isedraf_strictjson
     isedraf_cli --> isedraf
     isedraf_cli --> isedraf_audit
     isedraf_cli --> isedraf_baseline
@@ -76,30 +146,87 @@ graph TD
     isedraf_cli --> isedraf_catalog
     isedraf_cli --> isedraf_catalog_verification
     isedraf_cli --> isedraf_commands
+    isedraf_cli --> isedraf_compare
+    isedraf_cli --> isedraf_compare_command
     isedraf_cli --> isedraf_evaluate
     isedraf_cli --> isedraf_evaluate_run
     isedraf_cli --> isedraf_exitcodes
     isedraf_cli --> isedraf_explain
+    isedraf_cli --> isedraf_followed
     isedraf_cli --> isedraf_identity
     isedraf_cli --> isedraf_inventory
     isedraf_cli --> isedraf_ledger
     isedraf_cli --> isedraf_listing
+    isedraf_cli --> isedraf_offline
+    isedraf_cli --> isedraf_offline_route
+    isedraf_cli --> isedraf_progress
+    isedraf_cli --> isedraf_recording
+    isedraf_cli --> isedraf_recording_observations
+    isedraf_cli --> isedraf_recording_view
+    isedraf_cli --> isedraf_recordingtext
     isedraf_cli --> isedraf_report
+    isedraf_cli --> isedraf_report_workbook
+    isedraf_cli --> isedraf_runlog
+    isedraf_cli --> isedraf_shared_text
     isedraf_cli --> isedraf_snapshot
     isedraf_cli --> isedraf_space
     isedraf_cli --> isedraf_stateroot
     isedraf_cli --> isedraf_storecheck
+    isedraf_cli --> isedraf_strictjson
     isedraf_cli --> isedraf_summary
     isedraf_cli --> isedraf_verify
     isedraf_commands --> isedraf
+    isedraf_commands --> isedraf_offline
+    isedraf_compare_command --> isedraf
+    isedraf_compare_command --> isedraf_compare
+    isedraf_compare_command --> isedraf_compare_evolution
+    isedraf_compare_command --> isedraf_compare_runs
+    isedraf_compare_command --> isedraf_exitcodes
+    isedraf_compare_command --> isedraf_importer
+    isedraf_compare_command --> isedraf_importer_store
+    isedraf_compare_command --> isedraf_ledger
+    isedraf_compare_command --> isedraf_stateroot
+    isedraf_compare_command --> isedraf_summary
+    isedraf_compare_delta --> isedraf
+    isedraf_compare_delta --> isedraf_baseline
+    isedraf_compare_delta --> isedraf_baseline_parts
+    isedraf_compare_delta --> isedraf_baseline_revision
+    isedraf_compare_delta --> isedraf_canonical
+    isedraf_compare_delta --> isedraf_status
+    isedraf_compare_evidence --> isedraf
+    isedraf_compare_evidence --> isedraf_canonical
+    isedraf_compare_evidence --> isedraf_evaluate
+    isedraf_compare_evidence --> isedraf_evaluate_record
+    isedraf_compare_evidence --> isedraf_ids
+    isedraf_compare_evidence --> isedraf_ledger
+    isedraf_compare_evidence --> isedraf_snapshot
+    isedraf_compare_evidence --> isedraf_strictjson
+    isedraf_compare_evidence --> isedraf_verify
+    isedraf_compare_findings --> isedraf_compare
+    isedraf_compare_findings --> isedraf_compare_evolution
+    isedraf_compare_runs --> isedraf
+    isedraf_compare_runs --> isedraf_compare
+    isedraf_compare_runs --> isedraf_compare_delta
+    isedraf_compare_runs --> isedraf_compare_evidence
+    isedraf_compare_runs --> isedraf_compare_evolution
+    isedraf_compare_runs --> isedraf_compare_findings
+    isedraf_compare_runs --> isedraf_ledger
+    isedraf_compare_runs --> isedraf_status
     isedraf_coverage --> isedraf
     isedraf_coverage --> isedraf_canonical
     isedraf_coverage --> isedraf_status
+    isedraf_evaluate --> isedraf
+    isedraf_evaluate_criteria --> isedraf
+    isedraf_evaluate_criteria --> isedraf_shared_text
     isedraf_evaluate_criteria --> isedraf_status
+    isedraf_evaluate_criteria_v09 --> isedraf_evaluate
+    isedraf_evaluate_criteria_v09 --> isedraf_evaluate_criteria
+    isedraf_evaluate_criteria_v09 --> isedraf_status
     isedraf_evaluate_record --> isedraf
     isedraf_evaluate_record --> isedraf_baseline
     isedraf_evaluate_record --> isedraf_baseline_profile
     isedraf_evaluate_record --> isedraf_canonical
+    isedraf_evaluate_record --> isedraf_strictjson
     isedraf_evaluate_run --> isedraf
     isedraf_evaluate_run --> isedraf_baseline
     isedraf_evaluate_run --> isedraf_baseline_revision
@@ -111,10 +238,29 @@ graph TD
     isedraf_evaluate_run --> isedraf_ledger
     isedraf_evaluate_run --> isedraf_snapshot
     isedraf_evaluate_run --> isedraf_stateroot
+    isedraf_evaluate_run --> isedraf_strictjson
     isedraf_evaluate_run --> isedraf_verify
+    isedraf_explain --> isedraf
     isedraf_explain --> isedraf_summary
+    isedraf_export_package --> isedraf
+    isedraf_export_package --> isedraf_export
+    isedraf_export_package --> isedraf_export_sanitize
+    isedraf_export_package --> isedraf_ids
+    isedraf_export_package --> isedraf_ledger
+    isedraf_export_package --> isedraf_report
+    isedraf_export_package --> isedraf_stateroot
+    isedraf_export_package --> isedraf_status
+    isedraf_export_package --> isedraf_strictjson
+    isedraf_export_package --> isedraf_verify
+    isedraf_export_sanitize --> isedraf
+    isedraf_export_sanitize --> isedraf_catalog
+    isedraf_export_sanitize --> isedraf_report
+    isedraf_export_sanitize --> isedraf_report_personal
+    isedraf_export_sanitize --> isedraf_report_render
+    isedraf_export_sanitize --> isedraf_shared_text
     isedraf_fixedop --> isedraf
     isedraf_fixedop --> isedraf_supervisor
+    isedraf_followed --> isedraf
     isedraf_fullaudit --> isedraf
     isedraf_fullaudit --> isedraf_cli
     isedraf_fullaudit --> isedraf_exitcodes
@@ -124,18 +270,49 @@ graph TD
     isedraf_hostname_acquire --> isedraf_hostname_model
     isedraf_hostname_acquire --> isedraf_hostname_sources
     isedraf_hostname_acquire --> isedraf_hostpath
+    isedraf_hostname_acquire --> isedraf_shared_text
     isedraf_hostname_model --> isedraf_status
     isedraf_hostname_sources --> isedraf
     isedraf_hostname_sources --> isedraf_hostname_model
     isedraf_hostname_sources --> isedraf_textbytes
     isedraf_identity --> isedraf
     isedraf_identity --> isedraf_canonical
+    isedraf_importer_bundle --> isedraf
+    isedraf_importer_bundle --> isedraf_offline
+    isedraf_importer_bundle --> isedraf_offline_definitions
+    isedraf_importer_bundle --> isedraf_offline_reduction
+    isedraf_importer_bundle --> isedraf_offline_script
+    isedraf_importer_bundle --> isedraf_strictjson
+    isedraf_importer_replay --> isedraf
+    isedraf_importer_replay --> isedraf_audit
+    isedraf_importer_replay --> isedraf_coverage
+    isedraf_importer_replay --> isedraf_hostio
+    isedraf_importer_replay --> isedraf_identity
+    isedraf_importer_replay --> isedraf_importer
+    isedraf_importer_replay --> isedraf_importer_bundle
+    isedraf_importer_replay --> isedraf_offline
+    isedraf_importer_replay --> isedraf_offline_definitions
+    isedraf_importer_replay --> isedraf_status
+    isedraf_importer_store --> isedraf
+    isedraf_importer_store --> isedraf_evaluate
+    isedraf_importer_store --> isedraf_evaluate_run
+    isedraf_importer_store --> isedraf_importer
+    isedraf_importer_store --> isedraf_importer_bundle
+    isedraf_importer_store --> isedraf_importer_replay
+    isedraf_importer_store --> isedraf_ledger
+    isedraf_importer_store --> isedraf_snapshot
+    isedraf_importer_store --> isedraf_space
+    isedraf_importer_store --> isedraf_stateroot
+    isedraf_importer_store --> isedraf_strictjson
+    isedraf_importer_store --> isedraf_verify
     isedraf_inventory --> isedraf
     isedraf_inventory_collectors --> isedraf
     isedraf_inventory_collectors --> isedraf_coverage
     isedraf_inventory_collectors --> isedraf_hostio
     isedraf_inventory_collectors --> isedraf_inventory
     isedraf_inventory_collectors --> isedraf_inventory_model
+    isedraf_inventory_collectors --> isedraf_shared_text
+    isedraf_inventory_collectors --> isedraf_textbytes
     isedraf_inventory_model --> isedraf_status
     isedraf_launcher_approver --> isedraf
     isedraf_launcher_approver --> isedraf_baseline
@@ -165,11 +342,20 @@ graph TD
     isedraf_launcher_listunit --> isedraf_launcher
     isedraf_launcher_outer --> isedraf
     isedraf_launcher_outer --> isedraf_exitcodes
+    isedraf_launcher_outer --> isedraf_launcher
+    isedraf_launcher_outer --> isedraf_supervisor
+    isedraf_launcher_probe --> isedraf
+    isedraf_launcher_probe --> isedraf_launcher
+    isedraf_launcher_probe --> isedraf_supervisor
     isedraf_launcher_renderer --> isedraf
+    isedraf_launcher_renderer --> isedraf_compare
     isedraf_launcher_renderer --> isedraf_exitcodes
+    isedraf_launcher_renderer --> isedraf_export
     isedraf_launcher_renderer --> isedraf_launcher
     isedraf_launcher_renderer --> isedraf_supervisor
+    isedraf_launcher_reportforms --> isedraf
     isedraf_launcher_reportunit --> isedraf
+    isedraf_launcher_reportunit --> isedraf_evaluate
     isedraf_launcher_reportunit --> isedraf_exitcodes
     isedraf_launcher_reportunit --> isedraf_launcher
     isedraf_launcher_reportunit --> isedraf_supervisor
@@ -181,6 +367,7 @@ graph TD
     isedraf_ledger --> isedraf
     isedraf_ledger --> isedraf_canonical
     isedraf_ledger --> isedraf_stateroot
+    isedraf_ledger --> isedraf_strictjson
     isedraf_listing --> isedraf
     isedraf_loginpolicy_acquire --> isedraf
     isedraf_loginpolicy_acquire --> isedraf_coverage
@@ -191,6 +378,7 @@ graph TD
     isedraf_loginpolicy_acquire --> isedraf_shared_filemeta
     isedraf_loginpolicy_acquire --> isedraf_shared_keyvalue
     isedraf_loginpolicy_acquire --> isedraf_shared_result
+    isedraf_loginpolicy_acquire --> isedraf_shared_text
     isedraf_loginpolicy_acquire --> isedraf_textbytes
     isedraf_loginpolicy_model --> isedraf
     isedraf_loginpolicy_model --> isedraf_shared_keyvalue
@@ -198,6 +386,7 @@ graph TD
     isedraf_loginpolicy_model --> isedraf_status
     isedraf_loginpolicy_sources --> isedraf
     isedraf_loginpolicy_sources --> isedraf_loginpolicy_model
+    isedraf_loginpolicy_sources --> isedraf_textbytes
     isedraf_mounts_acquire --> isedraf
     isedraf_mounts_acquire --> isedraf_coverage
     isedraf_mounts_acquire --> isedraf_hostio
@@ -219,10 +408,58 @@ graph TD
     isedraf_nss_acquire --> isedraf_hostpath
     isedraf_nss_acquire --> isedraf_nss_model
     isedraf_nss_acquire --> isedraf_nss_sources
+    isedraf_nss_acquire --> isedraf_shared_text
     isedraf_nss_model --> isedraf_status
     isedraf_nss_sources --> isedraf
     isedraf_nss_sources --> isedraf_nss_model
     isedraf_nss_sources --> isedraf_textbytes
+    isedraf_offline_definitions --> isedraf
+    isedraf_offline_definitions --> isedraf_accounts_acquire
+    isedraf_offline_definitions --> isedraf_auditsys
+    isedraf_offline_definitions --> isedraf_auditsys_acquire
+    isedraf_offline_definitions --> isedraf_auditsys_journal
+    isedraf_offline_definitions --> isedraf_canonical
+    isedraf_offline_definitions --> isedraf_coverage
+    isedraf_offline_definitions --> isedraf_hostio
+    isedraf_offline_definitions --> isedraf_hostname_model
+    isedraf_offline_definitions --> isedraf_identity
+    isedraf_offline_definitions --> isedraf_inventory
+    isedraf_offline_definitions --> isedraf_inventory_collectors
+    isedraf_offline_definitions --> isedraf_loginpolicy_acquire
+    isedraf_offline_definitions --> isedraf_mounts_acquire
+    isedraf_offline_definitions --> isedraf_nss_model
+    isedraf_offline_definitions --> isedraf_pam_acquire
+    isedraf_offline_definitions --> isedraf_ssh_acquire
+    isedraf_offline_definitions --> isedraf_sudo_acquire
+    isedraf_offline_definitions --> isedraf_timesync
+    isedraf_offline_definitions --> isedraf_timesync_acquire
+    isedraf_offline_reduction --> isedraf_offline
+    isedraf_offline_reduction --> isedraf_offline_definitions
+    isedraf_offline_route --> isedraf
+    isedraf_offline_route --> isedraf_catalog
+    isedraf_offline_route --> isedraf_evaluate
+    isedraf_offline_route --> isedraf_evaluate_run
+    isedraf_offline_route --> isedraf_exitcodes
+    isedraf_offline_route --> isedraf_export
+    isedraf_offline_route --> isedraf_export_package
+    isedraf_offline_route --> isedraf_importer
+    isedraf_offline_route --> isedraf_importer_bundle
+    isedraf_offline_route --> isedraf_importer_store
+    isedraf_offline_route --> isedraf_ledger
+    isedraf_offline_route --> isedraf_offline
+    isedraf_offline_route --> isedraf_offline_script
+    isedraf_offline_route --> isedraf_report
+    isedraf_offline_route --> isedraf_report_workbook
+    isedraf_offline_route --> isedraf_space
+    isedraf_offline_route --> isedraf_stateroot
+    isedraf_offline_route --> isedraf_summary
+    isedraf_offline_script --> isedraf
+    isedraf_offline_script --> isedraf_accounts_model
+    isedraf_offline_script --> isedraf_canonical
+    isedraf_offline_script --> isedraf_hostio
+    isedraf_offline_script --> isedraf_offline
+    isedraf_offline_script --> isedraf_offline_definitions
+    isedraf_offline_script --> isedraf_offline_reduction
     isedraf_pam_acquire --> isedraf
     isedraf_pam_acquire --> isedraf_coverage
     isedraf_pam_acquire --> isedraf_hostio
@@ -231,45 +468,135 @@ graph TD
     isedraf_pam_acquire --> isedraf_shared_bounded
     isedraf_pam_acquire --> isedraf_shared_filemeta
     isedraf_pam_acquire --> isedraf_shared_result
+    isedraf_pam_acquire --> isedraf_textbytes
     isedraf_pam_model --> isedraf
     isedraf_pam_model --> isedraf_shared_result
     isedraf_pam_model --> isedraf_status
     isedraf_pam_sources --> isedraf
     isedraf_pam_sources --> isedraf_pam_model
     isedraf_pam_sources --> isedraf_textbytes
+    isedraf_progress --> isedraf
+    isedraf_progress --> isedraf_status
+    isedraf_progress --> isedraf_supervisor
+    isedraf_recording_observations --> isedraf_status
+    isedraf_recording_rules --> isedraf
+    isedraf_recording_rules --> isedraf_textbytes
+    isedraf_recording_view --> isedraf_auditsys
+    isedraf_recording_view --> isedraf_auditsys_journal
+    isedraf_recording_view --> isedraf_auditsys_logwindow
+    isedraf_recording_view --> isedraf_recording
+    isedraf_recording_view --> isedraf_recording_rules
+    isedraf_recording_view --> isedraf_status
+    isedraf_recording_view --> isedraf_timesync
+    isedraf_recording_view --> isedraf_timesync_sources
+    isedraf_recordingtext --> isedraf
     isedraf_report --> isedraf
     isedraf_report_artifact --> isedraf
     isedraf_report_artifact --> isedraf_canonical
     isedraf_report_artifact --> isedraf_ids
+    isedraf_report_brief --> isedraf
+    isedraf_report_brief --> isedraf_recordingtext
+    isedraf_report_brief --> isedraf_report
+    isedraf_report_brief --> isedraf_report_layout
+    isedraf_report_brief --> isedraf_report_views
+    isedraf_report_brief --> isedraf_shared_text
+    isedraf_report_framework_page --> isedraf_report
+    isedraf_report_framework_page --> isedraf_report_framework_relations
+    isedraf_report_framework_page --> isedraf_report_frameworks
+    isedraf_report_framework_page --> isedraf_report_sections
+    isedraf_report_framework_relations --> isedraf_report_frameworks
+    isedraf_report_framework_relations --> isedraf_report_sections
+    isedraf_report_frameworks --> isedraf
+    isedraf_report_frameworks --> isedraf_report_sections
+    isedraf_report_frameworks --> isedraf_strictjson
+    isedraf_report_frameworks --> isedraf_summary
+    isedraf_report_guidance --> isedraf
+    isedraf_report_guidance --> isedraf_strictjson
+    isedraf_report_layout --> isedraf
+    isedraf_report_layout --> isedraf_compare
+    isedraf_report_layout --> isedraf_compare_evolution
+    isedraf_report_layout --> isedraf_recordingtext
+    isedraf_report_layout --> isedraf_report
+    isedraf_report_layout --> isedraf_report_framework_page
+    isedraf_report_layout --> isedraf_report_knowledge
+    isedraf_report_layout --> isedraf_report_overview
+    isedraf_report_layout --> isedraf_report_run_summary
+    isedraf_report_layout --> isedraf_report_views
+    isedraf_report_layout --> isedraf_shared_text
     isedraf_report_model --> isedraf
+    isedraf_report_model --> isedraf_baseline
+    isedraf_report_model --> isedraf_baseline_coverage
     isedraf_report_model --> isedraf_catalog
-    isedraf_report_model --> isedraf_coverage
+    isedraf_report_model --> isedraf_compare
+    isedraf_report_model --> isedraf_compare_runs
     isedraf_report_model --> isedraf_evaluate
     isedraf_report_model --> isedraf_evaluate_record
     isedraf_report_model --> isedraf_ids
     isedraf_report_model --> isedraf_inventory
     isedraf_report_model --> isedraf_inventory_model
     isedraf_report_model --> isedraf_ledger
+    isedraf_report_model --> isedraf_recording
+    isedraf_report_model --> isedraf_recording_observations
+    isedraf_report_model --> isedraf_recording_view
     isedraf_report_model --> isedraf_report
     isedraf_report_model --> isedraf_report_artifact
+    isedraf_report_model --> isedraf_report_overview
+    isedraf_report_model --> isedraf_report_personal
     isedraf_report_model --> isedraf_report_profile
     isedraf_report_model --> isedraf_report_sections
+    isedraf_report_model --> isedraf_report_views
+    isedraf_report_model --> isedraf_snapshot
+    isedraf_report_model --> isedraf_status
+    isedraf_report_model --> isedraf_strictjson
     isedraf_report_model --> isedraf_verify
-    isedraf_report_render --> isedraf_inventory
-    isedraf_report_render --> isedraf_inventory_model
+    isedraf_report_overview --> isedraf_report_views
+    isedraf_report_profile --> isedraf
+    isedraf_report_profile --> isedraf_report
+    isedraf_report_profile --> isedraf_report_logo
+    isedraf_report_profile --> isedraf_strictjson
+    isedraf_report_render --> isedraf
     isedraf_report_render --> isedraf_report
-    isedraf_report_render --> isedraf_report_run_summary
-    isedraf_report_render --> isedraf_report_sections
-    isedraf_report_run_summary --> isedraf_report_sections
-    isedraf_report_run_summary --> isedraf_summary
+    isedraf_report_render --> isedraf_report_brief
+    isedraf_report_render --> isedraf_report_layout
+    isedraf_report_render --> isedraf_report_logo
+    isedraf_report_render --> isedraf_report_views
+    isedraf_report_render --> isedraf_shared_text
+    isedraf_report_run_summary --> isedraf_report_views
+    isedraf_report_sections --> isedraf_auditsys
+    isedraf_report_sections --> isedraf_auditsys_model
+    isedraf_report_views --> isedraf
+    isedraf_report_views --> isedraf_inventory
+    isedraf_report_views --> isedraf_inventory_model
+    isedraf_report_views --> isedraf_report
+    isedraf_report_views --> isedraf_report_framework_relations
+    isedraf_report_views --> isedraf_report_frameworks
+    isedraf_report_views --> isedraf_report_guidance
+    isedraf_report_views --> isedraf_report_knowledge
+    isedraf_report_views --> isedraf_report_sections
+    isedraf_report_views --> isedraf_shared_result
+    isedraf_report_views --> isedraf_summary
+    isedraf_report_workbook --> isedraf
+    isedraf_report_workbook --> isedraf_inventory
+    isedraf_report_workbook --> isedraf_inventory_model
+    isedraf_report_workbook --> isedraf_report
+    isedraf_report_workbook --> isedraf_report_layout
+    isedraf_report_workbook --> isedraf_report_model
+    isedraf_report_workbook --> isedraf_report_sections
+    isedraf_report_workbook --> isedraf_report_views
+    isedraf_report_workbook --> isedraf_shared_text
+    isedraf_report_workbook --> isedraf_strictjson
+    isedraf_runlog --> isedraf
     isedraf_shared_bounded --> isedraf
+    isedraf_shared_bounded --> isedraf_hostio
     isedraf_shared_bounded --> isedraf_shared_result
     isedraf_shared_bounded --> isedraf_textbytes
     isedraf_shared_compare --> isedraf
     isedraf_shared_compare --> isedraf_canonical
     isedraf_shared_compare --> isedraf_shared_result
     isedraf_shared_filemeta --> isedraf
+    isedraf_shared_filemeta --> isedraf_hostio
     isedraf_shared_filemeta --> isedraf_shared_result
+    isedraf_shared_filemeta --> isedraf_shared_text
     isedraf_shared_include_graph --> isedraf
     isedraf_shared_include_graph --> isedraf_hostio
     isedraf_shared_include_graph --> isedraf_shared_result
@@ -307,10 +634,10 @@ graph TD
     isedraf_storecheck --> isedraf_baseline
     isedraf_storecheck --> isedraf_baseline_revision
     isedraf_storecheck --> isedraf_ledger
+    isedraf_storecheck --> isedraf_strictjson
     isedraf_storecheck --> isedraf_verify
     isedraf_sudo_acquire --> isedraf
     isedraf_sudo_acquire --> isedraf_coverage
-    isedraf_sudo_acquire --> isedraf_fixedop
     isedraf_sudo_acquire --> isedraf_hostio
     isedraf_sudo_acquire --> isedraf_hostpath
     isedraf_sudo_acquire --> isedraf_shared_bounded
@@ -336,14 +663,19 @@ graph TD
     isedraf_timesync_acquire --> isedraf_hostio
     isedraf_timesync_acquire --> isedraf_inventory
     isedraf_timesync_acquire --> isedraf_inventory_collectors
+    isedraf_timesync_acquire --> isedraf_shared_text
     isedraf_timesync_acquire --> isedraf_status
+    isedraf_timesync_acquire --> isedraf_textbytes
     isedraf_timesync_acquire --> isedraf_timesync
     isedraf_timesync_acquire --> isedraf_timesync_sources
+    isedraf_timesync_sources --> isedraf
+    isedraf_timesync_sources --> isedraf_textbytes
     isedraf_verify --> isedraf
     isedraf_verify --> isedraf_canonical
     isedraf_verify --> isedraf_ledger
     isedraf_verify --> isedraf_snapshot
     isedraf_verify --> isedraf_stateroot
+    isedraf_verify --> isedraf_strictjson
     isedraf_verify --> isedraf_supervisor
     isedraf_verify --> isedraf_supervisor_contracts
 ```

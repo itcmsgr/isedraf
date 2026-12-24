@@ -39,7 +39,14 @@ import re
 from .. import textbytes
 from . import model
 
-_SPLIT = re.compile(r"^(\S+?)(?:\s*=\s*|\s+)(.*)$")
+_BLANKS = textbytes.SSHD_BLANKS
+_SPLIT = re.compile(r"^([^ \t\r]+?)(?:[ \t\r]*=[ \t\r]*|[ \t\r]+)(.*)$")
+
+
+def lines(text):
+    """The lines as sshd reads them, trimmed: ended by a newline only, words separated by space,
+    tab and carriage return, a form feed allowed at the end (measured, sshd -G, 2026-12-23)."""
+    return [raw.rstrip(_BLANKS + "\f").lstrip(_BLANKS) for raw in textbytes.lines(text)]
 
 
 GLOBAL_SCOPE = (model.GLOBAL, None, None)
@@ -80,8 +87,7 @@ def parse(text, source=None, start_ordinal=0, match_index_base=0,
     current_scope, current_criteria, current_index = entry_scope
     scope_at_line = {}
 
-    for line_number, raw in enumerate(text.splitlines(), start=1):
-        line = raw.strip()
+    for line_number, line in enumerate(lines(text), start=1):
         if not line or line.startswith("#"):
             # sshd has no inline comments. A '#' mid-line is part of the value, and
             # truncating there would silently change a cipher or key exchange list.
@@ -130,7 +136,7 @@ def _split(line):
     match = _SPLIT.match(line)
     if not match:
         return line, None, False
-    keyword, value = match.group(1), match.group(2).strip()
+    keyword, value = match.group(1), match.group(2).strip(_BLANKS)
     keyword = keyword.rstrip("=")
     if not keyword or not value:
         return keyword or line, None, False
@@ -142,7 +148,7 @@ def _criteria(text):
 
     Returns a list of {keyword, values, negated} or None when nothing usable is present.
     """
-    tokens = text.split()
+    tokens = textbytes.words(text, blanks=_BLANKS)
     criteria, index = [], 0
     while index < len(tokens):
         keyword = tokens[index].lower()

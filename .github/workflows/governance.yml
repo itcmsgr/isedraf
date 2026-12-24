@@ -26,11 +26,11 @@ jobs:
     # check-paths and check-index existed locally and were never invoked on the branch.
     name: make check
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -41,13 +41,14 @@ jobs:
     name: make check-falsifiable
     runs-on: ubuntu-latest
     # The harness runs every injection (587 at v0.5): 9 min 29 s on the 0.4.0 sync pull request,
-    # over 10 min on main the same day, where the 10-minute limit cancelled it. 30 minutes gives
-    # room for growth; a slower run is a signal to split the harness, not to drop injections.
-    timeout-minutes: 30
+    # over 10 min on main the same day, where the 10-minute limit cancelled it. About 870 at 0.9.0
+    # need an estimated 40 minutes. The limit gives room for growth; a slower run is a signal to
+    # split the harness, not to drop injections.
+    timeout-minutes: 90
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -61,7 +62,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -78,7 +79,7 @@ jobs:
     # build (2026-11-08), so the release-blocking 3.9 lane could not start. 24.04 has 3.9.25
     # and 3.12; the requirement (both lanes, same golden output) is unchanged.
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       contents: read
     strategy:
@@ -86,11 +87,11 @@ jobs:
       matrix:
         python-version: ['3.9', '3.12']
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
       - run: python3 -VV
@@ -108,7 +109,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
           persist-credentials: false

@@ -30,11 +30,10 @@
 # meta:binaries=""
 # =============================================================================
 """SYSTEM_PRODUCTION store: conformance, staging and mechanical promotion."""
-import json
 import os
 import stat
 
-from isedraf import ids, ledger, snapshot, stateroot, verify
+from isedraf import ids, ledger, snapshot, stateroot, strictjson, verify
 
 ROOT = "/var/lib/isedraf"
 # The owner of the store. Tests replace these module constants; no runtime path does.
@@ -154,10 +153,19 @@ def check_staged(staging, engine_uid, run_id):
         raw = fh.read(MANIFEST_BOUND + 1)
     if len(raw) > MANIFEST_BOUND:
         raise PromotionRefused("the staged manifest exceeds its bound")
+    try:
+        return _envelope(staging, raw, run_id)
+    except (AttributeError, IndexError, KeyError, TypeError) as exc:
+        # The engine wrote it, so its shape is checked like everything else in it.
+        raise PromotionRefused("the staged manifest does not have the shape of a manifest (%s)"
+                               % type(exc).__name__)
+
+
+def _envelope(staging, raw, run_id):
     problems = verify.verify_snapshot(staging)
     if problems:
         raise PromotionRefused("the staged snapshot does not verify: %s" % "; ".join(problems))
-    envelope = json.loads(raw.decode("utf-8"))
+    envelope = strictjson.loads(raw, expect=None)
     core = envelope["manifest_core"]
     if (core.get("state_root"), core.get("run_mode")) != (stateroot.SYSTEM_PRODUCTION,
                                                           stateroot.FULL_AUDIT):
@@ -167,6 +175,10 @@ def check_staged(staging, engine_uid, run_id):
     sid = core.get("snapshot_id") or ""
     if not ids.ID_RE.match(sid) or not sid.startswith("SDS-"):
         raise PromotionRefused("the staged snapshot id %r is not an identifier" % sid)
+    # promote() puts it into the ledger after the rename, so it is checked here.
+    created_at = core.get("created_at")
+    if not isinstance(created_at, str) or not ids.TS_RE.match(created_at):
+        raise PromotionRefused("the staged snapshot has no creation time in the fixed form")
     return envelope
 
 

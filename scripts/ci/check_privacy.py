@@ -143,6 +143,13 @@ def on_surface(rel):
                for pattern in SURFACE)
 
 
+def framework_item(rel, line, value):
+    """A listed paragraph number of a framework pack, alone in its "item" field."""
+    rule = ALLOWLIST.get("framework_item_numbers", {}).get(rel)
+    return (isinstance(rule, dict) and line.strip().rstrip(",") == '"item": "%s"' % value
+            and value in ["%s.%d" % (rule["below"], n) for n in range(1, rule["last"] + 1)])
+
+
 def scan(paths):
     findings = []
     for rel in paths:
@@ -165,8 +172,11 @@ def scan(paths):
                 # file-level exemption would hide a real leak that landed beside one.
                 start = text.rfind("\n", 0, m.start()) + 1
                 end = text.find("\n", m.start())
-                if "privacy:planted-fixture" in text[start:end if end != -1 else len(text)]:
+                whole = text[start:end if end != -1 else len(text)]
+                if "privacy:planted-fixture" in whole:
                     continue
+                if kind == "IPV4" and framework_item(rel, whole, value):
+                    category = APPROVED_PUBLIC
                 findings.append({"path": rel, "line": line, "kind": kind,
                                  "category": category, "value": value,
                                  "surface": on_surface(rel)})

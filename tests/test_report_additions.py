@@ -151,7 +151,7 @@ class Rendering(unittest.TestCase):
         committed = report.committed_run(self.root)
         m = report.build(self.root, committed["sections"]["inventory"]["evidence"],
                          audit_sections=committed["sections"], audit_digests=committed["digests"])
-        self.assertEqual(m["report_schema_version"], 8)     # 8: nss_scope and fixes (0.7.1)
+        self.assertEqual(m["report_schema_version"], 9)     # 9: model v2 (v0.8)
         self.assertIn("status", m["pam_nullok"])
         md, html = report.render.to_markdown(m), report.render.to_html(m)
         for text in (md, html):
@@ -170,12 +170,18 @@ class NotEvaluatedSummary(unittest.TestCase):
     """v0.7 owner review: the report says why each NOT_EVALUATED result was not evaluated -
     the ones that need a Full Audit apart from the ones whose evidence did not establish the
     facts. Modelled on the Debian 13 Standard Audit of the v0.7 campaign (11 of 14), with the
-    two Full Audit criteria of D-134 (13 of 16)."""
+    two Full Audit criteria of D-134 and the five of D-138, with the 14 of v0.9 (32 of 41)."""
 
     FULL = ["ISE-ACCOUNT-002", "ISE-ACCOUNT-004", "ISE-PRIV-001", "ISE-PRIV-002", "ISE-SSH-001",
             "ISE-SSH-002", "ISE-SSH-003", "ISE-SSH-004", "ISE-SSH-005", "ISE-STORAGE-001",
-            "ISE-STORAGE-002", "ISE-ACCOUNT-006"]
-    STANDARD = ["ISE-ACCOUNT-001", "ISE-ACCOUNT-003", "ISE-ACCOUNT-005", "ISE-AUTH-001"]
+            "ISE-STORAGE-002", "ISE-ACCOUNT-006", "ISE-LOG-001", "ISE-LOG-002", "ISE-LOG-003",
+            "ISE-LOG-004", "ISE-LOG-005",
+            "ISE-SSH-006", "ISE-SSH-007", "ISE-SSH-008", "ISE-SSH-009", "ISE-SSH-010",
+            "ISE-SSH-011", "ISE-SSH-012", "ISE-PRIV-003", "ISE-PRIV-004", "ISE-STORAGE-003",
+            "ISE-STORAGE-004", "ISE-STORAGE-005", "ISE-STORAGE-006", "ISE-LOG-006"]
+    STANDARD = ["ISE-ACCOUNT-001", "ISE-ACCOUNT-003", "ISE-ACCOUNT-005", "ISE-AUTH-001",
+                "ISE-AUTH-002", "ISE-AUTH-003", "ISE-AUTH-004", "ISE-ACCOUNT-007",
+                "ISE-ACCOUNT-008", "ISE-TIME-001"]
 
     def setUp(self):
         from isedraf import catalog
@@ -196,14 +202,14 @@ class NotEvaluatedSummary(unittest.TestCase):
 
     def test_a_standard_audit_separates_full_audit_criteria_from_unestablished_evidence(self):
         s = report_model.not_evaluated_summary(self.results, "STANDARD_AUDIT", self.registry)
-        self.assertEqual((s["count"], s["of"]), (13, 16))
+        self.assertEqual((s["count"], s["of"]), (32, 41))
         self.assertEqual(s["needs_full_audit"], self.FULL)
         self.assertEqual(s["other"], [{"criterion_id": "ISE-AUTH-001",
                                        "reason_code": "PLATFORM_SUPPORT_NOT_EVIDENCED"}])
         lines = render.not_evaluated_lines(s)
-        self.assertEqual(lines[0], "13 of 16 criteria are NOT_EVALUATED; not evaluated is never "
+        self.assertEqual(lines[0], "32 of 41 criteria are NOT_EVALUATED; not evaluated is never "
                                    "a pass or a failure.")
-        self.assertTrue(lines[1].startswith("12 need a Full Audit (`sudo isedraf audit`), "
+        self.assertTrue(lines[1].startswith("31 need a Full Audit (`sudo isedraf audit`), "
                                             "which this run was not: ISE-ACCOUNT-002, "))
         self.assertEqual(lines[2], "1 not evaluated for the reason in its row: ISE-AUTH-001 "
                                    "(PLATFORM_SUPPORT_NOT_EVIDENCED).")
@@ -213,13 +219,13 @@ class NotEvaluatedSummary(unittest.TestCase):
                   "not_evaluated": report_model.not_evaluated_summary(
                       self.results, "STANDARD_AUDIT", self.registry)}
         md = "\n".join(render._native_markdown(native))
-        self.assertIn("- 12 need a Full Audit (`sudo isedraf audit`)", md)
+        self.assertIn("- 31 need a Full Audit (`sudo isedraf audit`)", md)
         self.assertIn("- 1 not evaluated for the reason in its row: ISE-AUTH-001", md)
 
     def test_in_a_full_audit_nothing_is_attributed_to_the_route(self):
         s = report_model.not_evaluated_summary(self.results, "FULL_AUDIT", self.registry)
         self.assertEqual(s["needs_full_audit"], [])
-        self.assertEqual(len(s["other"]), 13)
+        self.assertEqual(len(s["other"]), 32)
         self.assertNotIn("need a Full Audit", " ".join(render.not_evaluated_lines(s)))
 
     def test_nothing_not_evaluated_says_nothing(self):

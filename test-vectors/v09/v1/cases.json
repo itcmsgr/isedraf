@@ -1,0 +1,627 @@
+{
+ "baseline": {
+  "manifest_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+ },
+ "profile": {
+  "optional_sections": [
+   "auditsys.declared",
+   "mounts.declared",
+   "sudo"
+  ],
+  "profile_id": "v0.9-default-1",
+  "profile_version": 1,
+  "required_sections": [
+   "accounts",
+   "host_identity",
+   "loginpolicy",
+   "pam",
+   "ssh"
+  ],
+  "tracked_sections": [
+   "accounts",
+   "host_identity",
+   "loginpolicy",
+   "pam",
+   "ssh"
+  ]
+ },
+ "sections": [
+  {
+   "case": "sudo",
+   "name": "sudo",
+   "section": {
+    "collection_status": "COLLECTED",
+    "evidence": {
+     "anomalies": [],
+     "provenance": {},
+     "reason": null,
+     "records": [
+      {
+       "kind": "DEFAULTS",
+       "options": [
+        {
+         "name": "env_reset",
+         "value": null
+        }
+       ],
+       "ordinal": 1,
+       "scope": null,
+       "scope_type": "GLOBAL",
+       "source_line": 1,
+       "source_path": "/etc/sudoers"
+      },
+      {
+       "commands": [
+        "ALL"
+       ],
+       "host": [
+        "ALL"
+       ],
+       "kind": "USER_SPEC",
+       "ordinal": 2,
+       "principals": [
+        "root"
+       ],
+       "runas_groups": null,
+       "runas_users": [
+        "ALL"
+       ],
+       "source_line": 2,
+       "source_path": "/etc/sudoers"
+      }
+     ],
+     "source": "/",
+     "status": "COLLECTED"
+    },
+    "method": {
+     "collector_id": "isedraf.sudo",
+     "collector_version": "1",
+     "parser_version": "1"
+    },
+    "reason": null,
+    "schema_version": 1,
+    "section": "sudo"
+   }
+  },
+  {
+   "case": "sudo-line-moved",
+   "name": "sudo",
+   "section": {
+    "collection_status": "COLLECTED",
+    "evidence": {
+     "anomalies": [],
+     "provenance": {},
+     "reason": null,
+     "records": [
+      {
+       "kind": "DEFAULTS",
+       "options": [
+        {
+         "name": "env_reset",
+         "value": null
+        }
+       ],
+       "ordinal": 1,
+       "scope": null,
+       "scope_type": "GLOBAL",
+       "source_line": 8,
+       "source_path": "/etc/sudoers"
+      },
+      {
+       "commands": [
+        "ALL"
+       ],
+       "host": [
+        "ALL"
+       ],
+       "kind": "USER_SPEC",
+       "ordinal": 2,
+       "principals": [
+        "root"
+       ],
+       "runas_groups": null,
+       "runas_users": [
+        "ALL"
+       ],
+       "source_line": 9,
+       "source_path": "/etc/sudoers"
+      }
+     ],
+     "source": "/",
+     "status": "COLLECTED"
+    },
+    "method": {
+     "collector_id": "isedraf.sudo",
+     "collector_version": "1",
+     "parser_version": "1"
+    },
+    "reason": null,
+    "schema_version": 1,
+    "section": "sudo"
+   }
+  },
+  {
+   "case": "sudo-empty",
+   "name": "sudo",
+   "section": {
+    "collection_status": "COLLECTED",
+    "evidence": {
+     "anomalies": [],
+     "provenance": {},
+     "reason": null,
+     "records": [],
+     "source": "/",
+     "status": "COLLECTED"
+    },
+    "method": {
+     "collector_id": "isedraf.sudo",
+     "collector_version": "1",
+     "parser_version": "1"
+    },
+    "reason": null,
+    "schema_version": 1,
+    "section": "sudo"
+   }
+  },
+  {
+   "case": "pam",
+   "name": "pam",
+   "section": {
+    "collection_status": "COLLECTED",
+    "evidence": {
+     "anomalies": [],
+     "provenance": {},
+     "reason": null,
+     "records": [
+      {
+       "arguments": [
+        "try_first_pass"
+       ],
+       "control": "required",
+       "control_actions": null,
+       "depth": 0,
+       "kind": "STACK",
+       "module": "pam_unix.so",
+       "ordinal": 1,
+       "service": "sshd",
+       "silent_if_missing": false,
+       "source_line": 1,
+       "source_path": "/etc/pam.d/sshd",
+       "type": "auth"
+      },
+      {
+       "depth": 0,
+       "edge": "include",
+       "kind": "INCLUDE",
+       "ordinal": 2,
+       "service": "sshd",
+       "source_line": 2,
+       "source_path": "/etc/pam.d/sshd",
+       "target_service": "common-account",
+       "type": "account"
+      }
+     ],
+     "source": "/",
+     "status": "COLLECTED"
+    },
+    "method": {
+     "collector_id": "isedraf.pam",
+     "collector_version": "1",
+     "parser_version": "1"
+    },
+    "reason": null,
+    "schema_version": 1,
+    "section": "pam"
+   }
+  },
+  {
+   "case": "pam-reordered",
+   "name": "pam",
+   "section": {
+    "collection_status": "COLLECTED",
+    "evidence": {
+     "anomalies": [],
+     "provenance": {},
+     "reason": null,
+     "records": [
+      {
+       "depth": 0,
+       "edge": "include",
+       "kind": "INCLUDE",
+       "ordinal": 2,
+       "service": "sshd",
+       "source_line": 2,
+       "source_path": "/etc/pam.d/sshd",
+       "target_service": "common-account",
+       "type": "account"
+      },
+      {
+       "arguments": [
+        "try_first_pass"
+       ],
+       "control": "required",
+       "control_actions": null,
+       "depth": 0,
+       "kind": "STACK",
+       "module": "pam_unix.so",
+       "ordinal": 1,
+       "service": "sshd",
+       "silent_if_missing": false,
+       "source_line": 1,
+       "source_path": "/etc/pam.d/sshd",
+       "type": "auth"
+      }
+     ],
+     "source": "/",
+     "status": "COLLECTED"
+    },
+    "method": {
+     "collector_id": "isedraf.pam",
+     "collector_version": "1",
+     "parser_version": "1"
+    },
+    "reason": null,
+    "schema_version": 1,
+    "section": "pam"
+   }
+  },
+  {
+   "case": "mounts-declared",
+   "name": "mounts.declared",
+   "section": {
+    "collection_status": "COLLECTED",
+    "evidence": {
+     "provenance": {
+      "declared": {
+       "records": [
+        {
+         "dump": 0,
+         "dump_declared": true,
+         "fstype": "ext4",
+         "kind": "FSTAB_ENTRY",
+         "options": [
+          "defaults",
+          "nodev"
+         ],
+         "options_raw": "defaults,nodev",
+         "ordinal": 2,
+         "pass": 2,
+         "source_line": 2,
+         "source_path": "/etc/fstab",
+         "source_spec": "UUID=1111-2222",
+         "source_spec_tag": "UUID",
+         "target": "/home",
+         "target_bytes_hex": null,
+         "target_encoding": "UTF8"
+        },
+        {
+         "dump": 0,
+         "dump_declared": true,
+         "fstype": "ext4",
+         "kind": "FSTAB_ENTRY",
+         "options": [
+          "defaults"
+         ],
+         "options_raw": "defaults",
+         "ordinal": 1,
+         "pass": 2,
+         "source_line": 1,
+         "source_path": "/etc/fstab",
+         "source_spec": "UUID=1111-2222",
+         "source_spec_tag": "UUID",
+         "target": "/",
+         "target_bytes_hex": null,
+         "target_encoding": "UTF8"
+        }
+       ]
+      }
+     }
+    },
+    "method": {
+     "collector_id": "isedraf.mounts",
+     "collector_version": "1",
+     "parser_version": "1"
+    },
+    "reason": null,
+    "schema_version": 1,
+    "section": "mounts"
+   }
+  },
+  {
+   "case": "mounts-declared-lines-exchanged",
+   "name": "mounts.declared",
+   "section": {
+    "collection_status": "COLLECTED",
+    "evidence": {
+     "provenance": {
+      "declared": {
+       "records": [
+        {
+         "dump": 0,
+         "dump_declared": true,
+         "fstype": "ext4",
+         "kind": "FSTAB_ENTRY",
+         "options": [
+          "defaults"
+         ],
+         "options_raw": "defaults",
+         "ordinal": 2,
+         "pass": 2,
+         "source_line": 2,
+         "source_path": "/etc/fstab",
+         "source_spec": "UUID=1111-2222",
+         "source_spec_tag": "UUID",
+         "target": "/",
+         "target_bytes_hex": null,
+         "target_encoding": "UTF8"
+        },
+        {
+         "dump": 0,
+         "dump_declared": true,
+         "fstype": "ext4",
+         "kind": "FSTAB_ENTRY",
+         "options": [
+          "defaults",
+          "nodev"
+         ],
+         "options_raw": "defaults,nodev",
+         "ordinal": 1,
+         "pass": 2,
+         "source_line": 1,
+         "source_path": "/etc/fstab",
+         "source_spec": "UUID=1111-2222",
+         "source_spec_tag": "UUID",
+         "target": "/home",
+         "target_bytes_hex": null,
+         "target_encoding": "UTF8"
+        }
+       ]
+      }
+     }
+    },
+    "method": {
+     "collector_id": "isedraf.mounts",
+     "collector_version": "1",
+     "parser_version": "1"
+    },
+    "reason": null,
+    "schema_version": 1,
+    "section": "mounts"
+   }
+  },
+  {
+   "case": "auditsys-declared",
+   "name": "auditsys.declared",
+   "section": {
+    "collection_status": "COLLECTED",
+    "evidence": {
+     "daemon_settings": [
+      {
+       "key": "log_format",
+       "line": 1,
+       "occurrence": 1,
+       "recognized": true,
+       "value": "RAW"
+      }
+     ],
+     "files": [
+      {
+       "load_position": 1,
+       "path": "/etc/audit/rules.d/10-base.rules",
+       "role": "RULES",
+       "sha256": "sha256:abababababababababababababababababababababababababababababababab",
+       "size": 1,
+       "status": "COLLECTED"
+      }
+     ],
+     "kernel_settings": [],
+     "loaded_rules": [],
+     "method_tables": {
+      "catalogue": "1"
+     },
+     "rules": [
+      {
+       "file": "/etc/audit/rules.d/10-base.rules",
+       "keys": [
+        "identity"
+       ],
+       "kind": "WATCH",
+       "line": 1,
+       "operation": "ADD",
+       "permissions": [
+        "w",
+        "a"
+       ],
+       "position": 1,
+       "raw": "-w /etc/passwd",
+       "set": "rules.d",
+       "watch_path": "/etc/passwd"
+      },
+      {
+       "file": "/etc/audit/rules.d/10-base.rules",
+       "keys": [
+        "identity"
+       ],
+       "kind": "WATCH",
+       "line": 2,
+       "operation": "ADD",
+       "permissions": [
+        "w",
+        "a"
+       ],
+       "position": 2,
+       "raw": "-w /etc/group",
+       "set": "rules.d",
+       "watch_path": "/etc/group"
+      }
+     ],
+     "service": []
+    },
+    "method": {
+     "collector_id": "isedraf.auditsys",
+     "collector_version": "1",
+     "parser_version": "1"
+    },
+    "reason": null,
+    "schema_version": 1,
+    "section": "auditsys"
+   }
+  },
+  {
+   "case": "auditsys-declared-comment-added",
+   "name": "auditsys.declared",
+   "section": {
+    "collection_status": "COLLECTED",
+    "evidence": {
+     "daemon_settings": [
+      {
+       "key": "log_format",
+       "line": 5,
+       "occurrence": 1,
+       "recognized": true,
+       "value": "RAW"
+      }
+     ],
+     "files": [
+      {
+       "load_position": 1,
+       "path": "/etc/audit/rules.d/10-base.rules",
+       "role": "RULES",
+       "sha256": "sha256:abababababababababababababababababababababababababababababababab",
+       "size": 5,
+       "status": "COLLECTED"
+      }
+     ],
+     "kernel_settings": [],
+     "loaded_rules": [],
+     "method_tables": {
+      "catalogue": "1"
+     },
+     "rules": [
+      {
+       "file": "/etc/audit/rules.d/10-base.rules",
+       "keys": [
+        "identity"
+       ],
+       "kind": "WATCH",
+       "line": 3,
+       "operation": "ADD",
+       "permissions": [
+        "w",
+        "a"
+       ],
+       "position": 1,
+       "raw": "-w /etc/passwd",
+       "set": "rules.d",
+       "watch_path": "/etc/passwd"
+      },
+      {
+       "file": "/etc/audit/rules.d/10-base.rules",
+       "keys": [
+        "identity"
+       ],
+       "kind": "WATCH",
+       "line": 4,
+       "operation": "ADD",
+       "permissions": [
+        "w",
+        "a"
+       ],
+       "position": 2,
+       "raw": "-w /etc/group",
+       "set": "rules.d",
+       "watch_path": "/etc/group"
+      }
+     ],
+     "service": []
+    },
+    "method": {
+     "collector_id": "isedraf.auditsys",
+     "collector_version": "1",
+     "parser_version": "1"
+    },
+    "reason": null,
+    "schema_version": 1,
+    "section": "auditsys"
+   }
+  },
+  {
+   "case": "auditsys-declared-rules-reordered",
+   "name": "auditsys.declared",
+   "section": {
+    "collection_status": "COLLECTED",
+    "evidence": {
+     "daemon_settings": [
+      {
+       "key": "log_format",
+       "line": 1,
+       "occurrence": 1,
+       "recognized": true,
+       "value": "RAW"
+      }
+     ],
+     "files": [
+      {
+       "load_position": 1,
+       "path": "/etc/audit/rules.d/10-base.rules",
+       "role": "RULES",
+       "sha256": "sha256:abababababababababababababababababababababababababababababababab",
+       "size": 1,
+       "status": "COLLECTED"
+      }
+     ],
+     "kernel_settings": [],
+     "loaded_rules": [],
+     "method_tables": {
+      "catalogue": "1"
+     },
+     "rules": [
+      {
+       "file": "/etc/audit/rules.d/10-base.rules",
+       "keys": [
+        "identity"
+       ],
+       "kind": "WATCH",
+       "line": 1,
+       "operation": "ADD",
+       "permissions": [
+        "w",
+        "a"
+       ],
+       "position": 1,
+       "raw": "-w /etc/group",
+       "set": "rules.d",
+       "watch_path": "/etc/group"
+      },
+      {
+       "file": "/etc/audit/rules.d/10-base.rules",
+       "keys": [
+        "identity"
+       ],
+       "kind": "WATCH",
+       "line": 2,
+       "operation": "ADD",
+       "permissions": [
+        "w",
+        "a"
+       ],
+       "position": 2,
+       "raw": "-w /etc/passwd",
+       "set": "rules.d",
+       "watch_path": "/etc/passwd"
+      }
+     ],
+     "service": []
+    },
+    "method": {
+     "collector_id": "isedraf.auditsys",
+     "collector_version": "1",
+     "parser_version": "1"
+    },
+    "reason": null,
+    "schema_version": 1,
+    "section": "auditsys"
+   }
+  }
+ ]
+}

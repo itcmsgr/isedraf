@@ -111,6 +111,32 @@ for i, src in enumerate(REGISTRY["sources"], 1):
 # --- 3. no framework content in the tree, registered or not ----------------------------
 # A pack directory is the only place bundled framework content may live. If one appears,
 # every pack in it must be registered AND carry a disposition the public export allows.
+# D-112, OD-08: a REFERENCE_ONLY source admits an identifier-only pack and nothing else, so
+# there the pack itself is checked: its kind, its closed field list, its name, its directory.
+
+
+def reference_pack_problems(pack):
+    """Why the directory is not one sound identifier-only pack; empty when it is."""
+    sys.dont_write_bytecode = True
+    if str(ROOT / "lib") not in sys.path:
+        sys.path.insert(0, str(ROOT / "lib"))
+    from isedraf import catalog
+    from isedraf.report import frameworks as packs
+    ids = set(c["criterion_id"] for c in catalog.load()[0]["criteria"])
+    out = []
+    if not pack.is_dir() or sorted(p.name for p in pack.iterdir()) != ["pack.json"]:
+        out.append("frameworks/%s holds more than pack.json, or something else" % pack.name)
+    try:
+        found = packs.load(str(pack / "pack.json"), ids)
+    except packs.PackError as exc:
+        return out + ["frameworks/%s is not a sound pack: %s" % (pack.name, exc)]
+    if packs.kind(found) != packs.REFERENCE_ONLY:
+        out.append("frameworks/%s carries content and is registered REFERENCE_ONLY" % pack.name)
+    if found["framework"] != pack.name:
+        out.append("frameworks/%s describes %s" % (pack.name, found["framework"]))
+    return out
+
+
 PACK_ROOT = ROOT / "frameworks"
 if PACK_ROOT.is_dir():
     registered = {s.get("framework"): s.get("disposition") for s in REGISTRY["sources"]}
@@ -119,6 +145,9 @@ if PACK_ROOT.is_dir():
         if name not in registered:
             bad("frameworks/%s is present and NOT registered in framework_sources.json "
                 "— unknown licensing state means NOT DISTRIBUTABLE" % name)
+        elif registered[name] == "REFERENCE_ONLY":
+            for problem in reference_pack_problems(pack):
+                bad(problem)
         elif registered[name] not in allowed:
             bad("frameworks/%s is registered as %s, which the public export does not "
                 "allow (%s)" % (name, registered[name], ", ".join(sorted(allowed))))
@@ -368,5 +397,5 @@ if FAIL:
     print("  MPL-2.0 licenses what ISEDRAF owns. Unknown licensing state means")
     print("  NOT DISTRIBUTABLE — for a file with no statement, and for a framework alike.")
     sys.exit(1)
-print("  OK    framework registry: %d sources, deny-by-default, no bundled framework "
-      "content, no support claimed" % len(REGISTRY["sources"]))
+print("  OK    framework registry: %d sources, deny-by-default; every pack present is allowed by "
+      "its source; no support claimed" % len(REGISTRY["sources"]))

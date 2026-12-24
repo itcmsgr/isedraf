@@ -21,6 +21,7 @@
 """IDENT-003's one frozen parser, and IDENT-004's total ordered decision list."""
 import errno
 import os
+import stat
 
 from . import canonical
 
@@ -52,17 +53,28 @@ class Identity(object):
         self.state_canonical = None
         self.state_hash = None
         if normalized is not None:
-            self.host_id = canonical.rendered(
+            self._derive(canonical.rendered(
                 canonical.hash_frame(canonical.DOMAIN_HOST_ID,
-                                     normalized.encode("utf-8")))
-            self.state = {"host_id": self.host_id}      # IDENT-002: nothing else
-            self.state_canonical = canonical.canonical_bytes(self.state)
-            self.state_hash = canonical.rendered(
-                canonical.hash_frame(canonical.DOMAIN_STATE, self.state_canonical))
+                                     normalized.encode("utf-8"))))
 
     @property
     def collected(self):
         return self.status == "COLLECTED"
+
+    @classmethod
+    def from_host_id(cls, host_id):
+        """D-136: the identity of an imported run. The collected host derived the identifier
+        with this module's grammar and frame; the machine identity never left it."""
+        found = cls("COLLECTED", None)
+        found._derive(host_id)
+        return found
+
+    def _derive(self, host_id):
+        self.host_id = host_id
+        self.state = {"host_id": self.host_id}      # IDENT-002: nothing else
+        self.state_canonical = canonical.canonical_bytes(self.state)
+        self.state_hash = canonical.rendered(
+            canonical.hash_frame(canonical.DOMAIN_STATE, self.state_canonical))
 
 
 def read_source(path=SOURCE_PATH):
@@ -73,12 +85,15 @@ def read_source(path=SOURCE_PATH):
     that "longer than the bound" is observable rather than silently truncated.
     """
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)
+        # O_NONBLOCK: a FIFO without a writer would block the run while it holds the lock.
+        fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NONBLOCK)
     except OSError as exc:
         if exc.errno == errno.ENOENT:
             return None, "SOURCE_ABSENT"        # row 1
         return None, "SOURCE_UNREADABLE"        # row 2: EACCES, EISDIR, ELOOP, ...
     try:
+        if stat.S_ISFIFO(os.fstat(fd).st_mode):
+            return None, "SOURCE_UNREADABLE"    # row 2: there is no file to read
         raw = os.read(fd, READ_BOUND + 1)
     except OSError:
         return None, "SOURCE_UNREADABLE"        # row 2

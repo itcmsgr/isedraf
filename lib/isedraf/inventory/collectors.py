@@ -28,12 +28,39 @@ import os
 import re
 
 from . import model
-from .. import coverage
+from .. import coverage, textbytes
+from ..shared import text as prose
 from ..hostio import (IO_ERROR, NOT_FOUND, PERMISSION_DENIED, TRUNCATED, Outcome,
-                      read_file, read_lines, run, which)
+                      os_path, read_file, read_lines, recorded, run, uname as host_uname, which)
 
 PROC = "/proc"
 SYS = "/sys"
+
+# What this lane reads and asks, each named once. The offline collector's definition list
+# (offline/definitions.py, D-136) is built from these names, so the two cannot differ.
+HOSTNAME = "proc/sys/kernel/hostname"
+HOSTS = "etc/hosts"
+OS_RELEASE = ("etc/os-release", "usr/lib/os-release")
+INIT_COMM = "proc/1/comm"
+DMI_DIRECTORY = "sys/class/dmi/id"
+DMI_FIELDS = ("sys_vendor", "product_name")
+HYPERVISOR_TYPE = "sys/hypervisor/type"
+CPUINFO = "proc/cpuinfo"
+MEMINFO = "proc/meminfo"
+BLOCK_DEVICES = "sys/block"
+MOUNTS = "proc/self/mounts"
+RESOLV_CONF = "etc/resolv.conf"
+RESOLV_UPSTREAM = "run/systemd/resolve/resolv.conf"
+LOCALTIME = "etc/localtime"
+TIMEZONE = "etc/timezone"
+UPTIME = "proc/uptime"
+TIMESYNC_DIRECTORY = "run/systemd/timesync"
+VIRTUALIZATION_QUERY = ("systemd-detect-virt",)
+ADDRESS_QUERY = ("ip", "-json", "addr", "show")
+ROUTE_QUERY = ("ip", "-json", "route", "show", "default")
+ROUTE6_QUERY = ("ip", "-json", "-6", "route", "show", "default")
+CLOCK_QUERY = ("timedatectl", "show")
+TRACKING_QUERY = ("chronyc", "-n", "tracking")
 
 
 
@@ -57,7 +84,8 @@ class _Reads(object):
         self.denied = False
 
     def _note(self, outcome, path):
-        if not outcome.ok and outcome.detail in (TRUNCATED, IO_ERROR, PERMISSION_DENIED):
+        if not outcome.ok and outcome.detail in (TRUNCATED, IO_ERROR, PERMISSION_DENIED,
+                                                 coverage.NOT_SUPPORTED):
             rel = "/" + os.path.relpath(path, self.root) if self.root not in ("", "/") else path
             self.incomplete.append("%s (%s)" % (rel, outcome.detail))
             self.denied = self.denied or outcome.detail == PERMISSION_DENIED
@@ -75,6 +103,11 @@ class _Reads(object):
         measured, and that is recorded rather than passed over."""
         self.incomplete.append("statvfs %s (FILESYSTEM_IDENTITY_NOT_PROVEN)" % target)
 
+    def not_offline(self, what):
+        """D-136: a measurement the offline collection does not make. Recorded, never taken
+        from the machine that imports the evidence."""
+        self.incomplete.append("%s (NOT_COLLECTED_OFFLINE)" % what)
+
     def file(self, path):
         return self._note(read_file(path), path)
 
@@ -86,7 +119,7 @@ class _Reads(object):
             note = ("SOURCE_INCOMPLETE: %s could not be read as complete evidence"
                     % ", ".join(self.incomplete))
             reason = kw.get("reason")
-            kw["reason"] = "%s; %s" % (reason, note) if reason else note
+            kw["reason"] = prose.join([reason, note])
             if status == model.COLLECTED:
                 status = model.PARTIAL
         if self.denied and kw.get("access_outcome") is None:
@@ -101,12 +134,14 @@ def _live(root):
     A fixture root describes a FILESYSTEM. Running host commands against it mixes two
     different machines into one result: the CI runner reported its own timezone over a
     fixture's, and the test only passed locally because the two happened to match.
+    Imported evidence (D-136) holds the recorded answers of these commands, so they are asked
+    of the record; nothing runs here.
     """
-    return root in ("/", "")
+    return root in ("/", "") or recorded() is not None
 
 
 def _osrelease(root="/", reads=None):
-    for candidate in ("etc/os-release", "usr/lib/os-release"):
+    for candidate in OS_RELEASE:
         path = os.path.join(root, candidate)
         outcome = reads.file(path) if reads is not None else read_file(path)
         if not outcome.ok and outcome.detail != NOT_FOUND:
@@ -115,7 +150,7 @@ def _osrelease(root="/", reads=None):
             return None, None
         if outcome.ok:
             values = {}
-            for line in outcome.value.splitlines():
+            for line in textbytes.lines(outcome.value):
                 if "=" not in line or line.startswith("#"):
                     continue
                 key, _, value = line.partition("=")
@@ -132,7 +167,7 @@ def collect_host(root="/"):
     being up, and would let a DNS answer decide what this host is called.
     """
     reads = _Reads(root)
-    outcome = reads.file(os.path.join(root, "proc/sys/kernel/hostname"))
+    outcome = reads.file(os.path.join(root, HOSTNAME))
     if not outcome.ok:
         return reads.subdomain(model.ERROR, {}, method="/proc/sys/kernel/hostname",
                                access_outcome=_acquisition(outcome,
@@ -144,7 +179,7 @@ def collect_host(root="/"):
     if "." in hostname:
         fqdn, source = hostname, "kernel hostname"
     else:
-        hosts = reads.lines(os.path.join(root, "etc/hosts"))
+        hosts = reads.lines(os.path.join(root, HOSTS))
         if not hosts.ok and hosts.detail == TRUNCATED:
             # Truncated input is never complete evidence: "no FQDN found" would be a
             # claim about a file that was not read (hardening red team F7).
@@ -186,8 +221,8 @@ def collect_host(root="/"):
 def collect_platform(root="/"):
     reads = _Reads(root)
     values, source = _osrelease(root, reads)
-    uname = os.uname()
-    init = reads.file(os.path.join(root, "proc/1/comm"))
+    uname = host_uname()
+    init = reads.file(os.path.join(root, INIT_COMM))
     data = {
         "id": (values or {}).get("id"),
         "version_id": (values or {}).get("version_id"),
@@ -210,15 +245,15 @@ def collect_machine(root="/"):
     """Deliberately excludes the DMI system UUID and every hardware serial."""
     reads = _Reads(root)
     def dmi(name):
-        outcome = reads.file(os.path.join(root, "sys/class/dmi/id", name))
+        outcome = reads.file(os.path.join(root, DMI_DIRECTORY, name))
         return outcome.value.strip() if outcome.ok and outcome.value.strip() else None
 
     hypervisor = None
-    detect = run(["systemd-detect-virt"]) if _live(root) else Outcome(ok=False)
+    detect = run(list(VIRTUALIZATION_QUERY)) if _live(root) else Outcome(ok=False)
     if detect.ok:
         hypervisor = detect.value.strip()
     else:
-        hv = reads.file(os.path.join(root, "sys/hypervisor/type"))
+        hv = reads.file(os.path.join(root, HYPERVISOR_TYPE))
         if hv.ok:
             hypervisor = hv.value.strip()
     if hypervisor in ("none", ""):
@@ -228,11 +263,11 @@ def collect_machine(root="/"):
     if hypervisor:
         virtualized = True
     else:
-        cpuinfo = reads.file(os.path.join(root, "proc/cpuinfo"))
+        cpuinfo = reads.file(os.path.join(root, CPUINFO))
         if cpuinfo.ok:
             virtualized = bool(re.search(r"^flags\s*:.*\bhypervisor\b", cpuinfo.value,
                                          re.M))
-    vendor, product = dmi("sys_vendor"), dmi("product_name")
+    vendor, product = [dmi(field) for field in DMI_FIELDS]
     data = {"virtualized": virtualized, "hypervisor": hypervisor,
             "vendor": vendor, "product": product}
 
@@ -268,7 +303,7 @@ def collect_machine(root="/"):
 # --- compute and memory --------------------------------------------------------------------
 def collect_compute(root="/"):
     reads = _Reads(root)
-    outcome = reads.file(os.path.join(root, "proc/cpuinfo"))
+    outcome = reads.file(os.path.join(root, CPUINFO))
     if not outcome.ok:
         return reads.subdomain(model.ERROR, {}, method="/proc/cpuinfo",
                                access_outcome=_acquisition(outcome,
@@ -282,7 +317,7 @@ def collect_compute(root="/"):
         if not block.strip():
             continue
         logical += 1
-        for line in block.splitlines():
+        for line in textbytes.lines(block):
             key, _, value = line.partition(":")
             key, value = key.strip(), value.strip()
             if key == "vendor_id" and vendor is None:
@@ -292,10 +327,7 @@ def collect_compute(root="/"):
             elif key == "physical id":
                 sockets.add(value)
             elif key == "cpu cores" and cores is None:
-                try:
-                    cores = int(value)
-                except ValueError:
-                    pass
+                cores = textbytes.number(value)
     data = {"cpu_vendor": vendor, "cpu_model": modelname,
             "sockets": len(sockets) or None, "cores_per_socket": cores,
             "logical_cpus": logical or None}
@@ -306,7 +338,7 @@ def collect_compute(root="/"):
 
 def collect_memory(root="/"):
     reads = _Reads(root)
-    outcome = reads.file(os.path.join(root, "proc/meminfo"))
+    outcome = reads.file(os.path.join(root, MEMINFO))
     if not outcome.ok:
         return reads.subdomain(model.ERROR, {}, method="/proc/meminfo",
                                access_outcome=_acquisition(outcome,
@@ -314,11 +346,11 @@ def collect_memory(root="/"):
                                operation=coverage.OP_FILE_READ,
                                reason=outcome.reason)
     fields = {}
-    for line in outcome.value.splitlines():
+    for line in textbytes.lines(outcome.value):
         key, _, value = line.partition(":")
-        parts = value.split()
-        if parts and parts[0].isdigit():
-            fields[key.strip()] = int(parts[0]) * 1024        # kB in /proc/meminfo
+        size = textbytes.number((textbytes.words(value) or [""])[0])
+        if size is not None:
+            fields[key.strip()] = size * 1024                 # kB in /proc/meminfo
     return reads.subdomain(
         model.COLLECTED,
         {"total_bytes": fields.get("MemTotal"),
@@ -338,7 +370,10 @@ def collect_storage(root="/", sandboxed=False):
     """
     reads = _Reads(root)
     devices = []
-    block = os.path.join(root, "sys/block")
+    block = os.path.join(root, BLOCK_DEVICES)
+    if recorded() is not None:
+        reads.not_offline("/" + BLOCK_DEVICES)
+        reads.not_offline("statvfs")
     if os.path.isdir(block):
         for name in sorted(os.listdir(block)):
             if name.startswith(("loop", "ram", "zram", "dm-")):
@@ -415,11 +450,11 @@ def collect_storage(root="/", sandboxed=False):
                                    reason=HOST_TABLE_REASON)
         devices_of = _host_devices(mounts.value, info.value)
     else:
-        mounts = reads.lines(os.path.join(root, "proc/self/mounts"))
+        mounts = reads.lines(os.path.join(root, MOUNTS))
     filesystems, utilisation = [], []
     if mounts.ok:
         for index, line in enumerate(mounts.value):
-            parts = line.split()
+            parts = textbytes.words(line, blanks=" ")
             if len(parts) < 4:
                 continue
             source, target, fstype, options = parts[0], parts[1], parts[2], parts[3]
@@ -434,9 +469,11 @@ def collect_storage(root="/", sandboxed=False):
                 "options": sorted(option_list),
                 "read_only": "ro" in option_list,
             })
+            if recorded() is not None:
+                continue                # noted once above; this machine is never measured
             try:
                 if devices_of is None:
-                    st = os.statvfs(target)
+                    st = os.statvfs(os_path(target))
                 else:
                     device = devices_of[index] if devices_of else None
                     st = (_same_filesystem_statvfs(target, device)
@@ -478,7 +515,7 @@ def _host_devices(mounts, mountinfo):
     `mounts`, or [] when the two disagree."""
     points, devices = [], []
     for line in mountinfo:
-        parts = line.split()
+        parts = textbytes.words(line, blanks=" ")
         if len(parts) < 5 or ":" not in parts[2]:
             return []
         major, _, minor = parts[2].partition(":")
@@ -487,7 +524,7 @@ def _host_devices(mounts, mountinfo):
         except ValueError:
             return []
         points.append(parts[4])
-    if [l.split()[1] if len(l.split()) > 1 else None for l in mounts] != points:
+    if [(textbytes.words(line, blanks=" ") + [None, None])[1] for line in mounts] != points:
         return []
     return devices
 
@@ -499,7 +536,7 @@ def _same_filesystem_statvfs(target, device):
     opened is compared with the host's before its figures are read from the same descriptor:
     a sandbox mount at the same path, or a symlink there, gives a different device and no
     figures. Returns None when the identity does not match."""
-    fd = os.open(target, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC)
+    fd = os.open(os_path(target), os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC)
     try:
         if os.fstat(fd).st_dev != device:
             return None
@@ -532,9 +569,9 @@ def collect_network(root="/"):
     if which("ip") is None:
         return model.subdomain(model.NOT_TESTED, {}, method="ip(8)",
                                reason="NOT_TESTED")
-    addr = run(["ip", "-json", "addr", "show"])
-    route = run(["ip", "-json", "route", "show", "default"])
-    route6 = run(["ip", "-json", "-6", "route", "show", "default"])
+    addr = run(list(ADDRESS_QUERY))
+    route = run(list(ROUTE_QUERY))
+    route6 = run(list(ROUTE6_QUERY))
     if not addr.ok:
         return model.subdomain(model.ERROR, {}, method="ip -json addr",
                                access_outcome=coverage.IO_ERROR,
@@ -593,13 +630,13 @@ def collect_dns(root="/"):
     """resolv.conf alone is not effective DNS state when a local stub is in front of it."""
     reads = _Reads(root)
     servers, method, note = [], None, None
-    stub = os.path.join(root, "run/systemd/resolve/resolv.conf")
-    primary = os.path.join(root, "etc/resolv.conf")
+    stub = os.path.join(root, RESOLV_UPSTREAM)
+    primary = os.path.join(root, RESOLV_CONF)
     outcome = reads.file(primary)
     if outcome.ok:
         method = "/etc/resolv.conf"
-        for line in outcome.value.splitlines():
-            parts = line.split("#", 1)[0].split()
+        for line in textbytes.lines(outcome.value):
+            parts = textbytes.words(line.split("#", 1)[0])
             if len(parts) >= 2 and parts[0] == "nameserver":
                 servers.append(parts[1])
     if servers and all(s.startswith("127.0.0.5") for s in servers):
@@ -608,8 +645,8 @@ def collect_dns(root="/"):
         note = "LOCAL_STUB_RESOLVER"
         upstream = reads.file(stub)
         if upstream.ok:
-            upstream_servers = [l.split()[1] for l in upstream.value.splitlines()
-                                if l.split()[:1] == ["nameserver"] and len(l.split()) >= 2]
+            found = [textbytes.words(line) for line in textbytes.lines(upstream.value)]
+            upstream_servers = [w[1] for w in found if w[:1] == ["nameserver"] and len(w) >= 2]
             if upstream_servers:
                 servers = upstream_servers
                 method = "/run/systemd/resolve/resolv.conf (upstream behind the stub)"
@@ -634,6 +671,12 @@ SELINUX_ENFORCE = "/sys/fs/selinux/enforce"
 # a transition no-new-privileges forbids (AVC nnp_transition). A label is listed only when the
 # corpus showed the denial: /usr/sbin/ip carries ifconfig_exec_t and ran without one.
 NNP_TRANSITION_LABELS = ("chronyc_exec_t",)
+# chronyc asks chronyd through the daemon's local socket or a loopback UDP port. The Full Audit
+# unit admits no IP socket (launcher/outer.py: RestrictAddressFamilies, IPAddressDeny) and its
+# reduced account may not use the local socket. The sandbox stays as it is: the reason says so.
+CHRONYC_SANDBOX_REASON = ("the Full Audit engine is given no IP sockets and its reduced account "
+                          "cannot use the time daemon's local socket, so chronyc cannot reach the "
+                          "daemon from there; this does not show that the time service is stopped")
 
 
 def selinux_enforcing():
@@ -664,17 +707,17 @@ def collect_time(root="/", sandboxed=False):
     """
     reads = _Reads(root)
     timezone = None
-    link = os.path.join(root, "etc/localtime")
+    link = os.path.join(root, LOCALTIME)
     try:
         target = os.readlink(link)
         if "zoneinfo/" in target:
             timezone = target.split("zoneinfo/", 1)[1]
     except OSError:
-        tz = reads.file(os.path.join(root, "etc/timezone"))
+        tz = reads.file(os.path.join(root, TIMEZONE))
         if tz.ok:
             timezone = tz.value.strip() or None
 
-    uptime, seconds = reads.file(os.path.join(root, "proc/uptime")), None
+    uptime, seconds = reads.file(os.path.join(root, UPTIME)), None
     if uptime.ok:
         try:
             seconds = int(float(uptime.value.split()[0]))
@@ -692,10 +735,10 @@ def collect_time(root="/", sandboxed=False):
     # system time/date service through normal service-manager behaviour; the service returns
     # to idle and no persistent configuration is changed. This one effect is declared; it
     # makes no other service start acceptable.
-    timedatectl = run(["timedatectl", "show"]) if _live(root) else Outcome(ok=False)
+    timedatectl = run(list(CLOCK_QUERY)) if _live(root) else Outcome(ok=False)
     if timedatectl.ok:
         properties = {}
-        for line in timedatectl.value.splitlines():
+        for line in textbytes.lines(timedatectl.value):
             key, _, value = line.partition("=")
             properties[key.strip()] = value.strip()
         if properties.get("Timezone"):
@@ -711,7 +754,7 @@ def collect_time(root="/", sandboxed=False):
             data["provider"] = name
             break
     if data["provider"] is None:
-        if os.path.exists(os.path.join(root, "run/systemd/timesync")):
+        if os.path.exists(os.path.join(root, TIMESYNC_DIRECTORY)):
             data["provider"] = "systemd-timesyncd"
 
     helper_reason = None
@@ -725,25 +768,23 @@ def collect_time(root="/", sandboxed=False):
                          "no-new-privileges forbids; chronyc was not executed, so the time "
                          "source, stratum and offset were not observed." % chronyc)
     elif chronyc:
-        tracking = run(["chronyc", "-n", "tracking"])
+        tracking = run(list(TRACKING_QUERY))
         if not tracking.ok:
             # IQ-054 fix 1, both modes: an optional helper that is present and fails is a
             # recorded limitation, never a silently COLLECTED subdomain.
             helper_reason = ("HELPER_FAILED: chronyc tracking did not complete, so the time "
-                             "source, stratum and offset were not observed; possible causes "
-                             "include the time daemon not running or a mandatory access "
-                             "control denial.")
+                             "source, stratum and offset were not observed; %s."
+                             % (CHRONYC_SANDBOX_REASON if sandboxed else
+                                "possible causes include the time daemon not running or a "
+                                "mandatory access control denial"))
         if tracking.ok:
-            for line in tracking.value.splitlines():
+            for line in textbytes.lines(tracking.value):
                 key, _, value = line.partition(":")
                 key, value = key.strip(), value.strip()
                 if key == "Reference ID":
                     data["source"] = value.split()[0] if value else None
                 elif key == "Stratum":
-                    try:
-                        data["stratum"] = int(value)
-                    except ValueError:
-                        pass
+                    data["stratum"] = textbytes.number(value)
                 elif key == "System time":
                     m = re.match(r"([0-9.]+)\s+seconds\s+(slow|fast)\b", value)
                     if m:

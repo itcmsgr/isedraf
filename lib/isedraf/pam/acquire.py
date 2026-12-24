@@ -37,7 +37,7 @@
 """Declared PAM stack across service files and their include/substack edges."""
 import os
 
-from .. import coverage, hostio
+from .. import coverage, hostio, textbytes
 from ..shared import bounded, filemeta, result
 from . import model, sources
 
@@ -67,11 +67,11 @@ def at_include_support(root):
         outcome = hostio.read_file_lossless(os.path.join(root, rel))
         if outcome.ok:
             fields = {}
-            for line in outcome.value.splitlines():
+            for line in textbytes.lines(outcome.value):
                 key, sep, value = line.partition("=")
                 if sep:
-                    fields[key.strip()] = value.strip().strip("\"'")
-            ident, like = fields.get("ID", ""), fields.get("ID_LIKE", "").split()
+                    fields[key.strip(textbytes.SPACES)] = value.strip(textbytes.SPACES).strip("\"'")
+            ident, like = fields.get("ID", ""), textbytes.words(fields.get("ID_LIKE", ""))
             family = ident == "debian" or "debian" in like
             return family, {"source": "/" + rel, "status": result.COLLECTED, "id": ident,
                             "id_like": like, "debian_family": family}

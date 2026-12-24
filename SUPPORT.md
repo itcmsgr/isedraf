@@ -14,8 +14,10 @@ home paths, SSH key fingerprints, sudo rule bodies and GECOS fields.
 
 **Never post an unredacted identity or evidence bundle in a public issue, discussion or chat.**
 
-ISEDRAF has no automatic redaction. Remove usernames, host names, key fingerprints, sudo rule
-bodies and GECOS by hand, and review what remains before sharing. When in doubt, send it privately to
+Sanitization replaces identified private values (`sudo isedraf report --html --sanitized`, or
+`isedraf export` for your own runs). Some filenames composed entirely of recognized system or product
+vocabulary may remain visible. Review sanitized reports before sharing them externally, and remove by hand
+what is left of usernames, host names, key fingerprints and sudo rule bodies. When in doubt, send it privately to
 `contact@itcms.gr` instead.
 
 ## Safe to share
@@ -33,9 +35,9 @@ Full snapshots · full evaluations · the ledger · acceptance records (they con
 
 | Tier | Platforms |
 |---|---|
-| **Supported** (v0.1 target) | Debian 12 · Ubuntu 24.04 · Rocky Linux 9 · AlmaLinux 9 |
-| **Experimental** | none yet |
-| **Unsupported** | Alpine · Arch · SUSE · any BSD · macOS · Windows · containers as an assessment target |
+| **Standard and Full Audit** | Debian 12 · Ubuntu 24.04 · Rocky Linux 9 · AlmaLinux 9 |
+| **Standard Audit only** | the other systems of the [install guide](docs/INSTALL.md), which says what was tested on each |
+| **Unsupported** | Alpine · Arch · any BSD · macOS · Windows · containers as an assessment target |
 
 Running on an unsupported platform is not a bug. Behaviour there is undefined, and collection failures are
 expected to surface as `NOT_TESTED`, not as a passing result.
@@ -52,5 +54,5 @@ provider whose effective state ISEDRAF explicitly does not resolve (SSSD, LDAP, 
 
 ## Getting help
 
-Questions and usage: open a discussion or an issue using the documentation template.
+Questions and usage: open a [discussion](https://github.com/itcmsgr/isedraf/discussions) or an issue using the documentation template.
 Vulnerabilities: `SECURITY.md`. Everything else: `contact@itcms.gr`.

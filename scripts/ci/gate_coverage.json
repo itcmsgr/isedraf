@@ -176,6 +176,26 @@
         "scripts/ci/privileged_operations.json"
       ]
     },
+    "check-ai-context": {
+      "script": "scripts/docs/ai_context.py",
+      "implements": "D-88, D-89, C-01",
+      "falsification": "D-89 llms.txt and AI.txt differ",
+      "eligible": [
+        "llms.txt",
+        "AI.txt",
+        "scripts/docs/ai_context.in"
+      ]
+    },
+    "check-report-gallery": {
+      "script": "scripts/docs/report_gallery.py",
+      "implements": "D-88, D-89, D-90, C-01",
+      "falsification": "D-88 a picture of the report is not the registered one",
+      "eligible": [
+        "README.md",
+        "docs/REPORT_GALLERY.md",
+        "docs/assets/gallery/gallery.json"
+      ]
+    },
     "check-commands": {
       "script": "scripts/ci/check_commands.py",
       "implements": "D-129, OUT-001, SCOPE-077, AUTH-019",
@@ -406,6 +426,11 @@
       "script": "scripts/ci/check_sbom.py",
       "invoked_by": "make check-sbom, scripts/ci/falsifiable.sh",
       "reason": "needs built packages and rpm's own recorded per-file digests; there is nothing to cross-check before a build."
+    },
+    "check-latest-download": {
+      "script": "scripts/ci/check_latest_download.sh",
+      "invoked_by": "a person, after a release is published",
+      "reason": "downloads the published files of the latest release and compares them; needs the network and a release that exists, so make check cannot run it."
     },
     "check-package-payload": {
       "script": "scripts/ci/check_package_payload.sh",

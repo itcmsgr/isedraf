@@ -128,41 +128,41 @@ Delta           per run, in the Baseline comparison of the evaluation and of
 Verified on (matrix 7aea7e19d7ff)
   debian 12 amd64, Full Audit, build bf0c0a6
     unchanged host after the upgrade from 0.5.0: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
   ubuntu 24.04 amd64, Full Audit, build bf0c0a6
     unchanged host after the upgrade from 0.5.0: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
   rocky 9.7 x86_64, Full Audit, build bf0c0a6
     unchanged host after the upgrade from 0.5.0: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
   almalinux 9.7 x86_64, Full Audit, build bf0c0a6
     unchanged host after the upgrade from 0.5.0: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
   debian 12 amd64, Standard Audit, build e18f54c
     unchanged host, tarball run as a normal user: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
   ubuntu 24.04 amd64, Standard Audit, build e18f54c
     unchanged host, tarball run as a normal user: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
   rocky 9.7 x86_64, Standard Audit, build e18f54c
     unchanged host, tarball run as a normal user: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
   almalinux 9.7 x86_64, Standard Audit, build e18f54c
     unchanged host, tarball run as a normal user: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
   debian 13 amd64, Standard Audit, build e18f54c
     unchanged host, tarball run as a normal user: NOT_EVALUATED, ran, not
-      independently verified
+      independently verified, NEEDS_RECHECK
   ubuntu 26.04 amd64, Standard Audit, build e18f54c
     unchanged host, tarball run as a normal user: NOT_EVALUATED, ran, not
-      independently verified
+      independently verified, NEEDS_RECHECK
   ubuntu 22.04 amd64, Standard Audit, build e18f54c
     unchanged host, tarball run as a normal user: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
   almalinux 8.10 x86_64, Standard Audit, build e18f54c
     unchanged host, tarball run as a normal user: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
   opensuse-leap 15.6 x86_64, Standard Audit, build e18f54c
     unchanged host, tarball run as a normal user: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
 ```

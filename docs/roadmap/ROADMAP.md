@@ -25,6 +25,9 @@ the release that delivered it, and is kept as the record of the plan. For what e
 
 ## GA release track — COMPLETE (owner directive, 2026-09-27)
 
+**Note, 2026-12-23:** ISEDRAF is presented as a Preview, for evaluation, until the owner decides otherwise.
+0.1.0 was published as general availability; that record stays as it is.
+
 0.1.0 was released on 2026-09-28. The next releases are under
 [Release sequence after GA](#release-sequence-after-ga-owner-decision-2026-10-05). The track
 and its triage rule are kept here because they describe how GA was judged.
@@ -113,7 +116,7 @@ Everything from Phase 1 onward is `PLANNED` or `FUTURE`. Nothing below Phase 0 i
 | 9 | Mode C — provider-authorized BYOL | `FUTURE` | a written provider agreement; the core stays MPL-2.0 |
 
 The phases map onto the releases after GA like this: Phases 3 and 4 are v0.3, Phase 5 is v0.4, and
-Phases 7 to 9 begin in v0.8 (D-129), after operator experience (v0.5), native audit coverage (v0.6)
+Phases 7 to 9 begin in v0.9.0 (D-129, D-136), after operator experience (v0.5), native audit coverage (v0.6)
 and the audit of ISEDRAF itself (v0.7). v0.2 adds the evidence authority that Phases 3 to 5 depend on. Phase 6
 runs in parallel and is tied to no release.
 
@@ -261,6 +264,22 @@ entirely.
 | Machine-readable control/fact registry → generated Markdown → generated PDF → JSON export | FUTURE | Only once enough domains exist for hand-maintenance to be the actual problem. Not a database (`STORE-002`). |
 | `git-hooks/` are not installed in `.git/hooks` (`Z-22`) | CLOSED | Installed and byte-identical to `git-hooks/`; rejections observed for a failing tree, a missing `Assisted-by:` and an AI `Co-Authored-By:` (`IQ-021`). What the pre-commit hook validates is still open (`IQ-029`). |
 
+### Locale independence — owner principle, 2026-12-23
+
+> Internal logic must be independent of language, locale, regional settings and display
+> formatting. Localization belongs to the presentation layer.
+
+It holds for evidence collection, system commands, evaluation, comparison and history. The same
+host gives the same facts, results, reason codes and state hashes in every language, locale and
+time zone, and a name in any script is treated like a name in Latin letters.
+
+| Work | State | What closes it |
+|---|---|---|
+| Decisions that still depended on the locale or on Latin letters: names in the sanitized report, paths on the user route, the check of the store's file system, line ends, sudo alias names and digits | `IMPLEMENTED` 2026-12-23 | a regression test and a falsification case for each |
+| A permanent test over several locales, mixed settings, a locale that does not exist and several time zones | `IMPLEMENTED` 2026-12-23 | it runs in `make check`; a locale the machine lacks is shown as skipped, never as passed |
+| The same check with the wider list of locales on the built candidate | every release candidate | its result is part of the acceptance record |
+| Reports in other languages | `FUTURE` | translation of the presentation only; results, reason codes and hashes stay the same |
+
 ### Public technical preview — the remaining condition
 
 The engine is not what is missing. Packaging exists (`.deb` and `.rpm`), install, run, remove and
@@ -405,13 +424,15 @@ and therefore the most valuable failure).
 Alpine is worth singling out: it is the candidate most likely to *fail*, which is exactly why it is
 worth running. A campaign that only ever confirms what was expected is not measuring anything.
 
-## Framework mapping views — FUTURE, v0.8
+## Framework mapping views — drafts in 0.9.0
 
 Framework mapping **views over existing evidence**, all `PROPOSED`, with explicit coverage classes
 (`HOST_TECHNICAL`, `HOST_SUPPORTING_EVIDENCE`, `MANUAL_ORGANIZATIONAL`, `NOT_HOST_ASSESSABLE`). Mappings
 never change collection, and ISEDRAF never converts host technical evidence into a claim of organizational
-compliance. D-129 places the first framework in v0.8 and one framework per release after it; the
-text-rights gate (OD-08) applies before any mapping pack ships.
+compliance. 0.9.0 has two content packs (D-65) and six identifier-only reference packs (D-112), all with
+draft mappings, and no CIS pack. The third content pack, NIST CSF 2.0, stays out until its permission and
+terms are confirmed. One framework per release after it (D-129). The rights gate (OD-08) applies to each
+pack alone, before it ships.
 
 ## Later — FUTURE
 
@@ -518,20 +539,38 @@ v0.7  Audit of ISEDRAF itself, delivered in 0.7.0 (published 2026-12-01)
       Self-audit: docs/development/V0_7_SELF_AUDIT_RECORD.md; acceptance of the installed
       packages: docs/development/V0_7_RELEASE_ACCEPTANCE.md.
 
-v0.7.1  delivered in 0.7.1 (prepared 2026-12-05, not yet published)
+v0.7.1  delivered in 0.7.1 (published 2026-12-06)
       two more native criteria (sixteen), the time synchronization area, where each criterion
       has been verified (isedraf explain, NATIVE_CRITERIA_VERIFICATION.csv), the run summary at
       the top of the report, the NSS sources beside the identity criteria. Acceptance:
       docs/development/V0_7X_RELEASE_ACCEPTANCE.md.
 
-v0.8  First framework - mapping overlays
-      the mapping mechanism and a first pack on the Annex to Commission Implementing Regulation
-      (EU) 2024/2690, in Mode B (D-65): mappings, coverage, overlap and gaps over native results;
-      Modes A, B and C (D-112) govern licensing and redistribution; the OD-08 rights gate first.
-      Mappings never change collection, criteria, results, snapshots, ledger, baseline or delta.
+v0.8  Not published. Its scope, below as it was planned, ships in v0.9.0 (D-136, item 10):
+      framework packs, assessment report, audit module, offline evidence
+      the mapping mechanism and three packs in Mode B (D-65): NIST CSF 2.0, PR.AA and PR.PS; the
+      Annex to Commission Implementing Regulation (EU) 2024/2690, points 3.2, 6.3, 6.9 and
+      section 11; ADAE Decision 304/2025, paragraphs 5.2.1 to 5.2.10 and section 8.3. Mappings,
+      coverage, overlap and gaps over native results; Modes A, B and C (D-112) govern licensing
+      and redistribution. The OD-08 rights gate applies to each pack alone: a pack whose rights
+      are not recorded stays out and holds back nothing else. Mappings never
+      change collection, criteria, results, snapshots, ledger, baseline or delta. With it: the
+      assessment report from one canonical model; the native Linux Audit module, observation
+      only (D-135); offline scripted and manual collection; evidence bundle ingestion;
+      evaluation of imported evidence, never a native baseline; restricted, sanitized export.
 
-v0.9  Second framework: NIST CSF 2.0 in Mode B, first scope PR.AA and PR.PS (D-65), under the
-      terms of NIST's final letter.
+v0.9.0  delivered in 0.9.0: one consolidated release on the v0.8 base (D-136, items 10 to 14).
+      Acceptance: docs/development/V0_9_RELEASE_ACCEPTANCE.md. It holds
+      everything listed under v0.8, the offline scope included. With it: the history of runs and
+      the comparison with the previous comparable run or between two selected runs, with a
+      comparability decision for each of the twelve collected areas (D-140); a wider baseline
+      profile for new approvals (D-140); a native XLSX workbook with nine worksheets (D-142);
+      progress lines and a private run log (D-141); the audit operations of D-135, each admitted
+      as its own step; the recording view for ordinary users (D-76); twenty more native criteria,
+      forty-one in all (D-139); six identifier-only reference packs beside two content
+      packs, each behind its own gate (D-112, OD-08). No CIS pack, and no NIST CSF pack yet. A later patch release is for
+      defects only.
+      Superseded plan for v0.9: "Further frameworks: none chosen (D-65 moved the Annex to
+      Commission Implementing Regulation (EU) 2024/2690 to v0.8); separately scoped (D-129)."
 
 later pruning, retention and checkpoints (STORE-012/014/018, deferred and registered);
       delegated reporting (an operator group reading exported reports); APT/DNF package

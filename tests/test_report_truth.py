@@ -22,11 +22,8 @@
 # =============================================================================
 """F1-F5: report truth for Full Audit runs."""
 import copy
-import io
 import os
-import shutil
 import sys
-import tempfile
 import unittest
 from unittest import mock
 
@@ -34,7 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "lib"))
 sys.path.insert(0, HERE)
 
-from isedraf import cli, report                                       # noqa: E402
+from isedraf import report                                       # noqa: E402
 from isedraf.report import model as report_model                      # noqa: E402
 from isedraf.report import sections                                   # noqa: E402
 import test_report_route as route                                     # noqa: E402

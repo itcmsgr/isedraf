@@ -41,13 +41,14 @@ sys.path.insert(0, os.path.join(HERE, "..", "scripts", "ci"))
 sys.path.insert(0, HERE)
 
 from isedraf import commands, ledger, snapshot, stateroot, verify    # noqa: E402
-from isedraf.launcher import engine, outer, store, unit              # noqa: E402
+from isedraf.launcher import engine, outer, reportforms, reportunit, store, unit  # noqa: E402
 from isedraf.supervisor import contracts                             # noqa: E402
 import check_privileged_operations as gate                           # noqa: E402
 import test_evidence_limits as fixtures                              # noqa: E402
 
 UID, GID = os.getuid(), os.getgid()
 
+EARLIER = "SDS-20261222T000000Z-0123456789abcdef"
 ENGINE = r'''
 import os, sys
 sys.path.insert(0, %(lib)r)
@@ -160,6 +161,36 @@ class OuterEntry(unittest.TestCase):
                          ["report", "--save"], ["report", "--profile", "/tmp/p.json"],
                          ["report", "--json", "--html"], ["report", "/var/lib/isedraf"],
                          ["report", "--json", "--save"], ["inventory"],
+                         # D-65: the framework forms are fixed - one order, the literal `all`,
+                         # nothing before, between or after.
+                         ["report", "--framework", "all"], ["report", "--framework"],
+                         ["report", "--framework", "all", "--csv"],
+                         ["report", "--framework", "all", "--html"],
+                         ["report", "--csv", "--framework"],
+                         ["report", "--csv", "--framework", "NIST-CSF"],
+                         ["report", "--html", "--framework", "NIST-CSF"],
+                         ["report", "--html", "--framework", "ALL"],
+                         ["report", "--html", "--framework", ""],
+                         ["report", "--html", "--framework", "all,NIST-CSF"],
+                         ["report", "--html", "--framework", "/tmp/pack.json"],
+                         ["report", "--csv", "--framework", "../../../tmp/pack"],
+                         ["report", "--csv", "--framework=all"],
+                         ["report", "--csv", "--framework", "all", "--save"],
+                         ["report", "--csv", "--framework", "all", "all"],
+                         ["report", "--csv", "--framework", "all", "--framework", "all"],
+                         ["report", "--csv", "--save"], ["report", "--save", "--csv"],
+                         ["report", "--csv", "--csv"], ["report", "--html", "--html"],
+                         ["report", "--csv", "--html"], ["report", "--csv", "x"],
+                         ["report", "--html", "--csv", "--framework", "all"],
+                         ["report", "--csv", "--profile", "/tmp/p.json"],
+                         ["report", "--json", "--framework"], ["report", "--json", "--json"],
+                         ["report", "--json", "--framework", "NIST-CSF"],
+                         ["report", "--json", "--framework=all"],
+                         ["report", "--framework", "all", "--json"],
+                         ["report", "--json", "--framework", "all", "--save"],
+                         ["report", "--json", "--framework", "all", "all"],
+                         ["report", "--json", "--framework", "all",
+                          "SDS-20261101T000000Z-0123456789abcdef"],
                          # AUTH-033 (D-126): evaluate takes no argument - never a snapshot or path.
                          ["evaluate", "--snapshot", "SDS-20261101T000000Z-0123456789abcdef"],
                          ["evaluate", "/var/lib/isedraf"], ["evaluate", "evaluate"],
@@ -179,13 +210,21 @@ class OuterEntry(unittest.TestCase):
 
     def test_a_report_invocation_runs_the_read_only_report_unit(self):
         self.environment()
-        for argv, fmt in ((["report"], "markdown"), (["report", "--json"], "json"),
-                          (["report", "--html"], "html")):
+        for argv, *form in ((["report"], "markdown"), (["report", "--json"], "json"),
+                          (["report", "--html"], "html"), (["report", "--csv"], "csv"),
+                          (["report", "--csv", "--framework", "all"], "csv-frameworks"),
+                          (["report", "--html", "--framework", "all"], "html-frameworks"),
+                          (["report", "--json", "--framework", "all"], "json-frameworks"),
+                          (["report", "--since", EARLIER], "markdown", EARLIER),
+                          (["report", "--html", "--sanitized"], "html", None, True),
+                          (["report", "--json", "--framework", "all", "--since", EARLIER,
+                            "--sanitized"], "json-frameworks", EARLIER, True)):
             with mock.patch.object(outer, "relay", return_value=0) as relay:
                 self.call(argv)
             unit_argv, env = relay.call_args[0][:2]
-            self.assertEqual(unit_argv[-1], fmt)
-            self.assertEqual(unit_argv, outer.report_unit_argv(unit_argv[-2], fmt))
+            run_id = next(a for a in unit_argv if a.startswith("RUN-"))
+            self.assertEqual(unit_argv[unit_argv.index(run_id) + 1:], reportforms.words(*form))
+            self.assertEqual(unit_argv, outer.report_unit_argv(run_id, *form))
             self.assertTrue(unit_argv[5].startswith("--unit=isedraf-report-RUN-"))
             self.assertEqual(env, outer.EXEC_ENVIRONMENT)
 
@@ -236,7 +275,9 @@ class OuterEntry(unittest.TestCase):
 
     def test_a_supported_host_runs_exactly_the_constant_unit_through_the_relay(self):
         self.environment()
+        # The units of the audit-control probe come before it: test_audit_probe.
         with mock.patch.object(outer, "relay", return_value=0) as relay, \
+                mock.patch.object(contracts, "probe_enabled", return_value=()), \
                 mock.patch.object(os, "execve") as execve:
             self.call(["audit"])
         execve.assert_not_called()
@@ -295,6 +336,54 @@ class TheUnitIsConstant(unittest.TestCase):
                                                if not p.startswith("ReadWritePaths=")))
         with self.assertRaises(ValueError):
             outer.report_unit_argv("RUN-20261010T000000Z-" + "a" * 16, "/etc/passwd")
+
+    def test_the_report_route_admits_exactly_seven_forms_of_one_unit(self):
+        # D-65: the added forms change the format word and nothing else of the unit.
+        self.assertEqual(set(outer.REPORT_INVOCATIONS), {
+            ("report",), ("report", "--json"), ("report", "--html"), ("report", "--csv"),
+            ("report", "--html", "--framework", "all"),
+            ("report", "--csv", "--framework", "all"),
+            ("report", "--json", "--framework", "all")})
+        self.assertEqual(sorted(outer.REPORT_INVOCATIONS.values()), sorted(reportforms.FORMATS))
+        run_id = "RUN-20261222T000000Z-" + "a" * 16
+        plain = outer.report_unit_argv(run_id, "markdown")
+        self.assertIn("CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_SETGID CAP_SETPCAP "
+                      "CAP_SETUID", plain)
+        for fmt in reportunit.FORMATS:
+            self.assertEqual(outer.report_unit_argv(run_id, fmt), plain[:-1] + [fmt])
+            self.assertEqual(reportunit.render_argv(fmt),
+                             reportunit.render_argv("markdown")[:-1] + [fmt])
+
+    def test_a_named_run_and_a_sanitized_copy_are_fixed_forms(self):
+        """D-140 items 7 and 8: an identifier and a word, in one order; nothing else gets in."""
+        self.assertEqual(len(reportforms.FORMS), 20)
+        run_id = "RUN-20261222T000000Z-" + "a" * 16
+        plain = outer.report_unit_argv(run_id, "markdown")
+        for argv, (fmt, since, sanitized) in reportforms.FORMS.items():
+            given = [EARLIER if a == reportforms.RUN else a for a in argv]
+            form = reportforms.admitted(given)
+            self.assertEqual(form, (fmt, EARLIER if since else None, sanitized))
+            words = reportforms.words(*form)
+            self.assertEqual(reportforms.read(words), form)
+            self.assertEqual(outer.report_unit_argv(run_id, *form), plain[:-1] + words)
+            self.assertEqual(reportunit.render_argv(*form),
+                             reportunit.render_argv("markdown")[:-1] + words)
+        for argv in (["report", "--since"], ["report", "--since", "SDS-ID"],
+                     ["report", "--since", "/var/lib/isedraf"], ["report", "--since", "../x"],
+                     ["report", "--since", EARLIER + "/.."], ["report", "--since", EARLIER + "\n"],
+                     ["report", "--since", run_id], ["report", "--since", EARLIER, "--json"],
+                     ["report", "--since", EARLIER, "--since", EARLIER],
+                     ["report", "--csv", "--since", EARLIER], ["report", "--sanitized"],
+                     ["report", "--csv", "--sanitized"], ["report", "--sanitized", "--html"],
+                     ["report", "--html", "--sanitized", "--sanitized"],
+                     ["report", "--html", "--sanitized", "--save"],
+                     ["report", "--html", "--sanitized", "--since", EARLIER],
+                     ["compare"], ["compare", "--from", EARLIER], ["export", EARLIER, "--sanitized"]):
+            self.assertIsNone(reportforms.admitted(argv), argv)
+        for words in ([], ["markdown", "x"], ["csv", EARLIER], ["markdown", "sanitized"],
+                      ["html", EARLIER, "x"], ["html", EARLIER, "sanitized", "sanitized"],
+                      ["sanitized"], ["html", "sanitized", EARLIER], ["html", "--sanitized"]):
+            self.assertIsNone(reportforms.read(words), words)
 
     def test_only_the_run_id_varies_and_it_is_never_a_path(self):
         a = outer.unit_argv("RUN-20261008T000000Z-" + "a" * 16)
@@ -422,9 +511,14 @@ class InTheUnit(fixtures.Host):
         self.assertTrue(set(unit.STOP_SIGNALS) <= set(blocked))
 
     def test_an_engine_that_dies_mid_response_never_crashes_the_launcher(self):
-        with mock.patch.object(unit.serve, "serve", side_effect=BrokenPipeError(32, "EPIPE")):
+        # Both ways to serve the engine: a Full Audit that holds the answers of the audit probes
+        # takes the second one.
+        gone = mock.Mock(side_effect=BrokenPipeError(32, "EPIPE"))
+        with mock.patch.object(unit.serve, "serve", gone), \
+                mock.patch.object(unit.serve, "answer_requests", gone):
             self.mode("fail")
             code, err = self.launch()
+        self.assertTrue(gone.called)
         self.assertEqual(code, 64, err)
         self.assertEqual(os.listdir(os.path.join(self.root, "tmp")), [])
 

@@ -63,8 +63,13 @@ LAYERS = [
               # v0.2 P4: the supervisor imports nothing from the engine (AUTH-006), so it
               # sits at the bottom; fixedop is the engine's side of the same boundary.
               "isedraf.supervisor", "isedraf.fixedop",
+              # v0.9: the steps of a run and its log. A closed vocabulary on the error stream;
+              # collectors, the launcher and the CLI name steps, nothing reads them back.
+              "isedraf.progress", "isedraf.runlog",
               # D-125 EVAL-002: the installed native control registry, data plus checks.
-              "isedraf.catalog")),
+              "isedraf.catalog",
+              # v0.8 lane A (NORM-034): the one strict JSON reader; bytes in, objects out.
+              "isedraf.strictjson")),
     ("shared", ("isedraf.shared",)),
     ("domain", ("isedraf.accounts", "isedraf.inventory", "isedraf.identity",
                 "isedraf.snapshot", "isedraf.ledger", "isedraf.verify",
@@ -82,23 +87,41 @@ LAYERS = [
                 # It reads and verifies the store and never collects; approve is the only
                 # writer of baselines/.
                 "isedraf.baseline",
+                # v0.9: comparison of two committed runs and the history of a store; it reads
+                # and verifies, never writes, and needs no baseline.
+                "isedraf.compare",
                 # D-129 R1: read-only listing of a store's committed metadata (isedraf list).
                 "isedraf.listing",
                 # v0.7 (owner decision 2026-11-28): read-only verification of a store
                 # (isedraf verify); no lock, no recovery, no write.
                 "isedraf.storecheck",
                 # v0.7.x (owner decision 2026-12-01): the time synchronization section.
-                "isedraf.timesync")),
+                "isedraf.timesync",
+                # v0.8 (owner GO 2026-12-20): the audit subsystem section, declared level.
+                "isedraf.auditsys",
+                # v0.9 (D-76): the recording view, derived from committed sections only.
+                "isedraf.recording",
+                # v0.9 (D-136): the offline register and the text generated from it; the import
+                # of a bundle, which writes one IMPORTED store and never collects.
+                "isedraf.offline", "isedraf.importer")),
     # D-129: the command table (help, reference, completion) is presentation data.
     ("presentation", ("isedraf.report", "isedraf.explain", "isedraf.commands",
-                      "isedraf.summary")),
+                      "isedraf.summary", "isedraf.recordingtext",
+                      # v0.9 (D-136): an export renders a committed run into files.
+                      "isedraf.export")),
     # v0.2 P5b: the Full Audit launcher orchestrates the store and the engine as the CLI
     # does; it sits beside it, above every layer it composes.
-    ("entrypoint", ("isedraf.cli", "isedraf.launcher", "isedraf.fullaudit")),
+    ("entrypoint", ("isedraf.cli", "isedraf.launcher", "isedraf.fullaudit",
+                    # v0.9: runs one user command followed (progress, log, interruption), and
+                    # the terminal form of a comparison and of the history.
+                    "isedraf.followed", "isedraf.compare.command",
+                    # v0.9 (D-136): the commands of the offline route, closed until admitted.
+                    "isedraf.offline.route")),
 ]
 
 # Modules that must perform NO host I/O at all: they take data and return data.
 PURE = ("isedraf.shared.keyvalue", "isedraf.shared.compare", "isedraf.shared.result",
+        "isedraf.shared.text",
         "isedraf.accounts.sources", "isedraf.canonical", "isedraf.status",
         "isedraf.hostpath", "isedraf.textbytes", "isedraf.coverage",
         "isedraf.ssh.sources",
@@ -111,7 +134,14 @@ PURE = ("isedraf.shared.keyvalue", "isedraf.shared.compare", "isedraf.shared.res
         "isedraf.supervisor.protocol", "isedraf.supervisor.contracts",
         "isedraf.evaluate.criteria", "isedraf.explain",
         "isedraf.baseline.profile", "isedraf.baseline.projection",
-        "isedraf.commands", "isedraf.summary", "isedraf.timesync.sources")
+        "isedraf.baseline.parts", "isedraf.compare.delta", "isedraf.compare.findings",
+        "isedraf.commands", "isedraf.summary", "isedraf.timesync.sources",
+        "isedraf.offline.forms",
+        "isedraf.strictjson",
+        "isedraf.auditsys.sources", "isedraf.auditsys.model", "isedraf.auditsys.answers",
+        "isedraf.auditsys.kernel", "isedraf.auditsys.logwindow", "isedraf.auditsys.journal",
+        "isedraf.recording.rules", "isedraf.recording.view", "isedraf.recording.observations",
+        "isedraf.recordingtext")
 
 # D-125 EVAL-001: the report and `explain` render; they never evaluate. Importing the
 # module that creates an evaluation would let a rendering produce a result.
@@ -131,7 +161,7 @@ ACQUISITION = ("isedraf.hostio", "isedraf.inventory.collectors",
                "isedraf.authorizedkeys.acquire", "isedraf.mounts.acquire",
                "isedraf.nss.acquire", "isedraf.hostname.acquire",
                "isedraf.supervisor.perform", "isedraf.supervisor.serve", "isedraf.fixedop",
-               "isedraf.timesync.acquire")
+               "isedraf.timesync.acquire", "isedraf.auditsys.acquire", "isedraf.auditsys.observe")
 
 FAIL = []
 

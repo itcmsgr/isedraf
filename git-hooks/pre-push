@@ -19,7 +19,7 @@ if [ -e "$top/CLAUDE.md" ] || [ -e "$top/docs/architecture/DECISIONS_REGISTER.md
     echo "  Publish through the sanitized release export: scripts/ci/release_export.sh" >&2
     exit 1
 fi
-while read -r local_ref local_sha remote_ref remote_sha; do
+while read -r _ _ remote_ref _; do
     case "$remote_ref" in
         refs/heads/main)
             echo "pre-push: push a branch and open a pull request; main is never pushed directly (D-119)." >&2

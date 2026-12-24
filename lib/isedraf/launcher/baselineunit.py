@@ -5,8 +5,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>
 #
 # Purpose: `sudo isedraf baseline approve`, the in-unit launcher: read, decide, check, write.
-# Implements: D-128, AUTH-034, AUTH-022, AUTH-032, AUTH-033, BASE-003, BASE-007, BASE-011,
-#             BASE-012, BASE-013, STORE-015
+# Implements: D-128, D-140, AUTH-034, AUTH-022, AUTH-032, AUTH-033, BASE-003, BASE-007,
+#             BASE-011, BASE-012, BASE-013, BASE-027, STORE-015
 #
 # Root, inside the audit unit's sandbox, with the AUTH-028 set. It validates the store
 # (AUTH-022), takes the whole-run lock, reads the ledger, the latest committed run and the
@@ -15,7 +15,8 @@
 # baselines/current exist. Host evidence is never parsed here: the reduced approver verifies
 # it and builds the artifact. The root side accepts the answer only when the action is the
 # one it derived and every field it can compute itself - the snapshot and manifest hash it
-# selected, the revision hash (SCOPE-074), the class and the packaged profile - matches;
+# selected, the revision hash (SCOPE-074), the class and the packaged profile - matches, and
+# the tracked sections are that profile's required ones and any of its optional ones (D-140);
 # then it performs BASE-012's writes. No argument: the snapshot is always the latest
 # committed run, and an interrupted approval is completed for the snapshot its ledger
 # record names (D-128).
@@ -28,12 +29,11 @@
 # meta:binaries="setpriv,python3"
 # =============================================================================
 """AUTH-034: the root side of system-store baseline approval."""
-import json
 import signal
 import subprocess
 import sys
 
-from isedraf import canonical, ids, stateroot, summary
+from isedraf import canonical, ids, stateroot, strictjson, summary
 from isedraf.baseline import approve, profile as baseline_profile, revision
 from isedraf.exitcodes import (APPROVAL_REFUSED, OK, RUN_IN_PROGRESS, STATE_ROOT_UNUSABLE,
                                TOOL_INTEGRITY_FAILURE, USAGE_OR_ENGINE)
@@ -74,7 +74,7 @@ def expected(items, artifact, pointer):
         cores = reportunit.verified_cores(by_name)
         sid, ledgered_hash = reportunit.latest_snapshot(cores)
         record = reportunit.baseline_record(cores)
-        envelope = json.loads(by_name["snapshots/%s/manifest.json" % sid].decode("utf-8"))
+        envelope = strictjson.loads(by_name["snapshots/%s/manifest.json" % sid], expect=None)
     except (reportunit.Refused, reportunit.NoCommittedRun, ValueError, KeyError,
             UnicodeDecodeError) as exc:
         raise Refused("the store's metadata cannot be read (%s)" % exc)
@@ -91,6 +91,16 @@ def expected(items, artifact, pointer):
                                  "approved baseline")
     return (approve.RESUME_LEDGER if artifact is not None else approve.NEW), sid, \
         ledgered_hash, None
+
+
+def tracked_conform(tracked, packaged):
+    """AUTH-034: the profile's required sections and any of its optional ones, sorted, and no
+    other name. Which optional ones is evidence: the approver derives it, not this side."""
+    if not isinstance(tracked, list) or not all(isinstance(n, str) for n in tracked):
+        return False
+    names = set(tracked)
+    return (tracked == sorted(names) and names >= set(packaged["required_sections"])
+            and names <= set(packaged["required_sections"]) | set(packaged["optional_sections"]))
 
 
 def check_answer(data, action, sid, manifest_hash, record, artifact):
@@ -114,7 +124,7 @@ def check_answer(data, action, sid, manifest_hash, record, artifact):
     if len(raw) > reportunit.BASELINE_BOUND:
         raise Refused("the artifact exceeds its bound")
     try:
-        obj = json.loads(raw.decode("utf-8"))
+        obj = strictjson.loads(raw, expect=None)
     except (ValueError, UnicodeDecodeError):
         raise Refused("the artifact is not JSON")
     if not isinstance(obj, dict) or canonical.canonical_bytes(obj) != raw:
@@ -137,7 +147,7 @@ def check_answer(data, action, sid, manifest_hash, record, artifact):
         (obj.get("baseline_class"), CLASS),
         (obj.get("profile"), {"object": packaged, "profile_hash": p_hash}),
         (obj.get("required_sections"), packaged["required_sections"]),
-        (obj.get("tracked_sections"), packaged["tracked_sections"]),
+        (tracked_conform(obj.get("tracked_sections"), packaged), True),
         (obj.get("revision_hash"), revision.revision_hash(manifest_hash, p_hash)),
     )
     if any(a != b for a, b in checks):

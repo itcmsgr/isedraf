@@ -147,13 +147,15 @@ and the Batch 4 recording sources are outside v0.2 (§8).
 ## 5. Run mode
 
 **AUTH-009 (D-123, PRIV-005) SHALL** The run modes are `STANDARD_AUDIT` and `FULL_AUDIT`, the
-canonical labels of PRIV-005's Mode B and Mode A. `USER_PRODUCTION` is an artifact class (`STORE-026`)
+canonical labels of PRIV-005's Mode B and Mode A, and, from v0.9 (`D-136`), `OFFLINE_COLLECTION`: neither
+route ran, a script or a person collected on another host. `USER_PRODUCTION` is an artifact class (`STORE-026`)
 and is never used as a run mode.
 
 ```text
 run mode         PRIV-005   artifact classes it may write          report line
 STANDARD_AUDIT   Mode B     DEV, USER_PRODUCTION                   PRIVILEGE LEVEL: UNPRIVILEGED   (frozen, D-117)
 FULL_AUDIT       Mode A     SYSTEM_PRODUCTION                      PRIVILEGE LEVEL: FULL_AUDIT
+OFFLINE_COLLECTION   none (D-136)   IMPORTED                   PRIVILEGE LEVEL: IMPORTED
 ```
 
 `FULL_AUDIT` never writes `DEV` (PRIV-004 refuses `ISEDRAF_STATE_ROOT` under root) or
@@ -200,7 +202,7 @@ This corrects PRIV-009, EXEC-001 and SCOPE-072, which grouped `AmbientCapabiliti
 |---|---|
 | **OD-06** | Narrowed, not closed. The question becomes: does the AUTH-011 model, a root supervisor with a minimal bounding set and an engine reduced to no capability, hold on Debian 12, Ubuntu 24.04, Rocky 9 and AlmaLinux 9, with SELinux enforcing where the distribution defaults to it? It is answered by corpus evidence on the lab VMs (v0.2 phase P6). If any part fails, that operation or that platform stays `BLOCKED`; capabilities are never widened (PRIV-012). |
 | **IQ-024** | Resolved for v0.2: the supervisor is Python standard library, started as `python3 -IB`, with the fixed-operation rule of `docs/roadmap/ROADMAP.md`. A compiled privileged component remains a later, measurement-gated amendment, and CLAUDE.md is not changed. |
-| **IQ-025** | Resolved for v0.2: no audit capability. The `CAP_AUDIT_CONTROL` branch of D-26 and the audit-rules fingerprint of EXEC-004 are deferred until audit evidence (Batch 4) enters scope. The supervisor's bounding set therefore does not include `CAP_AUDIT_CONTROL`. |
+| **IQ-025** | Resolved for v0.2: no audit capability. The `CAP_AUDIT_CONTROL` branch of D-26 and the audit-rules fingerprint of EXEC-004 are deferred until audit evidence (Batch 4) enters scope. The supervisor's bounding set therefore does not include `CAP_AUDIT_CONTROL`. Narrowed 2026-12-20 by D-135: the deferral ends for the audit observation operations of D-135, and `CAP_AUDIT_CONTROL` enters only a separate audit-control probe unit (`AUTH-028`), never the supervisor's bounding set. |
 | **IQ-026** | Resolved for v0.2: the transient `systemd-run` unit of D-27 and PRIV-007 is kept. Its properties are constants in the package's own code, never assembled from configuration or input. systemd is required for `FULL_AUDIT`, which is unsupported elsewhere and never degraded (PRIV-006). Packaged per-class units and non-systemd confinement backends stay with the R1.5-P2 planning contract. |
 | **IQ-027** | Resolved: neither socket activation nor ISEDRAF-invoked sudo. The operator starts the run with `sudo isedraf audit`; sudo used by the operator is not internal sudo (PRIV-002). The run leaves no resident process. |
 | **SCOPE-072 / U-04** | Resolved by AUTH-011. U-04 was correct: `AmbientCapabilities=` grants. PRIV-009 and EXEC-001 are reworded. SCOPE-072's deferral to corpus proof stands. |
@@ -224,7 +226,7 @@ The gate requires this block to agree with `scripts/ci/privileged_operations.jso
 {
   "acquisition_mode_defined": ["CURRENT_IDENTITY", "SUPERVISOR_FIXED_OPERATION"],
   "acquisition_mode_reserved": ["SUPERVISOR_FIXED_OPERATION"],
-  "run_mode": ["STANDARD_AUDIT", "FULL_AUDIT"],
+  "run_mode": ["STANDARD_AUDIT", "FULL_AUDIT", "OFFLINE_COLLECTION"],
   "integrity_level": ["LOCAL_CONSISTENT", "PACKAGE_CONSISTENT", "EXTERNAL_VERIFIED"],
   "operation_id_pattern": "^[a-z][a-z0-9_]*_v[1-9][0-9]*$",
   "operation_status": ["PLANNED", "DESIGN_OPEN", "IMPLEMENTED"],
@@ -275,14 +277,16 @@ not run backwards: `FULL_AUDIT` does not require any source to be `SUPERVISOR_FI
 repairs it.
 
 **AUTH-018 (D-124, SNAP-020, AUTH-009) SHALL** The snapshot records its run mode. `SNAP-020`'s
-`manifest_core` gains the field `run_mode`, with the value `STANDARD_AUDIT` or `FULL_AUDIT`:
+`manifest_core` gains the field `run_mode`, with the value `STANDARD_AUDIT`, `FULL_AUDIT` or
+`OFFLINE_COLLECTION` (`D-136`):
 
 - It is set by the route that ran, never by an operator flag, configuration or environment: the
   unprivileged entry writes `STANDARD_AUDIT`; only the launcher route of `AUTH-019` writes
   `FULL_AUDIT`. The public command line has no option that selects or claims a run mode.
 - `run_mode = FULL_AUDIT` exactly when `state_root = "SYSTEM_PRODUCTION"`; `STANDARD_AUDIT` exactly
-  when `state_root` is `"DEV"` or `"USER_PRODUCTION"` (`AUTH-009`, `STORE-026`). The verifier refuses
-  any other pairing.
+  when `state_root` is `"DEV"` or `"USER_PRODUCTION"` (`AUTH-009`, `STORE-026`); `OFFLINE_COLLECTION`
+  exactly when `state_root` is `"IMPORTED"`, and only `isedraf import` writes it (`D-136`). The verifier
+  refuses any other pairing.
 - It enters `manifest_hash` through `manifest_core` and never `state_hash`. Host state is hashed
   identically in both run modes; the run mode is not host state.
 - A snapshot committed before the field existed (every GA 0.1.x snapshot) has no `run_mode`. It reads
@@ -383,6 +387,39 @@ To export a Full Audit report privately, as your user:
   (umask 077; set -o noclobber; sudo isedraf report > ~/isedraf-report.md)
 ```
 
+**Amended for v0.8 by D-65.** The report route of `AUTH-032` admits three more fixed forms. Every other
+invocation is refused with exit `70` and this message:
+
+```text
+Under sudo or root, ISEDRAF runs only:
+  sudo isedraf audit              Full Audit
+  sudo isedraf report             its report (also --json, --html or --csv)
+  sudo isedraf report --html --framework all   with the framework packs
+  sudo isedraf report --csv --framework all    their items as one table
+  sudo isedraf evaluate           its evaluation
+  sudo isedraf baseline approve   its baseline
+  sudo isedraf list               what the system store holds (also --all)
+Nothing was collected or written. Run every other ISEDRAF command as your
+normal user. Help: sudo isedraf help
+To export a Full Audit report privately, as your user:
+  (umask 077; set -o noclobber; sudo isedraf report > ~/isedraf-report.md)
+```
+
+**Amended for v0.9 by D-142.** The report route of `AUTH-032` admits one more fixed form, and the message
+gains this line after the `--csv --framework all` line:
+
+```text
+  sudo isedraf report --json --framework all   as JSON, for a workbook
+```
+
+**Amended for v0.9 by D-140 items 7 and 8.** The report route admits a named earlier run and a sanitized
+copy (`AUTH-032`), and the message gains these lines after the one above:
+
+```text
+  sudo isedraf report --since SDS-ID   compared with that earlier run
+  sudo isedraf report --html --sanitized   names replaced (also --json)
+```
+
 **AUTH-020 (D-124, EXEC-010, EXEC-011, AUTH-011) SHALL** The launcher is hardened and lives in
 `lib/isedraf/launcher/`, the only package where `os.execv*` is allowed:
 
@@ -402,6 +439,14 @@ To export a Full Audit report privately, as your user:
   and the exit code is unchanged: after either caller-facing sink fails, the outer entry keeps
   consuming both of systemd-run's streams until end of file or until systemd-run has ended and a
   bounded silence has passed, so systemd-run never blocks on a full pipe.
+- **Step markers (amended for v0.9 by D-141).** The unit may name its steps on its stderr with marker
+  lines, `@isedraf-progress 1 <event> <step> <status or -> <operation or ->`, every word from the closed
+  vocabulary of the package. The outer entry takes a line out of the copied bytes only when it is exactly
+  such a marker, names a step of the plan and moves forward in it; it then shows or logs its own text for
+  that step. Any other line is copied unchanged and is never a step. A marker carries no value, grants
+  nothing and decides neither the exit code nor what is said about the commit. No unit property,
+  descriptor, argument, writable path or capability changes. The markers are on since Full Audits
+  on the four platforms of `AUTH-019` showed them (`D-141` item 6).
 - **An interrupted audit is never committed (IQ-063).** systemd-run runs in its own session, so a
   terminal's signals reach only the outer entry. On SIGTERM, SIGHUP or SIGINT the outer entry
   stops the audit unit - `/usr/bin/systemctl kill --kill-whom=all --signal=SIGUSR2` on the unit
@@ -471,6 +516,16 @@ Creation by ISEDRAF uses exclusive, no-follow operations. Package scripts neithe
 
 The ledger gains `baseline_approved` records, appended by the launcher only. The engine identity never
 reaches `baselines/`.
+
+**Amended for v0.9 by D-141.** One more row, within `STORE-025` as amended:
+
+| Path under `/var/lib/isedraf/` | Owner, mode | Created by | Written by |
+|---|---|---|---|
+| `logs/`, each `RUNLOG-*.jsonl` | root:root, directory 0700, files 0600 | outer entry | outer entry only |
+
+A `logs/` that is not of the stated type, owner and mode is never repaired. The outer entry then keeps no
+log and says so once; that alone does not refuse the route, because a log is not evidence. No unit writes
+`logs/`, and the engine identity never reaches it.
 
 **Declared by the package, validated by the launcher, repaired by no one (amended by D-124,
 2026-10-07, `AUTH-027`).** The package declares the root as an empty directory entry of its payload,
@@ -586,9 +641,13 @@ then enters the order. The order before this change was `read_shadow_v1`,
 ```json full-audit-operation-admission
 {
   "order": ["read_shadow_v1", "read_sudoers_graph_v1", "read_sshd_declared_config_v1",
-            "resolve_sshd_effective_config_v1"],
+            "resolve_sshd_effective_config_v1", "read_audit_declared_config_v1",
+            "read_audit_log_window_v1", "read_audit_kernel_status_v1",
+            "read_audit_kernel_rules_v1"],
   "validated": ["read_shadow_v1", "read_sudoers_graph_v1", "read_sshd_declared_config_v1",
-                "resolve_sshd_effective_config_v1"],
+                "resolve_sshd_effective_config_v1", "read_audit_declared_config_v1",
+                "read_audit_log_window_v1", "read_audit_kernel_status_v1",
+                "read_audit_kernel_rules_v1"],
   "next_candidate": null
 }
 ```
@@ -600,8 +659,26 @@ engineering `217cd7c`; evidence held outside the repository, the sha256 of its c
 2026-10-09 (`AUTH-030`; IQ-060, engineering `f15d6a3`; the sha256 of its checksum list
 `b9c06566…e63e`). `resolve_sshd_effective_config_v1` is validated by its four-platform lab proof of
 2026-10-09 (`AUTH-031`; IQ-061, engineering `fd05d38`; the sha256 of its checksum list
-`10885b65…c9d4`). Every operation in the order is validated, so `next_candidate` is `null`. Only the owner
-changes this block: recording an operation as validated, naming the next candidate, or changing the
+`10885b65…c9d4`). Those four were the whole order until 2026-12-22, and `next_candidate` was then
+`null`.
+
+The order grew on 2026-12-22 (owner decision, `D-135` items 12 to 15), the operations without a new
+capability first (`D-135` item 2). `read_audit_declared_config_v1` is validated by its four-platform lab
+proof of 2026-12-22 (engineering `946e0ef1` with the admission change, package `d9315024`; the sha256 of
+its checksum list `6e5517a4…2d0b`). In its round it read the declared configuration as `COLLECTED` on
+Debian 12, Ubuntu 24.04, Rocky 9 and AlmaLinux 9 with the unchanged unit, and the host state compared
+before and after the runs was the same. On Debian 12 that round committed its run and then ended with exit
+`64`: the store held snapshots of an earlier package that named operations this one did not admit, and
+`AUTH-017` refuses such a store. `read_audit_log_window_v1` is validated by its four-platform lab proof
+of 2026-12-23 (package `7532f642`; the sha256 of its checksum list `2c31a206…a126`). uid 0 is the
+authority it uses; the `AUTH-028` set is unchanged and no capability is added. On each platform more than
+3000 reads were made while the log was rotated 25 times, and each gave a whole window; no text of a
+record was in the store, the reports, the unit's journal or the terminal output.
+`read_audit_kernel_status_v1` is validated by the same proof of 2026-12-23, which held every part of
+`D-135` item 8: the capability matrix, the negative tests, ten runs with the same reading, no change of the
+host across the runs, the installation, the upgrade, the removal and a restart, and no denial by SELinux
+or AppArmor. `read_audit_kernel_rules_v1` is validated by the same proof, on the same terms; the evidence
+held as many rules as the kernel listed. The order is complete and `next_candidate` is `null`. Only the owner changes this block: recording an operation as validated, naming the next candidate, or changing the
 order is an owner decision.
 
 **AUTH-026 (D-124, PRIV-008, PRIV-012, AUTH-011) SHALL** Owner corrections of 2026-10-07 to the store
@@ -609,7 +686,14 @@ and the capability candidates:
 
 - **No out-of-path mutation of the state root.** No ISEDRAF process creates, repairs, `chmod`s or
   `chown`s the production state root, or any entry under it, outside the sandboxed Full Audit
-  execution path. The outer entry of `AUTH-019` does not touch it (`PRIV-008`).
+  execution path. The outer entry of `AUTH-019` does not touch it (`PRIV-008`). One exception
+  (`D-141`, v0.9): the outer entry creates `logs/` when it is absent, and in it the run log of
+  `STORE-025`, and removes old run logs as `STORE-025` states, relative to the state root opened with
+  `O_DIRECTORY|O_NOFOLLOW` and checked on that descriptor (owner root, mode 0700, no ACL). It creates no
+  other entry, repairs nothing, never creates the state root and reads no evidence. This applies to every
+  followed root route, the read-only report of `AUTH-032` included: what `AUTH-032` says about writing
+  is about its unit and the evidence. The exception is open since Full Audits on the four
+  platforms of `AUTH-019` showed it (`D-141` item 6).
 - **Provisioning is not evidence mutation.** The package's declaration of the state root is
   provisioning. It happens before ISEDRAF writes any snapshot content, and it creates no evidence.
 - **Candidate is not required is not granted.** A capability named as a candidate (`AUTH-011`) is
@@ -726,6 +810,26 @@ the store and capability decisions follow it:
   registry is not opened by this decision. Each is a separate owner decision. (Written 2026-10-08.
   The owner decision of 2026-10-09 amended `AUTH-025` to admit further operations one at a time; it
   enabled no operation and added no capability.)
+- **The audit-control probe unit (D-135, 2026-12-20).** The set above stays exactly the main
+  unit's bounding set, and `CAP_AUDIT_CONTROL` stays excluded from it, from the supervisor and from
+  the engine. The only admission is a separate, isolated, temporary audit-control probe unit: a
+  transient unit with a constant definition, started by the outer entry once before the main unit,
+  whose bounding set is `CAP_AUDIT_CONTROL` alone and whose no-new-privileges, empty ambient set and
+  fixed `/usr/bin/setpriv` argument vector leave it as its only capability. It runs only the fixed
+  `auditctl -s` and `auditctl -l` contracts of D-135, parses nothing (`AUTH-006`) and ends when the
+  command exits. Its capability is recorded as required only after its own corpus proof on the four
+  platforms above, through the `AUTH-019` route; until then the authority vocabulary is unchanged and
+  neither operation is recorded as validated. If the proof fails, OD-06 reopens for this capability and
+  nothing is widened. The proof of 2026-12-23 passed on the four platforms (`D-135` item 17): the
+  capability is required for the probe unit, and only there. `capability_excluded` describes the main
+  unit and keeps it.
+- **Where the capability may be named (2026-12-22).** The operations of D-135 were registered as
+  `PLANNED`. In `lib/isedraf/launcher/` the capability is named in one place only: the property
+  `CapabilityBoundingSet=CAP_AUDIT_CONTROL` of the probe unit in `probe.py`, as exactly that text.
+  `check-privileged-operations` refuses it in any other file or form there, holds the probe unit to that
+  one capability, an empty ambient set and no-new-privileges, holds its two contracts to the registry,
+  and refuses a supervisor contract for either. The admission of an operation stays under `AUTH-025`,
+  which states since `D-135` items 12 to 15 which of them is admitted and in what order the rest follow.
 
 **AUTH-029 (D-124, AUTH-003, AUTH-006, AUTH-028, IQ-046) SHALL** The contract of
 `read_sudoers_graph_v1` (owner decision 2026-10-09, after the step C measurement recorded as IQ-056).
@@ -845,7 +949,8 @@ read-only Full Audit report (owner decision 2026-10-10: v0.2 must be usable, and
 evidence must not be readable only as root-owned files).
 
 - **One more invocation, nothing else.** Under euid 0 or with `SUDO_USER` set, `isedraf report`, alone
-  or with exactly one of `--json` or `--html`, enters this route on a supported platform. `--save`,
+  or with exactly one of `--json` or `--html`, or in one of the fixed forms that two later items of this
+  requirement add (`D-65`, `D-142`), enters this route on a supported platform. `--save`,
   `--profile` and every other option or argument are refused with exit `70`: nothing under root writes
   a report into the store or reads a path the operator names. Every other root invocation stays refused
   as `AUTH-019` states.
@@ -893,6 +998,53 @@ evidence must not be readable only as root-owned files).
   adds its four declared files to the frame, read as the snapshot's files are. The renderer verifies
   them as `EVAL-005` requires and shows the native results; it never evaluates. Nothing on the
   reduced side names the evaluation that is read.
+- **The CSV and framework forms (`D-65`, 2026-12-22).** The route also admits exactly `isedraf report
+  --csv`, `isedraf report --csv --framework all` and `isedraf report --html --framework all`. The
+  arguments are these, in this order; `all` is a literal, never a name, a list or a path. Every other
+  option, order, value, repetition or addition is refused with exit `70`, `--save`, `--profile` and
+  any other framework identifier included. The form selects one constant word in the unit's argument
+  vector and nothing else changes: no capability, unit property, writable path, fixed operation or
+  exit code is added. The reduced renderer, never the root side, reads the framework packs, and only
+  from the fixed directory of the installed package (`/usr/lib/isedraf/frameworks`). When no pack is
+  installed there, or a pack breaks a rule of its format, the framework forms render nothing, write
+  nothing and exit `64` with the reason. The rules of a pack and the code that renders it are those
+  of the user route.
+- **The JSON form with the framework packs (`D-142`, v0.9).** The route also admits exactly `isedraf report
+  --json --framework all`, in this order, under every rule of the item above: `all` is a literal, nothing
+  may be added, repeated or reordered, the reduced renderer alone reads the packs from the fixed directory,
+  and with no pack installed, or with a pack that breaks a rule, it renders nothing and exits `64` with the
+  reason. The workbook of a Full Audit is made by an ordinary user from this saved JSON report (`OUT-024`);
+  without this form it could not show the framework references. No capability, unit property, writable
+  path, fixed operation or exit code is added.
+- **The previous comparable run (`D-140`, v0.9).** The launcher also reads one earlier snapshot, which
+  no argument selects. From the ledger, newest first, it takes the first earlier committed snapshot whose
+  manifest has the hash its ledger record binds and the same `host_id`, `state_root` and `run_mode` as the
+  reported snapshot. It examines the manifests of at most 20 earlier snapshots, each bounded. It adds that
+  snapshot's declared files, and its newest conforming evaluation, to the frame, read exactly as the
+  reported snapshot's files are, under one bound for the whole frame. It parses no host evidence. The
+  reduced renderer verifies both snapshots completely before it compares them. An earlier snapshot that
+  does not verify is not compared, and the report says so; the reported run is still rendered. No argument,
+  capability, unit property, writable path, fixed operation or exit code is added.
+- **The runs of the history (`D-140` item 5 as amended, v0.9).** After that snapshot the launcher adds, by
+  the same rule and read in the same way, the earlier comparable snapshots that follow it, newest first: at
+  most 20 earlier snapshots in all and at most 64 MiB for those of the history alone. When the run to
+  compare with cannot be read, none is added and no older run takes its place. The reduced renderer verifies
+  each one completely; one that does not verify is named and not used. A run the ledger names and the frame
+  does not carry is shown as not carried, never as absent from the store.
+- **A named earlier run (`D-140` item 7, v0.9).** The forms without `--csv` may be followed by `--since` and
+  one run identifier. The outer entry admits only the fixed shape of a snapshot identifier, which no path
+  has. The root side accepts it only when the ledger records it before the reported snapshot, its manifest
+  has the hash that record binds, and its `host_id`, `state_root` and `run_mode` are those of the reported
+  snapshot. Otherwise, and when it cannot be read or does not verify, no report is rendered (exit `64`):
+  another run never takes its place. This is the one text of the operator that selects what is read.
+- **A sanitized copy (`D-140` item 8, v0.9).** The `--html` and `--json` forms may end with `--sanitized`.
+  The reduced renderer verifies the original evidence first, replaces the personal values as `isedraf
+  export --sanitized` does, renders every format and searches each for what was replaced. The report is
+  written only after the whole search passed. Otherwise nothing is written to standard output, and the
+  exit code is `64`. The copy is labelled as not evidence. The list of the replaced values is not kept.
+- **What these three do not add.** No comparison command, export command, path, profile, output file,
+  capability, unit property, writable path, fixed operation or exit code. The order is fixed: the format,
+  `--framework all`, `--since`, `--sanitized`; everything else is refused with exit `70`.
 
 **AUTH-033 (D-126, D-125, AUTH-019, AUTH-020, AUTH-021, AUTH-022, AUTH-028, AUTH-032) SHALL** The
 system-store evaluation route (owner ruling 2026-11-02 on IQ-074). It evaluates committed Full Audit
@@ -979,6 +1131,11 @@ no collector, no supervisor operation, no capability and no general privileged w
   hash the launcher computes by `SCOPE-074`. A resumed approval's bytes must equal the artifact on disk;
   a completion's bytes must equal the artifact on disk, its digest the record's `artifact_digest`, and
   its revision hash and snapshot the record's. The launcher reads no other field.
+- **Optional parts (amended for v0.9 by D-140).** Under a profile with optional sections the artifact's
+  tracked sections are that profile's required ones and any of its optional ones, sorted, and no other
+  name. Which optional ones they are is evidence, so the launcher does not decide it: the reduced approver
+  derives them (`BASE-027`), and every later comparison re-derives them from the approved snapshot
+  (`BASE-011`) and exits `5` when they differ.
 - **The writes** are `BASE-012`'s, by the launcher, under the lock, with the stop signals blocked from
   the first write: staging in `tmp/`, a link into `baselines/` that never overwrites, the
   `baseline_approved` append, then `current`. Everything is root:root, directories 0700, files 0600.

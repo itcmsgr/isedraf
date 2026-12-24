@@ -55,7 +55,8 @@ def parse(text, source=None, start_ordinal=0, option_policy=None):
     ordinal = start_ordinal
     for number, raw in enumerate(text.split("\n"), start=1):
         line = raw.rstrip("\r")
-        if not line.strip() or line.lstrip().startswith("#"):
+        if not line.strip(textbytes.SPACES) or \
+                line.lstrip(textbytes.SPACES).startswith("#"):
             continue
         record = _line(line, policy)
         record["source_path"] = source
@@ -306,7 +307,7 @@ def _split_options(text):
     unterminated = quoted
     parsed = []
     for item in out:
-        item = item.strip()
+        item = item.strip(textbytes.SPACES)
         if not item:
             continue
         if "=" in item:

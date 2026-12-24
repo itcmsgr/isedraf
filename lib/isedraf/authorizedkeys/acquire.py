@@ -35,7 +35,7 @@
 import os
 
 from .. import coverage, hostio, hostpath, textbytes
-from ..shared import bounded, filemeta, result
+from ..shared import bounded, filemeta, result, text as prose
 from . import model, sources
 
 KEYWORD = "authorizedkeysfile"
@@ -237,7 +237,7 @@ def _candidates(root, home, account, declaration):
         # Never "yes". Whether sshd reaches this declaration for this account depends on
         # connection context, and a Match block's criteria are recorded, not evaluated.
     }
-    if value is None or not value.strip():
+    if value is None or not value.strip(textbytes.SSHD_BLANKS):
         return [dict(base, resolution=model.UNEXPANDED_TOKEN, pattern=None,
                      path=None, observation=None)]
 
@@ -246,7 +246,7 @@ def _candidates(root, home, account, declaration):
                      path=None, observation=None)]
 
     out = []
-    for pattern in value.split():
+    for pattern in textbytes.words(value, blanks=textbytes.SSHD_BLANKS):
         out.append(_candidate(root, home, account, base, pattern))
     return out
 
@@ -413,7 +413,7 @@ def _inside(root, path):
     # The caller owns the resolution; hostpath.contains owns the containment. Keeping
     # them apart is what preserves the frozen distinction between lexical containment and
     # resolved-target containment - the helper must not decide which one is being asked.
-    return hostpath.contains(os.path.realpath(root), os.path.realpath(path))
+    return hostpath.contains(hostio.resolved(root), hostio.resolved(path))
 
 
 def _observe_file(candidate, path, account_ref, records, files, option_policy,
@@ -448,7 +448,7 @@ def _observe_file(candidate, path, account_ref, records, files, option_policy,
         # unreadable. _inside() has already established that the TARGET is in the tree,
         # so following it here reads the collection and not the collector.
         target_set(target, "symlink", True, None)
-        if not os.path.isfile(path):
+        if not os.path.isfile(hostio.os_path(path)):
             target_set(target, "observation", model.FILE_NOT_REGULAR, path)
             return
     elif meta.get("file_type") != "REGULAR":
@@ -558,7 +558,7 @@ def _status(plans, declarations, accounts, inherited=()):
             return (model.NOT_TESTED,
                     "SSH_EVIDENCE_INCOMPLETE: no AuthorizedKeysFile declaration was "
                     "observed because the declared sshd configuration was not fully "
-                    "observed (%s)." % (unseen[0].get("upstream_reason")
+                    "observed (%s)." % (prose.clause(unseen[0].get("upstream_reason"))
                                         or unseen[0]["status"]))
         return (model.NOT_TESTED,
                 "NO_DECLARATION_OBSERVED: the declared sshd configuration carries no "

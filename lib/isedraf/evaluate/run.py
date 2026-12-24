@@ -30,11 +30,10 @@
 # meta:binaries=""
 # =============================================================================
 """EVAL-001..006: evaluate committed evidence and commit one evaluation."""
-import json
 import os
 import shutil
 
-from .. import canonical, catalog, ledger, snapshot, stateroot, verify
+from .. import canonical, catalog, ledger, snapshot, stateroot, strictjson, verify
 from ..baseline import revision as baseline_revision
 from . import criteria, record
 
@@ -77,7 +76,7 @@ def _verified_snapshot(root, snapshot_id, ledgered_hash):
     if problems:
         raise EvaluationRefused("the snapshot does not verify: " + "; ".join(problems))
     raw_manifest = _read(os.path.join(base, "manifest.json"))
-    envelope = json.loads(raw_manifest.decode("utf-8"))
+    envelope = strictjson.loads(raw_manifest, expect=None)
     if envelope.get("manifest_hash") != ledgered_hash:
         raise EvaluationRefused("%s: the manifest hash is not the one its ledger record binds"
                                 % snapshot_id)
@@ -104,16 +103,18 @@ def _section_methods(core, data):
     out = {}
     for path in sorted(p for p in data if p.startswith("sections/")):
         try:
-            section = json.loads(data[path].decode("utf-8"))
+            section = strictjson.loads(data[path], expect=None)
             method = section["method"]
             out[path] = {"schema_version": section["schema_version"],
                          "collector_id": method["collector_id"],
                          "collector_version": method["collector_version"],
                          "parser_version": method["parser_version"],
                          "digest": core["auxiliary_artifacts"][path]}
-        except (ValueError, KeyError, TypeError):
+        except (ValueError, KeyError, TypeError) as exc:
+            # NORM-034: a strict-reader refusal is named (JSON_DUPLICATE_KEY, ...).
+            reason = getattr(exc, "reason", None)
             raise EvaluationRefused("%s does not carry the section envelope this engine "
-                                    "knows" % path)
+                                    "knows%s" % (path, " (%s)" % reason if reason else ""))
     return out
 
 
@@ -155,11 +156,19 @@ def build(root, state_root_class, engine_version, snapshot_id=None,
             raise EvaluationRefused("%s: the record's evidence_pointers are not the facts "
                                     "its evaluator reads" % c["criterion_id"])
         missing = [n for n in needs if n not in data]
-        if missing:
+        # A run from before the audit subsystem section existed is still evaluated: the criteria
+        # that need that section say so, and every other criterion keeps its result.
+        # The same holds for the time section, which is older.
+        version = core.get("engine_version")
+        absent = (missing == [snapshot.AUDITSYS_SECTION]
+                  and not snapshot.auditsys_section_required(version)) or \
+                 (missing == [snapshot.TIME_SECTION]
+                  and not snapshot.time_section_required(version))
+        if missing and not absent:
             raise EvaluationRefused("%s is not an audit run: it has no %s"
                                     % (snapshot_id, ", ".join(missing)))
         try:
-            section = json.loads(data[needs[0]].decode("utf-8"))
+            section = None if absent else strictjson.loads(data[needs[0]], expect=None)
             result, code, reason, observed, evidence = evaluate_one(section, c, digests)
         except (ValueError, criteria.MalformedEvidence) as exc:
             raise EvaluationRefused("%s: malformed evidence: %s" % (c["criterion_id"], exc))

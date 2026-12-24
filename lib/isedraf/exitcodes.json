@@ -1,5 +1,5 @@
 {
-  "$comment": "OUT-001 (D-72): the single source of ISEDRAF exit codes. OWNER-CONTROLLED (CLAUDE.md section 1). Code, documentation and tests are validated against it by scripts/ci/check_exitcodes.py in make check. It consolidates the codes admitted by OUT-001, SCOPE-077, AUTH-023 and AUTH-020, and 68, the dedicated insufficient-space code STORE-022 requires (D-129, assigned 2026-11-15). `reachable` says whether this version can return the code; the comparison and baseline codes are frozen and not reachable before v0.4.",
+  "$comment": "OUT-001 (D-72): the single source of ISEDRAF exit codes. OWNER-CONTROLLED (CLAUDE.md section 1). Code, documentation and tests are validated against it by scripts/ci/check_exitcodes.py in make check. It consolidates the codes admitted by OUT-001, SCOPE-077, AUTH-023 and AUTH-020, and 68, the dedicated insufficient-space code STORE-022 requires (D-129, assigned 2026-11-15), and 69 and 71, the evidence-bundle and export refusals of D-136 (assigned 2026-12-20, reachable from v0.9). `reachable` says whether this version can return the code; the comparison and baseline codes are frozen and not reachable before v0.4.",
   "schema_version": 1,
   "precedence": [5, 4, 6, 3, [2, 1], 0],
   "codes": [
@@ -27,8 +27,12 @@
      "meaning": "the state root cannot be used (missing, not a conforming directory, a link, wrong owner or mode, not writable, unsuitable storage); detected before any collection"},
     {"code": 68, "name": "INSUFFICIENT_SPACE", "reachable": true, "source": "STORE-016, STORE-022, D-129",
      "meaning": "too little free space for the run and a ledger recovery record: refused before any collection, with nothing collected or written; or the filesystem filled during the run, which was not committed. Committed evidence is unchanged and nothing is deleted"},
+    {"code": 69, "name": "EVIDENCE_BUNDLE_REJECTED", "reachable": true, "source": "D-136",
+     "meaning": "an evidence bundle was rejected with a named reason (malformed, over a fixed limit, failing its manifest or digests, or carrying material a snapshot may not keep); nothing was written (v0.9)"},
     {"code": 70, "name": "PRIVILEGE_REFUSED", "reachable": true, "source": "SCOPE-077, SCOPE-071, AUTH-019",
-     "meaning": "root or sudo invocation refused; nothing was collected"}
+     "meaning": "root or sudo invocation refused; nothing was collected"},
+    {"code": 71, "name": "EXPORT_REFUSED", "reachable": true, "source": "D-136",
+     "meaning": "an export was refused with a named reason (the run is not eligible for the export asked for, or a restriction is not met); nothing was written (v0.9)"}
   ],
   "signal_statuses": {
     "$comment": "Not ISEDRAF codes: the shell convention 128 + N that the Full Audit outer entry returns after an interruption, and the status a unit stopped before it could handle the stop ends with (AUTH-020, IQ-063). Numerically above 64; they never mean a usage or engine error.",
@@ -49,11 +53,19 @@
     "isedraf audit": [0, 2, 64, 66, 67, 68, 70],
     "isedraf inventory": [0, 2, 64],
     "isedraf list": [0, 64, 67, 70],
+    "isedraf recording": [0, 64, 67, 70],
+    "isedraf compare": [0, 64, 67, 70],
     "isedraf verify": [0, 64, 66, 67, 70],
     "isedraf report": [0, 2, 64, 70],
     "isedraf evaluate": [0, 5, 64, 66, 67, 70],
     "isedraf baseline approve": [0, 5, 64, 65, 66, 67, 70],
     "isedraf explain": [0, 64, 70],
+    "isedraf collector generate": [0, 64, 70],
+    "isedraf import": [0, 2, 64, 66, 67, 68, 69, 70],
+    "isedraf imported list": [0, 64, 67, 70],
+    "isedraf imported evaluate": [0, 64, 66, 67, 70],
+    "isedraf imported report": [0, 2, 64, 67, 70],
+    "isedraf export": [0, 64, 66, 67, 68, 70, 71],
     "isedraf (usage error)": [64],
     "sudo isedraf": [0],
     "sudo isedraf --help": [0],

@@ -360,9 +360,12 @@ class AtInclude(Base):
 
     def test_the_section_records_its_own_parser_version(self):
         from isedraf import audit
-        self.assertEqual(audit.METHODS["pam"]["parser_version"], "2")
-        self.assertEqual(set(m["parser_version"] for n, m in audit.METHODS.items() if n != "pam"),
-                         {"1"})
+        self.assertEqual(audit.METHODS["pam"]["parser_version"], "3")
+        # Every other section keeps version 1, except those that changed in v0.8 and v0.9.
+        self.assertEqual(dict((n, m["parser_version"]) for n, m in audit.METHODS.items()
+                              if n != "pam" and m["parser_version"] != "1"),
+                         {"auditsys": "3", "sudo": "2", "ssh": "2", "loginpolicy": "2",
+                          "mounts": "2", "inventory": "2", "authorizedkeys": "2", "time": "2"})
 
 
 if __name__ == "__main__":

@@ -29,7 +29,6 @@ import json
 import os
 import re
 import shutil
-import stat
 import sys
 import tempfile
 import unittest
@@ -106,6 +105,12 @@ class IncludeGraph(Fixture):
                           **{"etc__sudoers.d__10-one": "Defaults env_reset\n",
                              "etc__sudoers.d__20-two": "Defaults !visiblepw\n"})
         self.assertEqual(len(self.kinds(ev, "DEFAULTS")), 2)
+
+    def test_a_tab_separates_an_include_from_its_target(self):
+        for word in ("#includedir", "@includedir"):
+            ev = self.collect("%s\t/etc/sudoers.d\n" % word,
+                              **{"etc__sudoers.d__10-one": "Defaults env_reset\n"})
+            self.assertEqual(len(self.kinds(ev, "DEFAULTS")), 1, word)
 
     def test_includedir_ordering_is_deterministic_and_declared(self):
         ev = self.collect("#includedir /etc/sudoers.d\n",

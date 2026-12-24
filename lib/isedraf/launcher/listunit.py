@@ -43,7 +43,7 @@ from isedraf.evaluate import record
 from isedraf.launcher import reportunit, store
 
 SCOPES = ("newest", "all")
-SDS_RE = re.compile(r"^SDS-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{16}$")
+SDS_RE = re.compile(r"^SDS-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{16}\Z")
 NAMES_BOUND = 100000
 # At most this many entries are read from evaluations/ or snapshots/: a bound on the work of a
 # listing, far above any store the lab has measured.

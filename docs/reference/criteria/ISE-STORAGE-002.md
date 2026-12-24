@@ -124,7 +124,7 @@ Delta           per run, in the Baseline comparison of the evaluation and of
 
 Verified on (matrix 7aea7e19d7ff)
   debian 12 amd64, Full Audit, build 78e5f5f
-    unchanged host: PASS, independently confirmed
+    unchanged host: PASS, independently confirmed, NEEDS_RECHECK
   Fixture, tests/test_criteria_d134.py
-    /dev/shm mounted rw,nosuid, without nodev: FAIL, by fixture
+    /dev/shm mounted rw,nosuid, without nodev: FAIL, by fixture, NEEDS_RECHECK
 ```

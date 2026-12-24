@@ -25,6 +25,8 @@
 """Pure parsers and the answer rule of the time synchronization section."""
 import re
 
+from .. import textbytes
+
 REPORTED_SYNCHRONIZED = "REPORTED_SYNCHRONIZED"
 REPORTED_NOT_SYNCHRONIZED = "REPORTED_NOT_SYNCHRONIZED"
 NOT_ESTABLISHED = "NOT_ESTABLISHED"
@@ -36,41 +38,48 @@ NONE = "none"
 
 _UNITS_NS = {"ns": 1, "us": 1000, "µs": 1000, "ms": 1000000, "s": 1000000000,
              "min": 60000000000}
-_DURATION = re.compile(r"^([+-]?)(\d+(?:\.\d+)?)(ns|us|µs|ms|s|min)?$")
+_DURATION = re.compile(r"^([+-]?)([0-9]+(?:\.[0-9]+)?)(ns|us|µs|ms|s|min)?$")
+
+
+def _scaled(number, factor):
+    """number times factor as an integer that evidence can hold (NORM-034), or None."""
+    value = float(number) * factor
+    return int(round(value)) if abs(value) < 2 ** 63 else None
 
 
 def duration_ns(text):
     """'+971.531ms', '785us', '0', '1.037693s' -> signed integer nanoseconds, or None."""
     if text is None:
         return None
-    token = text.strip().split()[0] if text.strip() else ""
+    token = (textbytes.words(text) or [""])[0]
     match = _DURATION.match(token)
     if not match:
         return None
     sign, number, unit = match.groups()
     if unit is None and float(number) != 0:
         return None                          # a bare non-zero number has no unit to trust
-    value = int(round(float(number) * _UNITS_NS[unit or "ns"]))
-    return -value if sign == "-" else value
+    value = _scaled(number, _UNITS_NS[unit or "ns"])
+    return -value if value and sign == "-" else value
 
 
 def _seconds_ns(text):
     """'0.049546786 seconds' or '+0.000001460 seconds' -> signed nanoseconds, or None."""
-    match = re.match(r"^([+-]?\d+(?:\.\d+)?)\s+seconds?\b", (text or "").strip())
-    return int(round(float(match.group(1)) * 1e9)) if match else None
+    match = re.match(r"^([+-]?[0-9]+(?:\.[0-9]+)?)\s+seconds?\b",
+                     (text or "").strip(textbytes.SPACES))
+    return _scaled(match.group(1), 1e9) if match else None
 
 
 def parse_key_value(text):
     """`timedatectl show`: KEY=VALUE lines -> {key: value}; malformed lines listed."""
     values, malformed = {}, []
-    for line in (text or "").splitlines():
-        if not line.strip():
+    for line in textbytes.lines(text or ""):
+        if not line.strip(textbytes.SPACES):
             continue
         key, sep, value = line.partition("=")
-        if not sep or not key.strip():
+        if not sep or not key.strip(textbytes.SPACES):
             malformed.append(line)
             continue
-        values[key.strip()] = value.strip()
+        values[key.strip(textbytes.SPACES)] = value.strip(textbytes.SPACES)
     return values, malformed
 
 
@@ -89,11 +98,11 @@ def parse_chronyc_tracking(text):
     out = {"reference_id": None, "reference_name": None, "stratum": None, "leap_status": None,
            "offset_ns": None, "last_offset_ns": None, "root_delay_ns": None,
            "root_dispersion_ns": None, "update_interval_ms": None, "malformed": []}
-    for line in (text or "").splitlines():
-        if not line.strip():
+    for line in textbytes.lines(text or ""):
+        if not line.strip(textbytes.SPACES):
             continue
         key, sep, value = line.partition(":")
-        key, value = key.strip(), value.strip()
+        key, value = key.strip(textbytes.SPACES), value.strip(textbytes.SPACES)
         if not sep:
             out["malformed"].append(line)
             continue
@@ -105,17 +114,17 @@ def parse_chronyc_tracking(text):
             else:
                 out["malformed"].append(line)
         elif key == "Stratum":
-            if value.isdigit():
-                out["stratum"] = int(value)
-            else:
+            out["stratum"] = textbytes.number(value)
+            if out["stratum"] is None:
                 out["malformed"].append(line)
         elif key == "Leap status":
             out["leap_status"] = value or None
         elif key == "System time":
             # local - reference: "slow of NTP time" is negative, "fast" positive.
-            m = re.match(r"^(\d+(?:\.\d+)?)\s+seconds\s+(slow|fast)\s+of\s+NTP\s+time$", value)
-            if m:
-                magnitude = int(round(float(m.group(1)) * 1e9))
+            m = re.match(r"^([0-9]+(?:\.[0-9]+)?)\s+seconds\s+(slow|fast)\s+of\s+NTP\s+time$",
+                         value)
+            magnitude = _scaled(m.group(1), 1e9) if m else None
+            if magnitude is not None:
                 out["offset_ns"] = -magnitude if m.group(2) == "slow" else magnitude
             else:
                 out["malformed"].append(line)
@@ -129,22 +138,23 @@ def parse_chronyc_tracking(text):
         elif key == "Root dispersion":
             out["root_dispersion_ns"] = _seconds_ns(value)
         elif key == "Update interval":
-            m = re.match(r"^(\d+(?:\.\d+)?)\s+seconds?$", value)
-            out["update_interval_ms"] = int(round(float(m.group(1)) * 1000)) if m else None
+            m = re.match(r"^([0-9]+(?:\.[0-9]+)?)\s+seconds?$", value)
+            out["update_interval_ms"] = _scaled(m.group(1), 1000) if m else None
     return out
 
 
-_SOURCE_LINE = re.compile(r"^([\^=#])([*+\-?xz~])\s+(\S+)\s+(\d+)\s+(-?\d+)\s+([0-7]+)\s+(\S+)")
+_SOURCE_LINE = re.compile(r"^([\^=#])([*+\-?xz~])\s+(\S+)\s+([0-9]{1,9})\s+(-?[0-9]+)\s+([0-7]+)"
+                          r"\s+(\S+)")
 
 
 def parse_chronyc_sources(text):
     """`chronyc -n sources` -> ([{mode, state, name, stratum, reach}], malformed)."""
     rows, malformed, body = [], [], False
-    for line in (text or "").splitlines():
+    for line in textbytes.lines(text or ""):
         if line.startswith("====="):
             body = True
             continue
-        if not body or not line.strip():
+        if not body or not line.strip(textbytes.SPACES):
             continue
         m = _SOURCE_LINE.match(line)
         if not m:
@@ -164,11 +174,11 @@ def parse_timesync_status(text):
     out = {"server_address": None, "server_name": None, "stratum": None, "leap": None,
            "root_distance_ns": None, "reported_offset_ns": None, "offset_ns": None,
            "packet_count": None, "malformed": []}
-    for line in (text or "").splitlines():
-        if not line.strip():
+    for line in textbytes.lines(text or ""):
+        if not line.strip(textbytes.SPACES):
             continue
         key, sep, value = line.partition(":")
-        key, value = key.strip(), value.strip()
+        key, value = key.strip(textbytes.SPACES), value.strip(textbytes.SPACES)
         if not sep:
             out["malformed"].append(line)
             continue
@@ -177,8 +187,8 @@ def parse_timesync_status(text):
             if m:
                 out["server_address"] = None if m.group(1) == "n/a" else m.group(1)
                 out["server_name"] = m.group(2) or None
-        elif key == "Stratum" and value.isdigit():
-            out["stratum"] = int(value)
+        elif key == "Stratum":
+            out["stratum"] = textbytes.number(value)
         elif key == "Leap":
             out["leap"] = value or None
         elif key == "Root distance":
@@ -190,7 +200,7 @@ def parse_timesync_status(text):
             else:
                 out["offset_ns"] = -out["reported_offset_ns"]
         elif key == "Packet count":
-            out["packet_count"] = int(value) if value.isdigit() else None
+            out["packet_count"] = textbytes.number(value)
     return out
 
 
@@ -202,30 +212,30 @@ CHRONY_FILE_DIRECTIVES = ("sourcedir", "confdir", "include")
 def parse_chrony_conf(text):
     """-> [(lineno, directive, argument)] for the supported directives; others are ignored."""
     out = []
-    for number, line in enumerate((text or "").splitlines(), 1):
-        stripped = line.strip()
+    for number, line in enumerate(textbytes.lines(text or ""), 1):
+        stripped = line.strip(textbytes.SPACES)
         if not stripped or stripped.startswith(("#", "!", ";", "%")):   # chrony comment lines
             continue
-        parts = stripped.split(None, 1)
+        parts = textbytes.words(stripped, 1)
         directive = parts[0].lower()
         if directive in CHRONY_SOURCE_DIRECTIVES + CHRONY_FILE_DIRECTIVES:
-            out.append((number, directive, parts[1].strip() if len(parts) > 1 else ""))
+            out.append((number, directive, parts[1] if len(parts) > 1 else ""))
     return out
 
 
 def parse_timesyncd_conf(text):
     """-> [(lineno, key, value)] for NTP= and FallbackNTP= inside [Time]."""
-    out, section = [], None
-    for number, line in enumerate((text or "").splitlines(), 1):
-        stripped = line.strip()
+    out, section, blanks = [], None, textbytes.SYSTEMD_BLANKS
+    for number, line in enumerate(textbytes.systemd_lines(text or ""), 1):
+        stripped = line.strip(blanks)
         if not stripped or stripped.startswith(("#", ";")):
             continue
         if stripped.startswith("[") and stripped.endswith("]"):
             section = stripped[1:-1]
             continue
         key, sep, value = stripped.partition("=")
-        if section == "Time" and sep and key.strip() in ("NTP", "FallbackNTP"):
-            out.append((number, key.strip(), value.strip()))
+        if section == "Time" and sep and key.strip(blanks) in ("NTP", "FallbackNTP"):
+            out.append((number, key.strip(blanks), value.strip(blanks)))
     return out
 
 

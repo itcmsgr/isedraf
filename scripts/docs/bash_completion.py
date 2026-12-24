@@ -50,8 +50,8 @@ HEADER = """\
 #
 # Static: completes commands, each command's own options, the installed criterion IDs and,
 # after `help`, command names. It runs no isedraf, reads no evidence store and never offers
-# a snapshot ID. Only path options (--root, --profile, --source) complete file or directory
-# names. It uses bash builtins only, so it also works when sourced without the
+# a snapshot ID. Only path options (--root, --profile, --source, --from-json) complete file or
+# directory names. It uses bash builtins only, so it also works when sourced without the
 # bash-completion package.
 #
 # meta:type="completion"

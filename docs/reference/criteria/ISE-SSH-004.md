@@ -112,19 +112,19 @@ Delta           per run, in the Baseline comparison of the evaluation and of
 
 Verified on (matrix 7aea7e19d7ff)
   debian 12 amd64, Full Audit, build 92f579e
-    unchanged host: PASS, independently confirmed
+    unchanged host: PASS, independently confirmed, NEEDS_RECHECK
   rocky 9.7 x86_64, Full Audit, build 92f579e
-    unchanged host: PASS, independently confirmed
+    unchanged host: PASS, independently confirmed, NEEDS_RECHECK
   debian 12 amd64, Full Audit, build bf0c0a6
     unchanged host after the upgrade from 0.5.0: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
   ubuntu 24.04 amd64, Full Audit, build bf0c0a6
     unchanged host after the upgrade from 0.5.0: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
   rocky 9.7 x86_64, Full Audit, build bf0c0a6
     unchanged host after the upgrade from 0.5.0: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
   almalinux 9.7 x86_64, Full Audit, build bf0c0a6
     unchanged host after the upgrade from 0.5.0: PASS, ran, not independently
-      verified
+      verified, NEEDS_RECHECK
 ```

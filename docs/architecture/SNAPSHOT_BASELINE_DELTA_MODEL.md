@@ -196,6 +196,13 @@ source, uptime and synchronization state are observations of that collection onl
 audit run from `0.7.1-dev` in the project's version order; an identity run is not concerned, and an
 earlier audit run without it verifies. No vector byte changes.
 
+**Audit subsystem section (`D-115`, extended 2026-12-20).** `sections/auditsys.json` holds the Linux
+audit subsystem evidence of `D-135` in four independent levels (declared, active, observed, operational
+health), each with its own collection status and reason. It is bound the same way and enters neither
+`state_hash` nor any field that decides baseline comparability. It is required per audit run from
+`0.8.0-dev` in the project's version order; an identity run is not concerned, and an earlier audit run
+without it verifies and shows no change for it. No vector byte changes.
+
 Three identities remain distinct and SHALL NOT be conflated:
 
 ```text
@@ -292,10 +299,18 @@ snapshot_manifest_core:
     snapshot_id           string   (SNAP-019)
     run_id                string   (SNAP-019)
     created_at            string   (SNAP-019)
-    state_root            string   "DEV" | "USER_PRODUCTION" | "SYSTEM_PRODUCTION" — the literal
+    state_root            string   "DEV" | "USER_PRODUCTION" | "SYSTEM_PRODUCTION" | "IMPORTED" — the literal
                           spellings of PRIV-004 and STORE-026 (D-116), never a restatement
                           (Y-03). PROVENANCE.
     engine_version        string  the VERSION file verbatim; W1-A literal "0.0.0-pre"   (Y-08)
+    import_provenance     object   present exactly when state_root is "IMPORTED" (D-136), and then with
+                          exactly: schema_version (1), evidence_origin ("IMPORTED"), collection_method
+                          ("OFFLINE_SCRIPTED" | "OFFLINE_MANUAL"), collector_version, collector_script
+                          (string | null), register_version, register_digest, bundle_digest,
+                          bundle_run_id, host_id_derivation, collected_as_root (boolean),
+                          collection_started_claimed, collection_finished_claimed, imported_at,
+                          transferred_by (string | null). PROVENANCE. The claimed times are the
+                          collected host's statement; created_at is the time of the import.
     sections              object, keys sorted
 
 sections.host_identity:
@@ -313,7 +328,8 @@ manifest_hash = HASH_FRAME_V1("ISEDRAF:SNAPSHOT-MANIFEST:V1",
 ```
 
 Stored `manifest.json` is **`canonical_bytes`** of `{"manifest_core": ..., "manifest_hash": "sha256:..."}`
-(Y-12). Every key is mandatory and present — optionality would change the bytes. `profile_id` and
+(Y-12). Every key is mandatory and present — optionality would change the bytes; `import_provenance`
+is mandatory in an `IMPORTED` snapshot and refused in every other (`D-136`). `profile_id` and
 `profile_version` are **absent in W1-A**: there is no profile until W1-B.
 
 **SNAP-021 (Y-06, W1-A) SHALL** **A W1-A snapshot directory contains these three things and nothing
@@ -635,6 +651,23 @@ not `COLLECTED` refuses approval with `INCOMPLETE_FOR_BASELINE`, exit `65`; an u
 cannot read `/etc/shadow`, is therefore refused on a real host. The profile is never narrowed to what a
 host can collect (`BASE-026`).
 
+**Amended for v0.9 by D-140.** The default profile of a new approval is `v0.9-default-1`
+(`SCOPE-073` as amended): `accounts`, `host_identity`, `loginpolicy`, `pam` and `ssh` required;
+`auditsys.declared`, `mounts.declared` and `sudo` optional. The profile of an evaluation is the profile
+of the baseline in force, read from the verified revision, and not the release default. A required
+section that is not `COLLECTED` refuses approval with `INCOMPLETE_FOR_BASELINE`, exit `65`. The profile
+is never narrowed to what a host can collect (`BASE-026`): its required set is the same on every host.
+
+**BASE-027 (D-140, NEW) SHALL** **An optional part is tracked by evidence, never by choice.** The
+`tracked_sections` of a first approval are the profile's required sections and every optional section or
+part that the approved snapshot holds `COLLECTED` with a state that can be stated (`DELTA-007`). No
+option, prompt or setting changes that set. An optional part that does not join it is named, with its
+status and reason, in the approval's output and in every report that uses the baseline: "not tracked by
+this baseline". `BASE-011` re-derives the set from the verified snapshot and profile, so an artifact that
+drops or adds a part does not verify (exit `5`). From then on `BASE-022` to `BASE-025` apply unchanged: a
+tracked optional part that becomes unavailable is `NOT_COMPARABLE` and gives exit `2`; a part that was not
+tracked never forces exit `2` and is never adopted later without an explicit policy event.
+
 **BASE-013 (D-127, NEW) SHALL** **Approval refusals, in order.** `isedraf baseline approve <SDS-id>`
 checks, first failure wins, nothing written: root or sudo (`70`); a state root that cannot be resolved
 (`64`); a `USER_PRODUCTION` root that is not the user's own conforming directory (`67`); a store with no
@@ -844,6 +877,17 @@ frozen `state_hash` (`IDENT-002`). Limitation: fields the existing tables classi
 as `loginpolicy` `family` and `source_path`, do not participate; changing that is a classification
 change (`SCOPE-047`).
 
+**Amended for v0.9 by D-140.** Four more states use the same projection. `sudo` and `pam` project
+`evidence.records`, with `projection_version` 1. `mounts.declared` projects
+`evidence.provenance.declared.records`. `auditsys.declared` projects `evidence.files` (prefix
+`file.`), `evidence.daemon_settings` (`daemon.`) and `evidence.rules` (`rule.`). A dotted name is one
+part of a section, with its own collection status and state. The state of a part is
+`HASH_FRAME_V1("ISEDRAF:STATE:V1", canonical_bytes({"parts_version": 1, "part": P, "lists": {...}}))`.
+Its status is the status of its own source, so `auditsys.declared` can be `COLLECTED` while the section
+is `PARTIAL`. The entries of `mounts.declared` are sorted by mount target, and entries of one target
+keep their recorded order. Every other list keeps its recorded order. `DELTA-006` applies to a tracked
+part as to a section: one entity keyed by its name.
+
 **DELTA-008 (D-127, NEW, provisional) SHALL** **The section method fingerprint.**
 `"sha256:" + SHA-256(canonical_bytes({projection_version, section, schema_version, collector_id,
 collector_version, parser_version, classification}))`, the method elements as the section records them
@@ -874,15 +918,38 @@ belong to later sets and are **not created**; the entries below are annotated
 `isedraf baseline approve` creates it; preparing a state root never does. `baselines/events/` stays
 deferred.
 
+**Amended for v0.9 by D-141.** `logs/` is admitted. It holds one run log per followed run,
+`RUNLOG-<YYYYMMDDTHHMMSSZ>-<16 hex>.jsonl`: directory 0700, files 0600, owned by the store's owner,
+created exclusively and without following links, relative to a directory opened and checked on its
+descriptor; a directory that fails the check is refused, never repaired. A run log is **not evidence**:
+it is outside every snapshot, the ledger and every hash, no comparison or evaluation reads it, and a
+failure to create or write it is reported once and changes neither the result nor the exit code. Its
+lines hold only UTC time, elapsed time, operation, step, event, status, duration, exit code, signal name
+and the fixed name of a tool or operation, from a closed vocabulary; never a collected value, a file's
+content, an account name, a host name, a path from the host's data, an audit record or an environment
+value. One log is at most 256 KiB. A statement that nothing was written, in this set or in a message, is
+about evidence; a run log may exist.
+
+When a run creates its log and more than 20 are present, that same code removes the oldest beyond 20. It
+removes only regular files with one link, owned by the store's owner, whose whole name has the form
+above, inside the checked `logs/`. Nothing else in the store is ever deleted by it, and `STORE-012`,
+`STORE-014` and `STORE-018` stay as they are.
+
+**Amended for v0.9 by D-136.** `exports/` and `imports/` are admitted in a `USER_PRODUCTION` root.
+`exports/` is created only by `isedraf export` and `imports/` only by `isedraf import`; preparing a
+state root never creates either. No ledger event is added: an import is `snapshot_committed` in the
+ledger of its own store.
+
 **STORE-001 (D-49) SHALL** Root `/var/lib/isedraf/` mode 0700, containing:
-`host/ baselines/ snapshots/ evaluations/ acceptances/ reports/ exports/ tmp/ ledger/ .lock`,
+`host/ baselines/ snapshots/ evaluations/ acceptances/ reports/ exports/ tmp/ logs/ ledger/ .lock`,
 where `host/` holds `host.json` (identity state) and `anchor.key` (the per-install HMAC key, mode 0600,
 created `O_NOFOLLOW|O_EXCL`, **not collected in W1** — W-29), `ledger/` holds `segment-NNNNNN.jsonl`
 (D-99) and `baselines/` holds `BL-NNNNNN.json`,
 `baselines/events/BE-*.json` and `baselines/current` (U-16). This is the **single normative statement of
-storage layout** (`NRM-001`); no other document restates it.
+storage layout** (`NRM-001`); no other document restates it. A `USER_PRODUCTION` root also holds `imports/`
+(`STORE-026`, `D-136`).
 
-**STORE-026 (D-116, NEW) SHALL** **Three artifact classes, never confusable.** Every artifact carries
+**STORE-026 (D-116, NEW) SHALL** **Four artifact classes, never confusable.** Every artifact carries
 exactly one `state_root` literal, and the literal names the class:
 
 | Class | `state_root` | Root | Owner, modes | Privilege |
@@ -890,10 +957,18 @@ exactly one `state_root` literal, and the literal names the class:
 | `DEV` | `"DEV"` | `ISEDRAF_STATE_ROOT` (`PRIV-004`, unchanged) | the invoking UID | UNPRIVILEGED |
 | `USER_PRODUCTION` | `"USER_PRODUCTION"` | `$XDG_STATE_HOME/isedraf/` when `XDG_STATE_HOME` is an absolute path, otherwise `~/.local/state/isedraf/` | the invoking UID; directories 0700, files 0600 | UNPRIVILEGED |
 | `SYSTEM_PRODUCTION` | `"SYSTEM_PRODUCTION"` | `/var/lib/isedraf/` (`STORE-001`) | root; 0700 | privileged, `DEFERRED_TO_FREEZE_SET_2` (`SCOPE-072`) |
+| `IMPORTED` | `"IMPORTED"` | `<USER_PRODUCTION root>/imports/<host>/`, one per collected host (`D-136`) | the invoking UID; directories 0700, files 0600 | the collected host's own statement; never a baseline |
 
 **Amended for v0.2 by D-124.** The `SYSTEM_PRODUCTION` row is no longer deferred: its owners,
 modes, creators and writers are fixed by `AUTH-022`, its run mode is `FULL_AUDIT` (`AUTH-018`), and it
 is written only through the route of `AUTH-019`.
+
+**Amended for v0.9 by D-136.** The `IMPORTED` row is the fourth class; until v0.9 there were three. An
+`IMPORTED` root is created only by `isedraf import`, never under euid 0, with `SUDO_USER` set, or below a
+`DEV` root. `<host>` is the 64 hexadecimal digits of the bundle's `host_id`, or `unidentified-` and the
+digest of the bundle when it has none. Its run mode is `OFFLINE_COLLECTION` (`AUTH-018`). It is evaluated
+by the same rules, is never approved as or promoted to a baseline, and is shown as `IMPORTED` on every
+surface.
 
 Each root holds `STORE-001`'s layout, within the subset `STORE-025` permits; it is not restated here.
 The class is fixed by how the root was selected, never inferred from a path, and never changes during

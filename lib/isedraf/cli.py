@@ -29,10 +29,18 @@ from . import (ENGINE_VERSION, identity, inventory, ledger, report, snapshot,
                stateroot, storecheck, verify)
 from . import audit as audit_mod
 from . import catalog, commands, explain as explain_mod, listing, space, summary
+from . import followed, progress, runlog
+from .shared import text as prose
+from .shared.text import visible
+from . import recordingtext, strictjson
+from .recording import observations as recording_observations, view as recording_view
+from .offline import route as offline_route
 from .catalog import verification
+from .compare import command as compare_command
 from .baseline import approve as baseline_approve
 from .baseline import revision as baseline_revision
 from .evaluate import run as evaluate_run
+from .report import workbook
 from .exitcodes import (APPROVAL_REFUSED, INCOMPLETE, INSUFFICIENT_SPACE, OK, PRIVILEGE_REFUSED,
                         RUN_IN_PROGRESS, STATE_ROOT_UNUSABLE, TOOL_INTEGRITY_FAILURE,
                         USAGE_OR_ENGINE)
@@ -53,6 +61,7 @@ def _fit(line):
     """One `  label : value` line within the terminal rule: when it would pass 80 columns, the
     label stands on its line and the value follows, indented, wrapped by words (an identifier,
     path or digest is one word and stays whole)."""
+    line = visible(line)
     if summary.within_terminal(line):
         return [line]
     label, sep, value = line.partition(" : ")
@@ -71,7 +80,12 @@ class _Fitted(object):
         self.out, self.pending = out, ""
 
     def write(self, text):
-        self.pending += text
+        """One line, with the empty line before it when there is one. A line break inside it came
+        with a value (a mount point can hold one) and must not start a line of its own."""
+        line = text.lstrip("\n")
+        end = "\n" if line.endswith("\n") else ""
+        self.pending += text[:len(text) - len(line)] + (
+            line[:len(line) - len(end)].replace("\n", "\\x0a") + end)
         while "\n" in self.pending:
             line, self.pending = self.pending.split("\n", 1)
             self.out.write("\n".join(_fit(line)) + "\n")
@@ -186,7 +200,7 @@ def _identity_lines(ident, state_root_class, out):
 
 def _refused(exc, err):
     """SCOPE-071's message verbatim (frozen); it already says what to do."""
-    err.write("isedraf: %s\n" % exc)
+    err.write(visible("isedraf: %s\n" % exc))
 
 
 def cmd_identity(args, out=None, err=None):
@@ -209,6 +223,7 @@ def _commit_run(identity_source, audit_root, err):
     collected there once and travels in the same bundle (D-115), committed by the same
     atomic rename and ledger append (D-50) - there is no second commit mechanism.
     """
+    progress.begin("store")
     try:
         root, state_root_class = stateroot.resolve()
     except stateroot.PrivilegeRefused as exc:
@@ -250,6 +265,7 @@ def _commit_run(identity_source, audit_root, err):
         err.write(summary.refusal(str(exc), NOTHING_COLLECTED))
         return STATE_ROOT_UNUSABLE
 
+    progress.begin("ledger")
     try:
         with stateroot.RunLock(root):
             refused = _recover_ledger(root, state_root_class, err)
@@ -263,9 +279,11 @@ def _commit_run(identity_source, audit_root, err):
                           "ledger (SNAP-018)\n" % len(orphans))
                 return INCOMPLETE
 
+            progress.begin("identity")
             ident = identity.collect(identity_source)
             sections, run_status = (audit_mod.collect(audit_root) if audit_root is not None
                                     else (None, None))
+            progress.begin("commit")
             created_at, snapshot_id, run_id, event_id = snapshot.new_ids()
             limits = (audit_mod.evidence_limits(sections, audit_root)
                       if audit_root is not None else None)
@@ -274,12 +292,15 @@ def _commit_run(identity_source, audit_root, err):
                                    coverage_manifest=limits, sections=sections,
                                    run_mode=stateroot.RUN_MODE_OF_CLASS[state_root_class],
                                    runtime=snapshot.runtime_object())
-            snapshot.commit(root, built, snapshot_id)
-            core, _core_canonical, record_hash = ledger.build_record(
-                root, snapshot_id, built["manifest_hash"], event_id, created_at,
-                state_root_class)
-            ledger.append(root, core, record_hash)
+            with progress.uninterrupted():
+                snapshot.commit(root, built, snapshot_id)
+                core, _core_canonical, record_hash = ledger.build_record(
+                    root, snapshot_id, built["manifest_hash"], event_id, created_at,
+                    state_root_class)
+                ledger.append(root, core, record_hash)
+                progress.committed()
 
+            progress.begin("verify")
             problems = verify.verify_store(root)
     except stateroot.RunInProgress as exc:
         # AUTH-023: 66, and nothing was collected or written.
@@ -305,6 +326,7 @@ def _commit_run(identity_source, audit_root, err):
         for p in problems:
             err.write("  %s\n" % p)
         return USAGE_OR_ENGINE
+    progress.end()
 
     if audit_root is None:
         return ident, snapshot_id, state_root_class, root, created_at
@@ -339,29 +361,34 @@ def cmd_evaluate(args, out=None, err=None):
     """
     out = sys.stdout if out is None else out
     err = sys.stderr if err is None else err
+    progress.begin("store")
     try:
         root, state_root_class = stateroot.resolve()
     except stateroot.PrivilegeRefused as exc:
         _refused(exc, err)
         return PRIVILEGE_REFUSED
     except stateroot.StateRootError as exc:
-        err.write("isedraf: %s\n" % exc)
+        err.write(visible("isedraf: %s\n" % exc))
         return USAGE_OR_ENGINE
     if state_root_class == stateroot.USER_PRODUCTION:
         try:
             stateroot.check_user_root(root, os.geteuid())
         except stateroot.StateRootError as exc:
-            err.write("isedraf: %s\n" % exc)
+            err.write(visible("isedraf: %s\n" % exc))
             return STATE_ROOT_UNUSABLE
     if not os.path.isdir(os.path.join(root, "ledger")):
         err.write(summary.refusal("there is no committed run to evaluate in %s" % root,
                                   "Nothing was written.", "isedraf audit"))
         return USAGE_OR_ENGINE
+    progress.begin("evaluate")
     try:
         with stateroot.RunLock(root):
             evl_id, raw, results = evaluate_run.build(
                 root, state_root_class, ENGINE_VERSION, snapshot_id=args.snapshot)
-            path, created = evaluate_run.commit(root, evl_id, raw)
+            progress.begin("commit")
+            with progress.uninterrupted():
+                path, created = evaluate_run.commit(root, evl_id, raw)
+                progress.committed()
     except stateroot.RunInProgress as exc:
         err.write(summary.refusal(str(exc), "Nothing was written.", AGAIN_LATER))
         return RUN_IN_PROGRESS
@@ -372,20 +399,21 @@ def cmd_evaluate(args, out=None, err=None):
         return USAGE_OR_ENGINE
     except baseline_revision.IntegrityFailure as exc:
         # BASE-008 (D-127): the baseline in force does not verify. Never re-read silently.
-        err.write("isedraf: baseline integrity failure, nothing was written: %s\n" % exc)
+        err.write(visible("isedraf: baseline integrity failure, nothing was written: %s\n" % exc))
         return TOOL_INTEGRITY_FAILURE
     except stateroot.StateRootError as exc:
-        err.write("isedraf: %s\n" % exc)
+        err.write(visible("isedraf: %s\n" % exc))
         return STATE_ROOT_UNUSABLE
     except Exception as exc:                          # pragma: no cover - engine failure
-        err.write("isedraf: engine error: %s\n" % exc)
+        err.write(visible("isedraf: engine error: %s\n" % exc))
         return USAGE_OR_ENGINE
-    out.write(summary.header("isedraf evaluate", state_root_class,
-                             json.loads(raw["results.json"])["snapshot_id"]))
+    progress.end()
+    evaluated = strictjson.loads(raw["results.json"], expect=None)["snapshot_id"]
+    out.write(summary.header("isedraf evaluate", state_root_class, evaluated))
     _field(out, "evaluation", evl_id)
     if not created:
         _field(out, "", "(already committed, identical)")
-    _field(out, "evaluated snapshot", json.loads(raw["results.json"])["snapshot_id"])
+    _field(out, "evaluated snapshot", evaluated)
     _field(out, "evidence root", root)
     _field(out, "evidence class", state_root_class)
     if state_root_class == stateroot.DEV:
@@ -397,7 +425,7 @@ def cmd_evaluate(args, out=None, err=None):
         for o in r["observations"]:
             out.write("\n".join(summary.wrap(" " * 22 + "observed: ",
                                               report.render.observation_text(o), 32)) + "\n")
-    _render_changes(json.loads(raw["changes.json"]), out)
+    _render_changes(strictjson.loads(raw["changes.json"], expect=None), out)
     out.write("\nScope: each result covers only the evidence its criterion names;\n")
     out.write("run `isedraf explain <criterion>` for what a result does not establish.\n")
     return OK
@@ -419,6 +447,8 @@ def _render_changes(changes, out):
         out.write("  %-17s : %s%s\n" % (name, result["result"],
                                           " (collection method changed)"
                                           if result.get("method_changed") else ""))
+    for row in changes.get("not_tracked", []):
+        out.write("\n".join(summary.wrap("  ", summary.not_tracked_line(row), 4)) + "\n")
     for row in changes.get("changes", []):
         if row["primitive"] == baseline_revision.MODIFIED:
             out.write("  change            : %s MODIFIED, %s\n"
@@ -443,13 +473,13 @@ def cmd_baseline_approve(args, out=None, err=None):
         _refused(exc, err)
         return PRIVILEGE_REFUSED
     except stateroot.StateRootError as exc:
-        err.write("isedraf: %s\n" % exc)
+        err.write(visible("isedraf: %s\n" % exc))
         return USAGE_OR_ENGINE
     if state_root_class == stateroot.USER_PRODUCTION:
         try:
             stateroot.check_user_root(root, os.geteuid())
         except stateroot.StateRootError as exc:
-            err.write("isedraf: %s\n" % exc)
+            err.write(visible("isedraf: %s\n" % exc))
             return STATE_ROOT_UNUSABLE
     if not os.path.isdir(os.path.join(root, "ledger")):
         err.write("isedraf: there is no committed run in %s; run `isedraf audit` first\n"
@@ -467,7 +497,9 @@ def cmd_baseline_approve(args, out=None, err=None):
                                  for r in ledger.snapshot_records(root)).get(obj["snapshot_id"])
                 out.write(summary.header("isedraf baseline approve", state_root_class,
                                          obj["snapshot_id"], collected))
-                out.write(summary.approval_text(obj, collected, state_root_class))
+                core, _hash, data = evaluate_run.verified_run(root, obj["snapshot_id"])
+                out.write(summary.approval_text(obj, collected, state_root_class,
+                                                baseline_revision.not_tracked(obj, core, data)))
             outcome, obj = baseline_approve.approve(
                 root, state_root_class, args.snapshot_id,
                 lambda sid: evaluate_run.verified_run(root, sid), before_write=show)
@@ -479,22 +511,42 @@ def cmd_baseline_approve(args, out=None, err=None):
                                     "written."))
         return APPROVAL_REFUSED
     except evaluate_run.EvaluationRefused as exc:
-        err.write("isedraf: approval refused, nothing was written: %s\n" % exc)
+        err.write(visible("isedraf: approval refused, nothing was written: %s\n" % exc))
         return USAGE_OR_ENGINE
     except baseline_revision.IntegrityFailure as exc:
-        err.write("isedraf: baseline integrity failure, nothing was written: %s\n" % exc)
+        err.write(visible("isedraf: baseline integrity failure, nothing was written: %s\n" % exc))
         return TOOL_INTEGRITY_FAILURE
     except stateroot.StateRootError as exc:
-        err.write("isedraf: %s\n" % exc)
+        err.write(visible("isedraf: %s\n" % exc))
         return STATE_ROOT_UNUSABLE
     except Exception as exc:                          # pragma: no cover - engine failure
-        err.write("isedraf: engine error: %s\n" % exc)
+        err.write(visible("isedraf: engine error: %s\n" % exc))
         return USAGE_OR_ENGINE
     out.write("\nApproved: %s for %s%s, in %s.\n" % (
         obj["revision_id"], obj["snapshot_id"], "" if outcome == baseline_approve.APPROVED
         else " (an interrupted approval was completed)", root))
     out.write("A DEV baseline is not a production baseline and is never exported as evidence.\n"
               "Next: isedraf evaluate  (compares the latest run with this baseline)\n")
+    return OK
+
+
+def _explain_item(args, registry, out, err):
+    """One item of an installed framework pack; the namespace is always explicit."""
+    try:
+        packs = report.frameworks.select(args.framework, registry)
+    except report.frameworks.PackError as exc:
+        err.write(summary.refusal(str(exc), "Nothing was read from any evidence store."))
+        return USAGE_OR_ENGINE
+    found = [(p, report.frameworks.item(p, args.criterion_id)) for p in packs]
+    found = [(p, row) for p, row in found if row]
+    if not found:
+        err.write(summary.refusal(
+            "%s is not an item of %s" % (args.criterion_id, args.framework),
+            "Nothing was read from any evidence store."))
+        return USAGE_OR_ENGINE
+    for pack, row in found:
+        for label, text in report.frameworks.explained(pack, row):
+            out.write("\n".join(summary.wrap("%s: " % label, text, 2)) + "\n")
     return OK
 
 
@@ -510,8 +562,19 @@ def cmd_explain(args, out=None, err=None):
     try:
         registry, _raw = catalog.load()
     except catalog.CatalogError as exc:
-        err.write("isedraf: %s\n" % exc)
+        err.write(visible("isedraf: %s\n" % exc))
         return USAGE_OR_ENGINE
+    if getattr(args, "frameworks", False):
+        if args.criterion_id or getattr(args, "framework", None):
+            err.write(summary.refusal("--frameworks lists the installed packs and takes nothing "
+                                      "else", "Nothing was read from any evidence store.",
+                                      report.frameworks.LIST_COMMAND))
+            return USAGE_OR_ENGINE
+        listing = report.frameworks.catalogue(registry)
+        out.write("\n".join(report.frameworks.listing_lines(listing)) + "\n")
+        return OK if listing["status"] == report.frameworks.LISTED else USAGE_OR_ENGINE
+    if getattr(args, "framework", None):
+        return _explain_item(args, registry, out, err)
     record = catalog.criterion(registry, args.criterion_id)
     if record is None:
         err.write(summary.refusal(
@@ -523,7 +586,8 @@ def cmd_explain(args, out=None, err=None):
         verified = explain_mod.verified_lines(record["criterion_id"], verification.load())
     except verification.Unreadable as exc:
         verified = explain_mod.verified_lines(record["criterion_id"], unreadable=str(exc))
-    out.write("\n".join(explain_mod.lines(record) + verified) + "\n")
+    references = report.frameworks.criterion_lines(record["criterion_id"], registry)
+    out.write("\n".join(explain_mod.lines(record) + verified + references) + "\n")
     return OK
 
 
@@ -535,13 +599,13 @@ _STATUS_NOTE = {
 
 
 def _render_inventory(inv, out):
+    out.write(summary.header("isedraf inventory"))
     out = _Fitted(out)
     d = inv["subdomains"]
 
     def field(block, name):
         return (d[block].get("data") or {}).get(name)
 
-    out.write(summary.header("isedraf inventory"))
     out.write("  collection        : %s\n" % inv["collection_status"])
     out.write("\nPLATFORM\n")
     out.write("  hostname          : %s\n" % (field("host", "hostname") or "-"))
@@ -637,7 +701,7 @@ def cmd_inventory(args, out=None, err=None):
     try:
         inv = inventory.collect(root=getattr(args, "root", "/"))
     except Exception as exc:                          # pragma: no cover - engine failure
-        err.write("isedraf: engine error: %s\n" % exc)
+        err.write(visible("isedraf: engine error: %s\n" % exc))
         return USAGE_OR_ENGINE
     if getattr(args, "json", False):
         json.dump(inv, out, indent=2, sort_keys=True)
@@ -645,6 +709,18 @@ def cmd_inventory(args, out=None, err=None):
     else:
         _render_inventory(inv, out)
     return OK if inv["collection_status"] == "COLLECTED" else INCOMPLETE
+
+
+def _workbook_from_json(path, out, err):
+    """A saved JSON report as a workbook: it reads that one file and opens no store."""
+    try:
+        model_obj, rendered = workbook.convert(path)
+    except workbook.Refused as exc:
+        err.write(summary.refusal(str(exc), "Nothing was written.",
+                                  "isedraf report --json, or sudo isedraf report --json"))
+        return USAGE_OR_ENGINE
+    workbook.send(out, rendered)
+    return OK if model_obj["report"]["status"] == "COMPLETE" else INCOMPLETE
 
 
 def cmd_report(args, out=None, err=None):
@@ -655,53 +731,101 @@ def cmd_report(args, out=None, err=None):
     """
     out = sys.stdout if out is None else out
     err = sys.stderr if err is None else err
+    progress.begin("read")
+    from_json = getattr(args, "from_json", None)
+    workbook_asked = getattr(args, "xlsx", False) or from_json is not None
     try:
-        root, _class = stateroot.resolve()
+        if from_json is not None:
+            stateroot.check_unprivileged()       # a saved report needs no store
+        else:
+            root, _class = stateroot.resolve()
     except stateroot.PrivilegeRefused as exc:
         _refused(exc, err)
         return PRIVILEGE_REFUSED
     except stateroot.StateRootError as exc:
-        err.write("isedraf: %s\n" % exc)
+        err.write(visible("isedraf: %s\n" % exc))
         return USAGE_OR_ENGINE
+    if from_json is None and _class == stateroot.USER_PRODUCTION:
+        try:
+            stateroot.check_user_root(root, os.geteuid())
+        except stateroot.StateRootError as exc:
+            # exitcodes.json (owner-controlled) has no 67 for this command.
+            err.write(summary.refusal(str(exc), "Nothing was read or written."))
+            return USAGE_OR_ENGINE
+    if workbook_asked:
+        problem = workbook.usage_problem(args, out)
+        if problem:
+            err.write(summary.refusal(problem[0], "Nothing was written.", problem[1]))
+            return USAGE_OR_ENGINE
+        if from_json is not None:
+            return _workbook_from_json(from_json, out, err)
     try:
         assessment = report.profile.load(getattr(args, "profile", None))
     except report.ProfileError as exc:
-        err.write("isedraf: %s\n" % exc)
+        err.write(visible("isedraf: %s\n" % exc))
         return USAGE_OR_ENGINE
+    packs, listing = (), None
+    if getattr(args, "framework", None):
+        try:
+            packs = report.frameworks.select(args.framework, catalog.load()[0])
+        except (report.frameworks.PackError, catalog.CatalogError) as exc:
+            err.write(summary.refusal(str(exc), "Nothing was written.", "isedraf report"))
+            return USAGE_OR_ENGINE
     refused = _refuse_unrecovered(root, err)
     if refused is not None:
         return refused
+    try:
+        listing = report.frameworks.catalogue(catalog.load()[0])
+    except catalog.CatalogError:
+        pass                          # the page then says that the list was not read
     committed = report.committed_run(root)
     if committed is None:
         err.write(summary.refusal("no committed audit run in %s; a report renders committed "
                                   "evidence and never collects" % root, "Nothing was written.",
                                   "isedraf audit"))
         return USAGE_OR_ENGINE
+    progress.begin("build")
     try:
         model_obj = report.build(root, committed["sections"]["inventory"]["evidence"],
                                  assessment=assessment,
                                  audit_sections=committed["sections"],
                                  audit_digests=committed["digests"],
                                  coverage_manifest=committed.get("evidence_limits"),
-                                 snapshot_id=committed["snapshot_id"])
-        if getattr(args, "json", False):
+                                 snapshot_id=committed["snapshot_id"],
+                                 framework_packs=packs, framework_listing=listing)
+        progress.begin("render")
+        if getattr(args, "csv", False):
+            rendered, extension = report.render.to_csv(model_obj), "csv"
+            if not packs and not model_obj["criteria"]["items"]:
+                # A table without rows must not read as "nothing was found".
+                err.write("isedraf: this run has no evaluation to show, so the table has no "
+                          "rows. Next: isedraf evaluate\n")
+        elif workbook_asked:
+            rendered, extension = workbook.to_xlsx(model_obj), "xlsx"
+        elif getattr(args, "json", False):
             rendered, extension = report.render.to_json(model_obj), "json"
         elif getattr(args, "html", False):
             rendered, extension = report.render.to_html(model_obj), "html"
         else:
             rendered, extension = report.render.to_markdown(model_obj), "md"
     except Exception as exc:                          # pragma: no cover - engine failure
-        err.write("isedraf: engine error: %s\n" % exc)
+        err.write(visible("isedraf: engine error: %s\n" % exc))
         return USAGE_OR_ENGINE
 
     if getattr(args, "save", False):
-        path = os.path.abspath(report.write(root, model_obj, rendered, extension))
+        progress.begin("save")
+        with progress.uninterrupted():
+            path = os.path.abspath(report.write(root, model_obj, rendered, extension))
+            progress.committed()
         # v0.5 R2: the exact absolute path on stdout (one line, for scripts), and how to view it
         # on stderr. The file is private: 0600 in the 0700 store.
         out.write("%s\n" % path)
         err.write("Saved, readable only by you. %s\n  %s\n"
                   % ("Open it in a browser, or with xdg-open:" if extension == "html"
+                     else "Open it in a spreadsheet program:" if extension == "xlsx"
                      else "View it with less:", path))
+    elif workbook_asked:
+        workbook.send(out, rendered)
     else:
         out.write(rendered)
     return OK if model_obj["report"]["status"] == "COMPLETE" else INCOMPLETE
@@ -765,13 +889,50 @@ def cmd_list(args, out=None, err=None):
     refused = _refuse_unrecovered(root, err)
     if refused is not None:
         return refused
+    if getattr(args, "history", False):
+        return compare_command.history(root, getattr(args, "all", False), out, err)
     try:
         found = listing.collect(root)
+        if runlog.admitted(state_root_class):
+            found["run_log"] = runlog.latest(root, os.geteuid())
     except (listing.Unreadable, OSError) as exc:
         err.write(summary.refusal(str(exc), "Nothing was written."))
         return USAGE_OR_ENGINE
     out.write(summary.listing_text(found, state_root_class, root,
                                    show_all=getattr(args, "all", False)))
+    return OK
+
+
+def cmd_recording(args, out=None, err=None):
+    """D-76: the recording view of the latest committed run. Reads committed evidence only."""
+    out = sys.stdout if out is None else out
+    err = sys.stderr if err is None else err
+    try:
+        root, state_root_class = stateroot.resolve()
+    except stateroot.PrivilegeRefused as exc:
+        _refused(exc, err)
+        return PRIVILEGE_REFUSED
+    except stateroot.StateRootError as exc:
+        err.write(summary.refusal(str(exc), "Nothing was read or written."))
+        return USAGE_OR_ENGINE
+    if state_root_class == stateroot.USER_PRODUCTION and os.path.isdir(root):
+        try:
+            stateroot.check_user_root(root, os.geteuid())
+        except stateroot.StateRootError as exc:
+            err.write(summary.refusal(str(exc), "Nothing was read or written."))
+            return STATE_ROOT_UNUSABLE
+    refused = _refuse_unrecovered(root, err)
+    if refused is not None:
+        return refused
+    committed = report.committed_run(root)
+    if committed is None:
+        err.write(summary.refusal("no committed audit run in %s; this view shows committed "
+                                  "evidence and never collects" % root, "Nothing was written.",
+                                  "isedraf audit"))
+        return USAGE_OR_ENGINE
+    out.write(summary.header("isedraf recording", state_root_class, committed["snapshot_id"]))
+    out.write(recordingtext.render(recording_view.derive(committed["sections"]),
+                                   recording_observations.derive(committed["sections"])))
     return OK
 
 
@@ -804,7 +965,7 @@ def _verify_text(found, root):
         add("", "%s: %d" % (storecheck.NO_LEDGER_RECORD, len(found["unledgered"])))
         for item in found["unledgered"]:
             add("  ", item["snapshot_id"] + ("" if not item["notes"] else
-                                             " (" + "; ".join(item["notes"]) + ")"))
+                                             " (" + prose.join(item["notes"]) + ")"))
     for note in found["observations"]:
         add("observed:", note)
     if status == storecheck.PROBLEMS:
@@ -859,6 +1020,8 @@ def cmd_verify(args, out=None, err=None):
 HANDLERS = {
     ("help",): cmd_help,
     ("list",): cmd_list,
+    ("recording",): cmd_recording,
+    ("compare",): lambda args: compare_command.cmd_compare(args, _refuse_unrecovered),
     ("verify",): cmd_verify,
     ("audit",): cmd_audit,
     ("evaluate",): cmd_evaluate,
@@ -868,6 +1031,7 @@ HANDLERS = {
     ("identity",): cmd_identity,
     ("inventory",): cmd_inventory,
 }
+HANDLERS.update(offline_route.HANDLERS)                          # D-136
 DEFAULTS = {
     ("audit", "--root"): "/",
     ("inventory", "--root"): "/",
@@ -962,6 +1126,10 @@ def main(argv=None):
             sys.stderr.write(commands.overview())
         return USAGE_OR_ENGINE
     for argument in record["arguments"]:
+        if getattr(args, "frameworks", False):
+            break                       # `explain --frameworks` lists packs; it takes no name
         if argument["required"] and getattr(args, argument["name"], None) is None:
             return _missing(record, sys.stderr)
+    if record["path"][0] in progress.OPERATIONS:
+        return followed.run(record["path"][0], args)
     return args.func(args)

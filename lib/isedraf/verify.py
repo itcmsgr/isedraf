@@ -20,10 +20,9 @@
 # =============================================================================
 
 """Store verification: manifest hashes, state hashes and the ledger chain."""
-import json
 import os
 
-from . import canonical, ledger, snapshot as snapshot_mod, stateroot
+from . import canonical, ledger, snapshot as snapshot_mod, stateroot, strictjson
 from .supervisor import contracts
 
 # AUTH-017. Recognised here only to refuse it out of place; coverage.MODES admits it
@@ -42,7 +41,7 @@ def verify_snapshot(snapshot_dir):
     try:
         with open(mpath, "rb") as fh:
             raw = fh.read()
-        envelope = json.loads(raw)
+        envelope = strictjson.loads(raw)
     except (OSError, ValueError) as exc:
         return ["%s: unreadable manifest: %s" % (snapshot_dir, exc)]
     if _reserialize(envelope) != raw:
@@ -73,11 +72,17 @@ def verify_snapshot(snapshot_dir):
             if section["state_hash"] != state_hash:
                 problems.append("%s: state_hash does not match state/host_identity.json"
                                 % snapshot_dir)
-            host_id = json.loads(state_raw).get("host_id")
-            # SNAP-023: the manifest host_id is byte-identical to the state object's.
-            if core.get("host_id") != host_id:
-                problems.append("%s: SNAP-023 manifest host_id != state host_id"
-                                % snapshot_dir)
+            try:
+                host_id = strictjson.loads(state_raw).get("host_id")
+            except ValueError as exc:
+                # NORM-034: refused as a problem, never a traceback (it used to raise).
+                problems.append("%s: state/host_identity.json is not readable JSON: %s"
+                                % (snapshot_dir, exc))
+            else:
+                # SNAP-023: the manifest host_id is byte-identical to the state object's.
+                if core.get("host_id") != host_id:
+                    problems.append("%s: SNAP-023 manifest host_id != state host_id"
+                                    % snapshot_dir)
     else:
         if os.path.exists(state_path):
             problems.append("%s: state written although status is %s (SNAP-022)"
@@ -103,7 +108,20 @@ def _authority(snapshot_dir, core):
     FULL_AUDIT.
     """
     out = []
+    # D-136: exactly the IMPORTED class carries import provenance, with exactly its fields.
+    imported = core.get("state_root") == stateroot.IMPORTED
+    provenance = core.get(snapshot_mod.IMPORT_PROVENANCE)
+    if imported != (snapshot_mod.IMPORT_PROVENANCE in core):
+        out.append("%s: D-136 import provenance and state_root %r do not go together"
+                   % (snapshot_dir, core.get("state_root")))
+    elif imported and (not isinstance(provenance, dict) or
+                       sorted(provenance) != sorted(snapshot_mod.IMPORT_PROVENANCE_FIELDS)
+                       or provenance.get("evidence_origin") != stateroot.IMPORTED):
+        out.append("%s: D-136 the import provenance does not have exactly its fields"
+                   % snapshot_dir)
     run_mode = core.get("run_mode")
+    if imported and run_mode is None:
+        out.append("%s: D-136 an IMPORTED run records its run mode" % snapshot_dir)
     if "run_mode" in core:
         if run_mode not in stateroot.RUN_MODES:
             out.append("%s: AUTH-018 run_mode %r is not a run mode" % (snapshot_dir, run_mode))
@@ -114,7 +132,7 @@ def _authority(snapshot_dir, core):
         return out
     try:
         with open(os.path.join(snapshot_dir, "coverage", "evidence_limits.json"), "rb") as fh:
-            limits = json.loads(fh.read())
+            limits = strictjson.loads(fh.read())
         sources = list(limits.get("sources", []))
     except (OSError, ValueError, AttributeError, TypeError):
         return out + ["%s: AUTH-017 the bound evidence limits cannot be read" % snapshot_dir]
@@ -127,7 +145,8 @@ def _authority(snapshot_dir, core):
         if mode == SUPERVISOR_ACQUISITION:
             if run_mode != stateroot.FULL_AUDIT:
                 out.append("%s was acquired by the supervisor outside a FULL_AUDIT run" % where)
-            if contracts.enabled(oid) is None:
+            # D-135: the isolated probe's operations have their own contract table.
+            if contracts.enabled(oid) is None and oid not in contracts.probe_enabled():
                 out.append("%s names %r, which is not an IMPLEMENTED operation" % (where, oid))
         elif oid is not None:
             out.append("%s carries operation_id %r without a supervisor acquisition"
@@ -202,6 +221,15 @@ def _auxiliary(snapshot_dir, core):
         out.append("%s: D-115 auxiliary artifact %s is required for an audit run written by "
                    "ISEDRAF %s and is not bound"
                    % (snapshot_dir, time_section, core.get("engine_version")))
+    # v0.8 (owner GO 2026-12-20; D-115 extension pending): the audit subsystem section, on the
+    # same terms as the time section, from the first version that writes it.
+    auditsys_section = snapshot_mod.AUDITSYS_SECTION
+    if (audit_run and auditsys_section not in seen
+            and snapshot_mod.auditsys_section_required(core.get("engine_version"))
+            and not os.path.exists(os.path.join(snapshot_dir, auditsys_section))):
+        out.append("%s: D-115 auxiliary artifact %s is required for an audit run written by "
+                   "ISEDRAF %s and is not bound"
+                   % (snapshot_dir, auditsys_section, core.get("engine_version")))
     return out
 
 
@@ -241,12 +269,15 @@ def record_problems(rows):
     return problems
 
 
-def verify_store(root):
-    """Every snapshot, plus the chain. Returns a list of problems."""
+def verify_store(root, set_aside=()):
+    """Every snapshot, plus the chain. Returns a list of problems.
+
+    `set_aside` (AUTH-032): snapshots the caller found unusable, names as such and does not use;
+    their problems are not problems of the run it reports."""
     problems = list(verify_ledger(root))
     snapshots = os.path.join(root, "snapshots")
     if os.path.isdir(snapshots):
         for name in sorted(os.listdir(snapshots)):
-            if name.startswith("SDS-"):
+            if name.startswith("SDS-") and name not in set_aside:
                 problems.extend(verify_snapshot(os.path.join(snapshots, name)))
     return problems

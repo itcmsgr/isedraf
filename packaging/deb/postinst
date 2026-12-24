@@ -14,5 +14,13 @@ if [ "$1" = "configure" ] && [ -x /usr/bin/systemd-sysusers ]; then
 fi
 if [ "$1" = "configure" ]; then
 if [ ! -e /var/lib/isedraf ] && [ ! -L /var/lib/isedraf ]; then mkdir -m 0700 /var/lib/isedraf || :; fi
+# What was done and what to type next. Text only.
+    echo ""
+    echo "ISEDRAF is ready. Nothing was started and nothing was collected."
+    echo "  First audit, as your own user:   isedraf audit"
+    echo "  Its report, as an HTML file:     isedraf report --html --save"
+    echo "  Full Audit, where supported:     sudo isedraf audit"
+    echo "  Help for every command:          isedraf help"
+    echo "Evidence of earlier runs, if there is any, was left as it is."
 fi
 exit 0

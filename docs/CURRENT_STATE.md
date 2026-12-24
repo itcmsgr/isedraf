@@ -19,8 +19,8 @@ What comes next, and where every other source of truth is: [`roadmap/ROADMAP.md`
 
 | | |
 |---|---|
-| Project stage | **GENERAL_AVAILABILITY** |
-| Public release | **0.7.0, published 2026-12-01; 0.7.1 awaiting owner authorization** |
+| Project stage | **PREVIEW** |
+| Public release | **0.9.0** |
 | Production Python floor | 3.6 |
 | Tooling Python floor | 3.9 |
 | Execution model | unprivileged by default (`isedraf audit`, user evidence store); Full Audit (`sudo isedraf audit`) from 0.2.0 |
@@ -65,7 +65,9 @@ Engineering status is not a release: an item marked NOT RELEASED is in no publis
 | v0.5 release | 0.5.0 prepared 2026-11-20 from 0.5.0-rc4 (version only); rc4 acceptance PASSED 2026-11-20: full falsification 601/601, installed packages on Ubuntu 24.04, Debian 12 and AlmaLinux 9.7, 109 cases each on both routes in an 80-column terminal; upgrade from the published 0.4.0 tested with rc1 on Rocky 9.7, Debian 12 and AlmaLinux 8.10; published 2026-11-21 as 0.5.0 (tag v0.5.0 -> public main 0f087bd, tree e36fac0b; release run 44919508226; attestations verified; tag-built packages smoke-tested on Debian 12 and Rocky 9.7; published assets re-downloaded and verified) |
 | 0.6.0 | PUBLISHED 2026-11-24 - native audit coverage: fourteen native criteria in five families, the criteria catalogue CSV, PAM @include on Debian-family hosts, nullok and maximum password age in the report |
 | v0.6 release | 0.6.0 prepared 2026-11-24 from 0.6.0-rc1 (version only); rc1 acceptance PASSED 2026-11-24: full falsification 620/620, installed packages upgraded from the published 0.5.0 with a Full Audit on Debian 12, Ubuntu 24.04, Rocky Linux 9.7 and AlmaLinux 9.7, 115 cases each on both routes in an 80-column terminal; published 2026-11-24 as 0.6.0 (tag v0.6.0 -> public main 9269f22, tree c06ec9df; release run 45465685156; attestations verified; tag-built packages smoke-tested on Debian 12 and Rocky 9.7; published assets, NATIVE_CRITERIA.csv included, re-downloaded and verified) |
-| 0.7.1 | PREPARED, NOT YET PUBLISHED - two more native criteria (ISE-STORAGE-002, ISE-ACCOUNT-006; sixteen in all), the time synchronization area, the verification matrix with "Verified on" in isedraf explain, the run summary at the top of the report, the NSS sources beside the identity criteria (report schema 8) |
+| 0.9.0 | RELEASE of this tree, prepared 2026-12-24 from 0.9.0-rc1; its release page holds the date of publication - twenty-five more native criteria (forty-one in all), the audit subsystem, history and comparison, eight framework packs as drafts, the new report with a workbook, offline collection, sanitized copies (report schema 9). Since the candidate: the version, bytes of the DEB that no longer depend on the umask, corrected documents, the report gallery, and stricter handling of the environment, of staged runs and of host values in a report; no change of what is collected or how it is evaluated |
+| 0.9.0-rc1 | RELEASE CANDIDATE, NOT RELEASED - internal, without a tag: twenty-five more native criteria (forty-one in all), the audit subsystem with the kernel queries of a Full Audit, history and comparison with an earlier run, how a finding evolved, a wider baseline profile with its coverage, eight framework packs, the assessment report with reading levels, a short Management print and a workbook, offline collection and import, restricted and sanitized export, a sanitized Full Audit report, progress lines and a private run log (report schema 9); acceptance recorded 2026-12-24 in docs/development/V0_9_RELEASE_ACCEPTANCE.md |
+| 0.7.1 | PUBLISHED 2026-12-06 - two more native criteria (ISE-STORAGE-002, ISE-ACCOUNT-006; sixteen in all), the time synchronization area, the verification matrix with "Verified on" in isedraf explain, the run summary at the top of the report, the NSS sources beside the identity criteria (report schema 8) |
 | v0.7.1 release | 0.7.1 prepared 2026-12-05 from 0.7.1-rc1 (version only); rc1 acceptance 2026-12-05: full falsification 632/632; installed packages upgraded from the published 0.7.0 with a Full Audit on Debian 12, Ubuntu 24.04, Rocky Linux 9.7 and AlmaLinux 9.7 (every 0.7.0 file unchanged, the 0.7.0 baseline compared with no change, a stored evaluation that does not verify said as such, explain "Verified on" from DEB and RPM); AlmaLinux 8.10 Python 3.6.8; 80-column sweep 125 cases each, one named exception (the explain ISE-ACCOUNT-006 manual check command in a code span) |
 | 0.7.1-rc1 | RELEASE CANDIDATE, NOT RELEASED - two more native criteria (ISE-STORAGE-002, ISE-ACCOUNT-006; sixteen in all), the time synchronization area, the verification matrix with "Verified on" in isedraf explain, the run summary at the top of the report, the NSS sources beside the identity criteria (report schema 8), and three fixes; acceptance recorded 2026-12-05 in docs/development/V0_7X_RELEASE_ACCEPTANCE.md |
 | 0.7.0 | PUBLISHED 2026-12-01 - self-audit and documentation alignment (D-133): each run records its Python (method/runtime.json), isedraf verify, the build record at /usr/share/isedraf/SOURCE, the report says why criteria were not evaluated, the Standard Audit from Python 3.6; latest |
@@ -86,6 +88,7 @@ What exists and runs today. Nothing else on this page does.
 | `w1a_evidence_contract` | `docs/architecture/freeze/W1A_CORE_PUBLIC.sha256` | — |
 | `artifact_attestation` | `.github/workflows/release-candidate.yml` | — |
 | `audit_command` | `lib/isedraf/audit.py` | `isedraf audit` |
+| `audit_subsystem_declared` | `lib/isedraf/auditsys/` | `isedraf audit` |
 | `authorized_keys` | `lib/isedraf/authorizedkeys/` | `isedraf audit` |
 | `baseline_approval` | `tests/test_baseline.py` | `isedraf baseline approve <SDS-id>; sudo isedraf baseline approve` |
 | `block_storage_observation_model` | `lib/isedraf/inventory/collectors.py` | — |
@@ -94,6 +97,9 @@ What exists and runs today. Nothing else on this page does.
 | `consolidated_product_model` | `docs/architecture/ISEDRAF_PRODUCT_HLD.md` | `make check-public-claims` |
 | `criterion_explanation` | `lib/isedraf/explain.py` | `isedraf explain <criterion_id>` |
 | `delta_comparison` | `tests/test_baseline.py` | `isedraf evaluate` |
+| `event_recording_view` | `lib/isedraf/recording/view.py` | `isedraf recording` |
+| `export` | `lib/isedraf/export/package.py` | `isedraf export SDS-ID --sanitized | --restricted` |
+| `framework_mapping_packs` | `lib/isedraf/report/frameworks.py` | `isedraf report --framework ID|all; isedraf explain --frameworks` |
 | `framework_neutral_core` | `docs/licensing/FRAMEWORK_MAPPING_POLICY.md` | — |
 | `framework_source_registry` | `scripts/ci/framework_sources.json` | `make check-licensing` |
 | `help_and_start_page` | `lib/isedraf/commands.py` | `isedraf help [--all] [COMMAND]` |
@@ -107,6 +113,7 @@ What exists and runs today. Nothing else on this page does.
 | `native_control_catalog` | `lib/isedraf/catalog/native_controls.json` | — |
 | `native_evaluation` | `tests/test_evaluate.py` | `isedraf evaluate` |
 | `nss_configuration` | `lib/isedraf/nss/` | `isedraf audit` |
+| `offline_collection` | `lib/isedraf/importer/store.py` | `isedraf collector generate [--guide]; isedraf import FILE; isedraf imported list | evaluate | report` |
 | `package_deb` | `packaging/deb/control.in` | — |
 | `package_lifecycle_verified` | `scripts/compat/package_lifecycle.sh` | — |
 | `package_rpm` | `packaging/rpm/isedraf.spec.in` | — |
@@ -118,6 +125,7 @@ What exists and runs today. Nothing else on this page does.
 | `report_json` | `lib/isedraf/report/render.py` | `isedraf report --json` |
 | `report_markdown` | `lib/isedraf/report/render.py` | `isedraf report` |
 | `reproducible_build` | `scripts/ci/check_reproducible.sh` | `make check-reproducible` |
+| `run_comparison` | `lib/isedraf/compare/runs.py` | `isedraf compare [--from ID] [--to ID]; isedraf list --history [--all]` |
 | `sbom` | `scripts/ci/generate_sbom.py` | — |
 | `scorecard` | `.github/workflows/scorecard.yml` | — |
 | `snapshot` | `lib/isedraf/snapshot.py` | — |
@@ -133,9 +141,7 @@ What exists and runs today. Nothing else on this page does.
 Designed, not built. No part of this runs.
 
 - `audit_subsystem`
-- `export`
 - `framework_entitlement` — intended boundary recorded (signed pack plus signed local entitlement file, verified offline); no cryptography and no licensing server is implemented or designed, because a protocol written before its legal constraints are known is one that will be rewritten (design: `docs/licensing/FRAMEWORK_PACK_ARCHITECTURE.md`)
-- `framework_mapping_packs` — design only - no pack loader, no manifest reader, no entitlement mechanism and no signing exists; no third-party mapping is licensed, reviewed or bundled (design: `docs/licensing/FRAMEWORK_PACK_ARCHITECTURE.md`)
 - `journald_recording`
 - `mode_b_open_mapping` — optional mapping to an external authority whose exact reuse rights were validated first. NIST is the candidate and its rights are NOT yet verified - 'government' and 'open source' are where everyone assumes and nobody checks (design: `docs/architecture/ISEDRAF_PRODUCT_HLD.md`)
 - `mode_c_licensed_byol` — provider-authorized pack plus the customer's own provider entitlement, only after a written agreement. Zero providers approached, zero agreements, and the architecture being ready is not a provider having agreed (design: `docs/architecture/ISEDRAF_PRODUCT_HLD.md`)
@@ -171,11 +177,11 @@ Not asserted. Each number is counted at generation time.
 
 | | |
 |---|---|
-| Gates | 37 |
-| Falsification injections | 634 |
+| Gates | 39 |
+| Falsification injections | 867 |
 | Golden vector cases | 15 |
 | Frozen artifacts | 7 |
-| Test files | 76 |
+| Test files | 109 |
 
 ## Release blockers
 

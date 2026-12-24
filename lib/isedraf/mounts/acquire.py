@@ -67,7 +67,7 @@ def _contained(root, path):
     pure and cannot see a symlinked /etc, fstab or mountinfo. realpath is a CHECK, never
     identity: the recorded path stays lexical. This does NOT prove race-free acquisition.
     """
-    return hostpath.contains(os.path.realpath(root), os.path.realpath(path))
+    return hostpath.contains(hostio.resolved(root), hostio.resolved(path))
 
 
 def _source_space(root):

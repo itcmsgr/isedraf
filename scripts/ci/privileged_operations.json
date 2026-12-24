@@ -1,5 +1,5 @@
 {
-  "$comment": "The ISEDRAF FIXED PRIVILEGED OPERATION registry (D-123, docs/architecture/FULL_AUDIT_AUTHORITY_MODEL.md section 4). Consumed by scripts/ci/check_privileged_operations.py. Every privileged acquisition maps to exactly one entry here (AUTH-004); no entry takes a caller input (AUTH-003). read_shadow_v1 is IMPLEMENTED (v0.2 P5c): reachable through the Full Audit route and requested by the accounts section (AUTH-024). lib/isedraf/supervisor/contracts.py mirrors the entries it has a performer for, field for field (check_privileged_operations.py), and the supervisor refuses every entry that is not IMPLEMENTED. No second operation before the first slice is validated on the lab corpus (AUTH-025).",
+  "$comment": "The ISEDRAF FIXED PRIVILEGED OPERATION registry (D-123, docs/architecture/FULL_AUDIT_AUTHORITY_MODEL.md section 4). Consumed by scripts/ci/check_privileged_operations.py. Every privileged acquisition maps to exactly one entry here (AUTH-004); no entry takes a caller input (AUTH-003). read_shadow_v1 is IMPLEMENTED (v0.2 P5c): reachable through the Full Audit route and requested by the accounts section (AUTH-024). lib/isedraf/supervisor/contracts.py mirrors the entries it has a performer for, field for field (check_privileged_operations.py), and the supervisor refuses every entry that is not IMPLEMENTED. read_audit_declared_config_v1 and read_audit_log_window_v1 (D-135) are IMPLEMENTED: requested by the auditsys section in a Full Audit. The two kernel queries, read_audit_kernel_status_v1 and read_audit_kernel_rules_v1 (D-135), are IMPLEMENTED; both belong to the audit-control probe unit (contracts.PROBE_CONTRACTS), never to the supervisor. No second operation before the first slice is validated on the lab corpus (AUTH-025).",
   "registry_version": 1,
   "operations": [
     {
@@ -21,6 +21,91 @@
       "stdin_policy": "NOT_APPLICABLE",
       "exit_status_policy": "NOT_APPLICABLE",
       "timeout_seconds": 10
+    },
+    {
+      "operation_id": "read_audit_declared_config_v1",
+      "purpose": "Read /etc/audit/auditd.conf, /etc/audit/audit.rules, the listing of /etc/audit/rules.d with its directly enumerated entries, and the names in /etc/audit/plugins.d, without parsing or following a symlink; declared configuration only (D-135).",
+      "serves": "auditsys",
+      "targets": [
+        "/etc/audit/auditd.conf",
+        "/etc/audit/audit.rules",
+        "the listing of /etc/audit/rules.d",
+        "each non-symlink regular directory entry directly enumerated in /etc/audit/rules.d",
+        "the names in /etc/audit/plugins.d"
+      ],
+      "privilege_basis": "/etc/audit is commonly closed to every account but root, so the reduced engine is refused on the files and the listings; uid 0 is expected to be sufficient and no capability is added (D-135 item 2; to be measured per platform before admission)",
+      "fixed_executable": null,
+      "fixed_argv": [],
+      "caller_inputs": [],
+      "output_bound_bytes": 4194304,
+      "status": "IMPLEMENTED",
+      "env_policy": "NOT_APPLICABLE",
+      "cwd_policy": "NOT_APPLICABLE",
+      "stdin_policy": "NOT_APPLICABLE",
+      "exit_status_policy": "NOT_APPLICABLE",
+      "timeout_seconds": 10
+    },
+    {
+      "operation_id": "read_audit_kernel_rules_v1",
+      "purpose": "Run the fixed /usr/sbin/auditctl -l once in the audit-control probe unit and return its stdout unparsed: the audit rules the kernel holds (D-135).",
+      "serves": "auditsys",
+      "targets": [
+        "the stdout of the fixed executable below: the audit rules the kernel holds"
+      ],
+      "privilege_basis": "the kernel answers this query only to a process with CAP_AUDIT_CONTROL in the initial namespaces; held only by the isolated audit-control probe unit, never by the main unit, the supervisor or the engine (D-135 items 3 and 4, AUTH-028)",
+      "fixed_executable": "/usr/sbin/auditctl",
+      "fixed_argv": [
+        "-l"
+      ],
+      "caller_inputs": [],
+      "output_bound_bytes": 1048576,
+      "status": "IMPLEMENTED",
+      "env_policy": "CLEAN_FIXED",
+      "cwd_policy": "ROOT_DIR",
+      "stdin_policy": "DEVNULL",
+      "exit_status_policy": "ZERO_ONLY_SUCCEEDS",
+      "timeout_seconds": 10
+    },
+    {
+      "operation_id": "read_audit_kernel_status_v1",
+      "purpose": "Run the fixed /usr/sbin/auditctl -s once in the audit-control probe unit and return its stdout unparsed: the kernel's audit status (D-135).",
+      "serves": "auditsys",
+      "targets": [
+        "the stdout of the fixed executable below: the kernel's audit status"
+      ],
+      "privilege_basis": "the kernel answers this query only to a process with CAP_AUDIT_CONTROL in the initial namespaces; held only by the isolated audit-control probe unit, never by the main unit, the supervisor or the engine (D-135 items 3 and 4, AUTH-028)",
+      "fixed_executable": "/usr/sbin/auditctl",
+      "fixed_argv": [
+        "-s"
+      ],
+      "caller_inputs": [],
+      "output_bound_bytes": 65536,
+      "status": "IMPLEMENTED",
+      "env_policy": "CLEAN_FIXED",
+      "cwd_policy": "ROOT_DIR",
+      "stdin_policy": "DEVNULL",
+      "exit_status_policy": "ZERO_ONLY_SUCCEEDS",
+      "timeout_seconds": 10
+    },
+    {
+      "operation_id": "read_audit_log_window_v1",
+      "purpose": "Read the listing of /var/log/audit and bounded head and tail windows of audit.log and its numbered rotations, without parsing, without following a symlink and without a path from configuration; the engine keeps counts and times only, never record text (D-135).",
+      "serves": "auditsys",
+      "targets": [
+        "the listing of /var/log/audit",
+        "bounded head and tail windows of /var/log/audit/audit.log and of each non-symlink regular /var/log/audit/audit.log.<n>, at most 64 files"
+      ],
+      "privilege_basis": "/var/log/audit is commonly closed to every account but root, so the reduced engine is refused on the listing and the files; uid 0 is sufficient, measured on the four platforms of AUTH-019, and no capability is added (D-135 items 2 and 16)",
+      "fixed_executable": null,
+      "fixed_argv": [],
+      "caller_inputs": [],
+      "output_bound_bytes": 14680064,
+      "status": "IMPLEMENTED",
+      "env_policy": "NOT_APPLICABLE",
+      "cwd_policy": "NOT_APPLICABLE",
+      "stdin_policy": "NOT_APPLICABLE",
+      "exit_status_policy": "NOT_APPLICABLE",
+      "timeout_seconds": 30
     },
     {
       "operation_id": "read_authorized_keys_v1",

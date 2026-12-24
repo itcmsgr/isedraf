@@ -131,6 +131,16 @@ execute in corpus · schema docs match emitted artifacts · new statuses/exit co
 comparability/migration notes present · SECURITY.md current · CHANGELOG complete · AI_ASSISTED_DEVELOPMENT.md and
 DESIGN_PROVENANCE.md current · no FUTURE item in present tense.
 
+**Project facts for AI tools, at every release (owner directive, 2026-12-23):**
+1. Before publication: set the public release in `scripts/ci/project_status.json` and in the one README
+   line "Latest public release", read `scripts/docs/ai_context.in` against the release, run
+   `python3 scripts/docs/ai_context.py generate`, and commit `llms.txt` and `AI.txt` with the release.
+2. After publication: compare the release both files name with GitHub's Latest
+   (`gh api repos/itcmsgr/isedraf/releases/latest --jq .tag_name`). A difference needs a review by a
+   person; the files are never moved to a newer version automatically.
+3. Review the repository's About text and topics against the `identity` block of the registry. They hold
+   no version and no count. Changing them, a website or a crawler setting is the owner's act.
+
 ## 14. AI-assistance transparency (D-91…D-94)
 ISEDRAF is built with AI assistance under human ownership, and says so plainly. Nothing is hidden.
 

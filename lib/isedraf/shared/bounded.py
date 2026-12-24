@@ -39,7 +39,7 @@ import fnmatch
 import os
 import stat
 
-from .. import textbytes
+from .. import hostio, textbytes
 from . import result
 
 # --- what the engine observed, with no opinion -------------------------------------------
@@ -122,8 +122,18 @@ def enumerate_paths(root, universe=None):
     entries, anomalies = [], []
     state = {"examined": 0, "capped": False}
 
+    source = hostio.recorded()
+    if source is not None and not source.covers(root):
+        # D-136: a directory the offline collection never listed is unseen, not absent.
+        reason = "OUTSIDE_OFFLINE_UNIVERSE: %s was not collected offline." % root
+        return result.Evidence(
+            result.NOT_TESTED, records=[], reason=reason, source=root,
+            anomalies=[result.anomaly(result.ANOMALY_UNREADABLE, reason,
+                                      source_path=root, event=ROOT_UNREADABLE)],
+            provenance=_provenance(universe, state))
+
     try:
-        root_info = os.lstat(root)
+        root_info = os.lstat(hostio.os_path(root))
     except OSError as exc:
         event = ROOT_MISSING if exc.errno == errno.ENOENT else ROOT_UNREADABLE
         reason = ("SOURCE_ABSENT: %s does not exist." % root
@@ -141,7 +151,7 @@ def enumerate_paths(root, universe=None):
         if state["capped"]:
             return
         try:
-            names = os.listdir(directory)
+            names = hostio.list_names(directory)
         except OSError as exc:
             kind = (ENTRY_UNREADABLE
                     if exc.errno in (errno.EACCES, errno.EPERM) else IO_ERROR)
@@ -167,7 +177,7 @@ def enumerate_paths(root, universe=None):
             state["examined"] += 1
             path = os.path.join(directory, name)
             try:
-                info = os.lstat(path)
+                info = os.lstat(hostio.os_path(path))
             except OSError as exc:
                 event = (ENTRY_DISAPPEARED if exc.errno == errno.ENOENT
                          else ENTRY_UNREADABLE
@@ -226,6 +236,12 @@ def _ordered(names):
 
 def _entry(path, name, info, entry_type, depth, is_link):
     decodable = not textbytes.has_surrogates(name)
+    source = hostio.recorded()
+    fields = source.lstat(path) if source is not None else None
+    if fields is not None:
+        uid, gid, mode, size = (fields["uid"], fields["gid"], fields["mode"], fields["size"])
+    else:
+        uid, gid, mode, size = info.st_uid, info.st_gid, info.st_mode, info.st_size
     return {
         "path": path if decodable else None,
         "name": name if decodable else None,
@@ -237,10 +253,10 @@ def _entry(path, name, info, entry_type, depth, is_link):
         "entry_type": entry_type,
         "is_symlink": is_link,
         "depth": depth,
-        "uid": info.st_uid,
-        "gid": info.st_gid,
-        "mode": stat.S_IMODE(info.st_mode),
-        "size": info.st_size,
+        "uid": uid,
+        "gid": gid,
+        "mode": stat.S_IMODE(mode),
+        "size": size,
     }
 
 

@@ -1,0 +1,17 @@
+# ISEDRAF — secret scanning configuration (make check-secrets)
+# SPDX-License-Identifier: MPL-2.0
+#
+# All default rules apply. One exception, for one file and one exact form: the verification
+# record names the evidence it rests on as "/etc/passwd sha256:<digest>", and the default rule
+# takes the word before the digest for the name of a secret. The value is the SHA-256 of a
+# file on a disposable lab host.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "evidence digests in the criteria verification record"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^docs/reference/NATIVE_CRITERIA_VERIFICATION\.csv$''']
+regexTarget = "match"
+regexes = ['''^passwd sha256:[0-9a-f]{64}\s?$''']

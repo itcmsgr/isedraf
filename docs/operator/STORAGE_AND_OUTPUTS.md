@@ -45,9 +45,11 @@ you keep.**
 | `baselines/BL-000001.json`, `baselines/current` | `sudo isedraf baseline approve` | the approved baseline and the pointer to it (system or development store only) |
 | `ledger/segment-NNNNNN.jsonl` | `audit`, `baseline approve` | hash-chained records; a run is committed when it is recorded here |
 | `reports/<YYYY>/<MM>/RPT-*` | `isedraf report --save` | `.md`, `.json` or `.html`, mode `0600`; the user route only - `sudo isedraf report` writes to standard output and never saves |
+| `logs/RUNLOG-*.jsonl` | `isedraf audit`, `isedraf evaluate`, `isedraf report` | what each run did and when, with `sudo` too; **not evidence**; the newest 20 are kept |
 | `tmp/` | every writing command | staging for the atomic commit; not evidence |
 | `.lock` | every writing command | one run at a time |
-| `host/`, `acceptances/`, `exports/` | - | PLANNED; not created |
+| `exports/` | a report package made by `isedraf export` | IMPLEMENTED (user and imported stores) |
+| `host/`, `acceptances/` | - | PLANNED; not created |
 
 ## The store layout
 
@@ -75,6 +77,7 @@ The layout is fixed by a frozen requirement (`STORE-001`).
 ├── ledger/
 │   └── segment-000001.jsonl          hash-chained evidence lifecycle records
 ├── reports/                          saved renderings (isedraf report --save)
+├── logs/                             what each run did; not evidence; the newest 20
 ├── tmp/                              staging only
 └── .lock                             one run at a time
 ```
@@ -127,7 +130,7 @@ approved (`sudo isedraf baseline approve`).
 | | |
 |---|---|
 | **report** | evidence-derived output for you or an auditor to read; `isedraf report --save` keeps it under `<store>/reports/` |
-| **export** | an artifact deliberately prepared to be carried elsewhere, under `<store>/exports/` (PLANNED) |
+| **export** | an artifact deliberately prepared to be carried elsewhere, under `<store>/exports/` |
 
 Reports belong in the evidence root rather than alongside operational logs, for one practical reason:
 log retention may legitimately delete old logs, and evidence you may need to produce later must not
@@ -148,11 +151,52 @@ journalctl -t isedraf                  # PLANNED: once journal logging is implem
 journalctl -t isedraf --since today
 ```
 
+On a terminal, `audit`, `evaluate` and `report` also show their progress on stderr: numbered steps
+with a status word, the time of each step and the total, a line for a step that is silent for about 10
+seconds, and a last line that starts with `Result:`. There is no percentage and no estimate. In a pipe
+or a file it is off; as your normal user, `--progress` turns it on there and `--quiet` turns it off
+everywhere. Standard output is the same either way. `sudo isedraf audit` shows each area as the unit
+reaches it; for `sudo isedraf evaluate` and `sudo isedraf report` the unit is one step.
+
+### The run log
+
+Each `audit`, `evaluate` and `report` keeps one private log of what it did, in the store it works on:
+
+```text
+~/.local/state/isedraf/logs/RUNLOG-20261222T142500Z-3f9a1c0b7d2e4a68.jsonl      as your normal user
+/var/lib/isedraf/logs/RUNLOG-20261222T142500Z-3f9a1c0b7d2e4a68.jsonl            with sudo
+```
+
+When progress is shown, the line `Run log:` just before the result names the file. `isedraf list` names
+the newest one of your own store at any time. Each line of the file is one JSON object: the time, the step, its status, how
+long it took and, at the end, the exit code or the signal that stopped the run. Lines are written as the
+run goes, so after an interruption the file shows the step that was stopped.
+
+- **It is not evidence.** It is outside every snapshot, the ledger and every hash. No report, evaluation
+  or comparison reads it. `isedraf verify` does not check it, and you may delete it.
+- **It holds no value read from your host.** Every word comes from a fixed list: step names, status words and
+  the names of the tools ISEDRAF runs. There is no account, host name, path, address or file content.
+- **It cleans up after itself.** The directory has mode `0700`, a file `0600` and at most 256 KiB. A run
+  that makes a log removes the oldest ones beyond 20. It removes only its own regular log files.
+- **It never decides a run.** When the log cannot be written, one message on stderr says so, with the
+  reason. The result, the exit code and standard output stay the same.
+
+| Reason in the message | What it means |
+|---|---|
+| `LOG_DIRECTORY_UNSAFE` | the store or `logs/` is not your own directory with mode `0700`; ISEDRAF does not repair it |
+| `LOG_DIRECTORY_HAS_ACL` | an access control list gives others access to it |
+| `ENOTDIR`, `ELOOP` | `logs/` is a file or a symlink |
+| `ENOSPC`, `EROFS` | the filesystem is full or read-only |
+
+To get a log again, remove or correct `logs/` yourself; the next run creates it.
+
+`report --xlsx --from-json` opens no store and leaves no log. With `sudo`, only root can read the log, and
+there is none when `/var/lib/isedraf` does not exist: ISEDRAF never creates that directory at runtime.
+
 Every command writes its operator output to stdout and its errors to stderr; ISEDRAF writes no journal
 records of its own yet. The Full Audit route (`sudo isedraf ...`) runs the engine in a systemd transient
-unit (`systemd-run`), the second named exception, and relays its output and exit code. Per-run
-diagnostic directories are **not implemented** and would require an amendment to `SCOPE-062`
-before they could be.
+unit (`systemd-run`), the second named exception, and relays its output and exit code. The run log
+lies inside the evidence store, so it is no exception to `SCOPE-062`.
 
 What operational records are for: execution progress, collector and parser errors, timing, warnings,
 troubleshooting. What they are **not**: canonical snapshots, approved baselines, ledger authority, or any
@@ -203,15 +247,16 @@ show what each holds without reading the files yourself.
 | Approved baseline | `/var/lib/isedraf/baselines/` | IMPLEMENTED (system store) |
 | The evidence lifecycle chain | `<store>/ledger/segment-*.jsonl` | IMPLEMENTED |
 | Saved reports | `<store>/reports/` (user store) | IMPLEMENTED |
-| Portable exports | `<store>/exports/` | PLANNED |
+| Portable exports | `<store>/exports/` (user and imported stores) | IMPLEMENTED |
 | Why a run failed | the command's own stderr and its exit code (the journal is PLANNED) | IMPLEMENTED |
+| What a run did, step by step | `<store>/logs/` | IMPLEMENTED |
 | Locks and temporary state | `<store>/.lock`, `<store>/tmp/` | IMPLEMENTED |
 | Administrator configuration | `/etc/isedraf/` | PLANNED |
 
 ## Backup
 
 Back up **the stores you use**: your user store, and `/var/lib/isedraf/` on a host where Full Audits
-run. That is the evidence, the evaluations and the baseline.
+run. That is the evidence, the evaluations and the baseline. `logs/` may be left out.
 
 Add `/etc/isedraf/` once configuration exists. Journal retention is a separate concern, useful for
 troubleshooting and not a substitute for evidence.

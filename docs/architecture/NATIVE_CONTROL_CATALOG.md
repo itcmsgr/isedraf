@@ -349,15 +349,22 @@ contact with a licensing negotiation.
 
 ## Current state
 
-**Sixteen native criteria are admitted and evaluated:** `ISE-ACCOUNT-001` (owner decision
+**Forty-one native criteria are admitted and evaluated:** `ISE-ACCOUNT-001` (owner decision
 2026-11-01), `ISE-ACCOUNT-002`, `ISE-ACCOUNT-003`, `ISE-ACCOUNT-004` and `ISE-SSH-001` (owner decision
 2026-11-04), `ISE-ACCOUNT-005`, `ISE-AUTH-001` and `ISE-SSH-002` (owner decision 2026-11-05, `D-111`),
 `ISE-PRIV-001` and `ISE-PRIV-002` (owner decision 2026-11-23, `D-131`; check type `local sudo
 delegation`, introduced in 0.6.0), `ISE-SSH-003`, `ISE-SSH-004`, `ISE-SSH-005` and
 `ISE-STORAGE-001` (owner decision 2026-11-24, `D-132`; the STORAGE check type `mount protection
-options`, introduced in 0.6.0), and `ISE-STORAGE-002` and `ISE-ACCOUNT-006` (owner decision
-2026-12-01, `D-134`; introduced in 0.7.1). Each record in `lib/isedraf/catalog/native_controls.json` is its criterion's only description. No
-mapping of any kind exists.
+options`, introduced in 0.6.0), `ISE-STORAGE-002` and `ISE-ACCOUNT-006` (owner decision
+2026-12-01, `D-134`; introduced in 0.7.1), `ISE-LOG-001` to `ISE-LOG-005` (owner decision
+2026-12-22, `D-138`; the LOG check types `audit subsystem state` and `audit operational health`,
+introduced in 0.8.0), and `ISE-SSH-006` to `ISE-SSH-012`, `ISE-AUTH-002` to `ISE-AUTH-004`,
+`ISE-PRIV-003`, `ISE-PRIV-004`, `ISE-STORAGE-003` to `ISE-STORAGE-006`, `ISE-ACCOUNT-007`,
+`ISE-ACCOUNT-008`, `ISE-TIME-001` and `ISE-LOG-006` (owner decision 2026-12-22, `D-139`; the AUTH check
+types `declared authentication stack` and `login policy` and the TIME check type `clock
+synchronization`, introduced in 0.9.0). Each record in `lib/isedraf/catalog/native_controls.json` is its
+criterion's only description. No record carries a mapping: a framework pack is a separate file that names
+criteria and changes none (`D-112`).
 
 Admission is an owner amendment. Since an evaluator exists, a criterion is admitted in the same owner
 commit as its evaluator: `EVAL-004` requires a result for every admitted criterion, so a record without

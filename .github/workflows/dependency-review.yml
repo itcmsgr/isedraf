@@ -1,0 +1,69 @@
+# ISEDRAF — dependency review of a pull request
+# SPDX-License-Identifier: MPL-2.0
+#
+# Compares the dependencies of the pull request with those of its base in GitHub's dependency
+# graph, and fails when the change brings in one with a known vulnerability. The product has no
+# third-party dependency (D-12), so what this can see is a workflow action or a development
+# package, and above all a dependency file that should not be there at all.
+#
+# What a pass does not say: the graph answers with an empty list for a commit it has not read, and
+# an action pinned by digest is not matched to an advisory. The pinned packages are therefore also
+# scanned directly (security.yml), and the action pins are a gate (make check).
+#
+# Conditional on public visibility: the dependency graph comparison needs a public repository on
+# this plan. The job holds one read permission and writes no comment.
+name: Dependency review
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: dependency-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: dependency review
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low
+          fail-on-scopes: runtime, development, unknown
+          license-check: false     # make check-licensing is the one licence policy
+          comment-summary-in-pr: never
+
+  # A skipped job shows as green. This one always runs, and fails when the review was due and did
+  # not happen.
+  guard:
+    name: dependency review was due and ran
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    needs: [review]
+    if: always()
+    permissions: {}
+    steps:
+      - name: Attribute the outcome
+        env:
+          visibility: ${{ github.event.repository.visibility }}
+          result: ${{ needs.review.result }}
+        run: |
+          echo "repository visibility: ${visibility:-<unset>}, review: $result"
+          case "$visibility/$result" in
+            */success) ;;
+            public/skipped)
+              echo "FAIL  the repository is public, so the review was due, and it did not run." >&2
+              exit 1 ;;
+            */skipped)
+              echo "SKIPPED  not a pass: the review needs a public repository. Nothing was reviewed." ;;
+            *)
+              echo "FAIL  the review ran and did not pass." >&2
+              exit 1 ;;
+          esac

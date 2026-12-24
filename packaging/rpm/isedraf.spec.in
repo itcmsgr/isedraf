@@ -78,6 +78,20 @@ install -D -m 0644 lib/isedraf/catalog/native_controls.json \
 # D-134: the verification matrix `isedraf explain` reads; with the code, so excludedocs keeps it.
 install -D -m 0644 lib/isedraf/catalog/verification.json \
     %{buildroot}%{_prefix}/lib/isedraf/catalog/verification.json
+# ISR-TASK-005: the report knowledge base (administrator guidance), read by `isedraf report`.
+install -D -m 0644 lib/isedraf/report/guidance.json \
+    %{buildroot}%{_prefix}/lib/isedraf/report/guidance.json
+# D-112, OD-08: the framework packs with a recorded rights review, as in the deb; none means none.
+for f in frameworks/*/pack.json; do
+    [ -f "$f" ] || continue
+    install -D -m 0644 "$f" \
+        "%{buildroot}%{_prefix}/lib/isedraf/frameworks/$(basename "$(dirname "$f")").json"
+done
+# OD-V08-13: the two ISEDRAF logo renditions the HTML report embeds, as in the deb.
+for f in isedraf-header-2x.png isedraf-sidebar-2x.png; do
+    install -D -m 0644 "lib/isedraf/report/assets/$f" \
+        "%{buildroot}%{_prefix}/lib/isedraf/report/assets/$f"
+done
 find %{buildroot}%{_prefix}/lib/isedraf -name '__pycache__' -prune -exec rm -rf {} + || :
 find %{buildroot} -name '*.pyc' -delete || :
 install -d -m 0755 %{buildroot}%{_docdir}/isedraf
@@ -118,6 +132,14 @@ if [ -x /usr/bin/systemd-sysusers ]; then /usr/bin/systemd-sysusers isedraf.conf
 # exists); never modify, normalize, replace, remove, chmod or chown an existing path. mkdir,
 # not install -d, so a racing object is left untouched. The launcher decides acceptability.
 if [ ! -e /var/lib/isedraf ] && [ ! -L /var/lib/isedraf ]; then mkdir -m 0700 /var/lib/isedraf || :; fi
+# What was done and what to type next. Text only.
+echo ""
+echo "ISEDRAF is ready. Nothing was started and nothing was collected."
+echo "  First audit, as your own user:   isedraf audit"
+echo "  Its report, as an HTML file:     isedraf report --html --save"
+echo "  Full Audit, where supported:     sudo isedraf audit"
+echo "  Help for every command:          isedraf help"
+echo "Evidence of earlier runs, if there is any, was left as it is."
 
 %files
 %{_bindir}/isedraf
@@ -130,7 +152,17 @@ if [ ! -e /var/lib/isedraf ] && [ ! -L /var/lib/isedraf ]; then mkdir -m 0700 /v
 %{_datadir}/isedraf/SOURCE
 
 %changelog
-* Sat Dec 05 2026 Antonios Voulvoulis <contact@itcms.gr> - @VERSION@-@RELEASE@
+* Thu Dec 24 2026 Antonios Voulvoulis <contact@itcms.gr> - @VERSION@-@RELEASE@
+- 0.9.0: forty-one native criteria, the audit subsystem, history and comparison of runs, a wider
+  baseline profile, eight framework packs as drafts, an assessment report with a workbook,
+  offline collection and import, and sanitized export.
+
+* Wed Dec 23 2026 Antonios Voulvoulis <contact@itcms.gr> - 0.9.0-0.rc1
+- 0.9.0 release candidate: forty-one native criteria, the audit subsystem, history and
+  comparison of runs, a wider baseline profile, eight framework packs, an assessment report
+  with a workbook, offline collection and import, and sanitized export.
+
+* Sat Dec 05 2026 Antonios Voulvoulis <contact@itcms.gr> - 0.7.1-1
 - 0.7.1: two more native criteria (/dev/shm nodev, minimum password age above the maximum),
   a time synchronization area, where each criterion has been verified in isedraf explain, a
   run summary at the top of the report, the NSS sources beside the identity criteria.

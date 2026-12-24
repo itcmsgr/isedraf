@@ -35,7 +35,8 @@ import hashlib
 import os
 import stat
 
-from . import result
+from .. import hostio
+from . import result, text as prose
 
 # --- file type, straight from st_mode -----------------------------------------------------
 REGULAR = "REGULAR"
@@ -77,8 +78,16 @@ def observe(path, digest=False, limit=64 * 1024 * 1024):
               "digest_status": DIGEST_NOT_REQUESTED, "digest": None,
               "digest_reason": None}
 
+    source = hostio.recorded()
+    fields = source.lstat(path) if source is not None else None
+    if fields is not None:
+        # D-136: owner, group and mode as the collected host showed them, never those of the
+        # importing account.
+        return result.Evidence(result.COLLECTED, records=[from_lstat(path, fields)],
+                               source=path, reason=None, provenance=_provenance(digest))
+
     try:
-        info = os.lstat(path)
+        info = os.lstat(hostio.os_path(path))
     except OSError as exc:
         record["exists"] = False
         if exc.errno == errno.ENOENT:
@@ -126,7 +135,8 @@ def observe(path, digest=False, limit=64 * 1024 * 1024):
             # The target TEXT, read lexically. It is not resolved, not joined against the
             # parent, and emphatically not followed: an absolute target naming a real path
             # on the machine running a fixture test must not be visited.
-            record["symlink_target_text"] = os.readlink(path)
+            record["symlink_target_text"] = hostio.name_text(
+                os.readlink(hostio.os_path(path)))
         except OSError:
             record["symlink_target_text"] = None
 
@@ -185,8 +195,8 @@ def _add_digest(record, path, before, limit):
                                    % record["file_type"])
         return
     try:
-        flags = os.O_RDONLY | os.O_CLOEXEC | getattr(os, "O_NOFOLLOW", 0)
-        fd = os.open(path, flags)
+        flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(hostio.os_path(path), flags)
     except OSError as exc:
         record["digest_status"] = DIGEST_UNREADABLE
         record["digest_reason"] = ("content could not be opened: %s"
@@ -239,7 +249,7 @@ def _status(record, digest):
     return result.PARTIAL, (
         "METADATA_COLLECTED_DIGEST_NOT_COLLECTED: %s (%s). The metadata below describes "
         "the object that was observed; no content digest is claimed for it."
-        % (record["digest_reason"], record["digest_status"]))
+        % (prose.clause(record["digest_reason"]), record["digest_status"]))
 
 
 def _file_type(mode):

@@ -27,8 +27,8 @@ import secrets
 # without claiming SNAP-019's frozen status.
 FROZEN_PREFIXES = ("SDS", "RUN", "EVT")
 REPORT_LAYER_PREFIXES = ("INV", "RPT")
-ID_RE = re.compile(r"^(SDS|RUN|EVT|INV|RPT)-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{16}$")
-TS_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
+ID_RE = re.compile(r"^(SDS|RUN|EVT|INV|RPT)-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{16}\Z")
+TS_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\Z")
 
 
 def now_utc():

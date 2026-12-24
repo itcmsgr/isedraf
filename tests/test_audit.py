@@ -76,6 +76,27 @@ class MethodIdentity(unittest.TestCase):
         self.assertEqual({n: s["method"] for n, s in first.items()},
                          {n: s["method"] for n, s in second.items()})
 
+    def test_an_incomplete_inventory_names_its_areas_and_their_reasons(self):
+        """The inventory has no reason of its own; the section says which areas, and why."""
+        sections, _status = audit.collect(self.host)
+        section = sections["inventory"]
+        self.assertNotEqual(section["collection_status"], "COLLECTED")       # the premise
+        self.assertTrue(section["reason"].startswith("INVENTORY_AREAS_INCOMPLETE: "))
+        self.assertNotIn("no summary reason", section["reason"])
+        for name, block in section["evidence"]["subdomains"].items():
+            listed = "%s %s (" % (name, block["collection_status"]) in section["reason"]
+            self.assertEqual(listed, block["collection_status"] != "COLLECTED", name)
+            if listed and block["reason"]:
+                self.assertIn(block["reason"].rstrip("."), section["reason"], name)
+
+    def test_an_inventory_area_without_a_reason_says_so(self):
+        status, reason = audit._status("inventory", {
+            "collection_status": "PARTIAL",
+            "subdomains": {"dns": {"collection_status": "ERROR", "reason": None},
+                           "host": {"collection_status": "COLLECTED", "reason": None}}})
+        self.assertEqual((status, reason), ("PARTIAL", "INVENTORY_AREAS_INCOMPLETE: dns ERROR "
+                                            "(no reason recorded)."))
+
     def test_a_crashed_collector_still_names_itself(self):
         def boom(*a, **k):
             raise RuntimeError("SECRET-DETAIL")

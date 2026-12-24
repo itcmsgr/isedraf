@@ -19,8 +19,8 @@
     "ISE-UPDATE":  "update and support posture"
   },
   "check_types": {
-    "ISE-ASSET": [], "ISE-SW": [], "ISE-ACCOUNT": ["local account identity", "local credential storage"], "ISE-AUTH": ["password hashing policy"], "ISE-PRIV": ["local sudo delegation"],
-    "ISE-SSH": ["effective daemon configuration"], "ISE-SVC": [], "ISE-KERNEL": [], "ISE-LOG": [], "ISE-TIME": [],
+    "ISE-ASSET": [], "ISE-SW": [], "ISE-ACCOUNT": ["local account identity", "local credential storage"], "ISE-AUTH": ["password hashing policy", "declared authentication stack", "login policy"], "ISE-PRIV": ["local sudo delegation"],
+    "ISE-SSH": ["effective daemon configuration"], "ISE-SVC": [], "ISE-KERNEL": [], "ISE-LOG": ["audit subsystem state", "audit operational health"], "ISE-TIME": ["clock synchronization"],
     "ISE-CRYPTO": [], "ISE-STORAGE": ["mount protection options"], "ISE-NET": [], "ISE-UPDATE": []
   },
   "$check_types_comment": "D-111 extended 2026-10-14: the groups a criterion's check_type may name, per family. ISEDRAF-authored names, never a framework's categories. Empty until criteria are authored; declaring a check type authors no criterion. 2026-11-01: ISE-ACCOUNT declares \"local account identity\".",
@@ -1279,7 +1279,2451 @@
       ],
       "manual_verification": "Read-only, as root: `awk -F: '$4 != \"\" && $5 != \"\" && $4 != -1 && $5 != -1 && $4+0 > $5+0 {print NR\": \"$1\" min=\"$4\" max=\"$5}' /etc/shadow` lists entries whose minimum age exceeds the maximum. The command changes nothing and prints no password material.",
       "remediation_guidance": "Guidance only; ISEDRAF changes nothing. The minimum and maximum ages are usually corrected with chage after confirming the account's intended password policy."
+    },
+    {
+      "criterion_id": "ISE-LOG-001",
+      "version": 1,
+      "title": "Kernel Auditing Enabled",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.8.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "a Standard Audit has no authority to read the kernel's audit status and rules"
+      },
+      "check_type": "audit subsystem state",
+      "purpose": "Kernel Auditing Enabled: whether the kernel reports that auditing is on.",
+      "rationale": "When kernel auditing is off, no audit rule produces a record, whatever the configuration files say. An investigation then has no audit trail for that period.",
+      "facts_required": [
+        "whether the kernel audit status was collected",
+        "the value enabled"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "not evaluated",
+        "active": "what the kernel reports about auditing at the time of the run"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "the kernel audit status was COLLECTED"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the run holds no kernel audit status (every Standard Audit, a run made before this section existed, a refused or failed query). The reason names the gap."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and enabled is 1 or 2. The reason says when 2 locks the configuration until reboot."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and enabled is 0."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE",
+          "MANUAL_REVIEW"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the kernel audit status was read. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Kernel state at the time of the run only. It does not show that an event was recorded, written or kept.",
+        "Only a Full Audit asks the kernel. A Standard Audit gives NOT_EVALUATED.",
+        "The kernel is asked once, before the audit starts, by a separate temporary unit that holds only the audit-control capability and runs one fixed query. A change during the run is not detected.",
+        "An enabled kernel with no rules and no daemon still passes: rules and the daemon are other criteria."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_sources/status/status",
+          "role": "whether the kernel audit status was collected"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_settings/<i>/enabled",
+          "role": "0 off, 1 on, 2 on and locked until reboot"
+        }
+      ],
+      "default_severity": "high",
+      "manual_verification": "Read-only, as root: `auditctl -s` prints the status; look at the line that starts with enabled.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Auditing is usually turned on by installing and enabling the audit daemon; a kernel started with audit=0 needs a changed boot parameter and a reboot."
+    },
+    {
+      "criterion_id": "ISE-LOG-002",
+      "version": 1,
+      "title": "Declared Audit Rules Are Loaded",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.8.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "a Standard Audit has no authority to read the kernel's audit status and rules"
+      },
+      "check_type": "audit subsystem state",
+      "purpose": "Declared Audit Rules Are Loaded: whether the audit rules on disk are the rules the kernel holds, in the same order.",
+      "rationale": "Rules on disk have effect only when they are loaded. A rule that is declared and not loaded records nothing, and a loaded rule that is not declared disappears at the next start.",
+      "facts_required": [
+        "whether the loaded rules were collected",
+        "the comparison of the declared with the loaded rules",
+        "the comparison of the compiled rule file with the rules directory"
+      ],
+      "dimensions": {
+        "declared": "the audit configuration files as they are on disk",
+        "resolved": "not evaluated",
+        "active": "what the kernel reports about auditing at the time of the run"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "the loaded rules were COLLECTED",
+          "the declared rules were read and every rule could be compared with certainty"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the loaded or the declared rules were not collected, a line could not be parsed, or a rule that did not match could be another spelling of the same rule. The reason names the gap."
+          },
+          {
+            "result": "NOT_APPLICABLE",
+            "when": "no rule is declared and none is loaded."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and a declared rule is not loaded, a loaded rule is not declared, or the order differs. The observations list the rules."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the loaded rules are those of the compiled rule file, and the rules directory appears to declare others."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and the rules are the same in the same order."
+          }
+        ],
+        "never_produced": [],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host with declared or loaded audit rules. NOT_APPLICABLE where there are none on either side.",
+      "limitations": [
+        "Kernel state at the time of the run only. It does not show that an event was recorded, written or kept.",
+        "Only a Full Audit asks the kernel. A Standard Audit gives NOT_EVALUATED.",
+        "The kernel is asked once, before the audit starts, by a separate temporary unit that holds only the audit-control capability and runs one fixed query. A change during the run is not detected.",
+        "Rules are compared in one canonical form per filter list. The form was measured with auditctl 3.1.2.",
+        "It does not judge whether the rules are adequate; equal rule sets can still leave events unrecorded.",
+        "Settings such as the backlog limit are not compared."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_sources/rules/status",
+          "role": "whether the loaded rules were collected"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/loaded_comparison/result",
+          "role": "the comparison of declared and loaded rules"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/loaded_comparison/declared_only",
+          "role": "declared rules that are not loaded"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/loaded_comparison/loaded_only",
+          "role": "loaded rules that are not declared"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/loaded_comparison/order_differs",
+          "role": "the same rules in another order"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/composite_consistency/result",
+          "role": "the compiled rule file against the rules directory"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only, as root: compare `auditctl -l` with /etc/audit/audit.rules and the files in /etc/audit/rules.d.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Declared rules are usually loaded with augenrules --load after review; when the configuration is locked, a reboot is needed."
+    },
+    {
+      "criterion_id": "ISE-LOG-003",
+      "version": 1,
+      "title": "Audit Failure Mode Not Silent",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.8.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "a Standard Audit has no authority to read the kernel's audit status and rules"
+      },
+      "check_type": "audit operational health",
+      "purpose": "Audit Failure Mode Not Silent: what the kernel does when it cannot deliver an audit record.",
+      "rationale": "In the silent mode the kernel drops a record it cannot deliver and says nothing, so a gap in the audit trail leaves no trace of itself.",
+      "facts_required": [
+        "whether the kernel audit status was collected",
+        "the value failure"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "not evaluated",
+        "active": "what the kernel reports about auditing at the time of the run"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "the kernel audit status was COLLECTED"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the run holds no kernel audit status (every Standard Audit, a run made before this section existed, a refused or failed query). The reason names the gap."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and failure is 1 (a message to the kernel log) or 2 (the system stops)."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and failure is 0 (silent)."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE",
+          "MANUAL_REVIEW"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the kernel audit status was read. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Kernel state at the time of the run only. It does not show that an event was recorded, written or kept.",
+        "Only a Full Audit asks the kernel. A Standard Audit gives NOT_EVALUATED.",
+        "The kernel is asked once, before the audit starts, by a separate temporary unit that holds only the audit-control capability and runs one fixed query. A change during the run is not detected.",
+        "Whether stopping the system is acceptable for this host is a decision about availability; this criterion does not prefer 1 or 2."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_sources/status/status",
+          "role": "whether the kernel audit status was collected"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_settings/<i>/failure",
+          "role": "0 silent, 1 message to the kernel log, 2 stop the system"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only, as root: `auditctl -s` prints the status; look at the line that starts with failure.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. The failure mode is usually set with a -f line in the audit rules; 2 stops the system on an audit failure and needs an availability decision first."
+    },
+    {
+      "criterion_id": "ISE-LOG-004",
+      "version": 1,
+      "title": "Audit Daemon Running with a Local Log",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.8.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "a Standard Audit has no authority to read the kernel's audit status and rules"
+      },
+      "check_type": "audit operational health",
+      "purpose": "Audit Daemon Running with a Local Log: whether a process receives the kernel's audit records, the audit daemon's service is active and its configuration writes a local log.",
+      "rationale": "Without a receiving daemon, audit records go at most to the kernel log, where they are mixed with other messages and soon overwritten.",
+      "facts_required": [
+        "whether the kernel audit status was collected",
+        "the process registered to receive audit records",
+        "the state of the audit daemon's service",
+        "whether the daemon configuration writes a local log"
+      ],
+      "dimensions": {
+        "declared": "the audit configuration files as they are on disk",
+        "resolved": "not evaluated",
+        "active": "what the kernel reports about auditing at the time of the run"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "the kernel audit status was COLLECTED",
+          "the state of auditd.service was collected",
+          "the daemon configuration was read and says whether a local log is written"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the kernel status, the service state or the daemon configuration was not collected or does not establish the fact, and nothing is proven missing. The reason names the gap."
+          },
+          {
+            "result": "FAIL",
+            "when": "no process receives the records, or the daemon configuration says that no local log is written."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "a process receives the records and the audit daemon's service is not active."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient, a process receives the records, the service is active and the configuration writes a local log."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the kernel audit status was read. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Kernel state at the time of the run only. It does not show that an event was recorded, written or kept.",
+        "Only a Full Audit asks the kernel. A Standard Audit gives NOT_EVALUATED.",
+        "The kernel is asked once, before the audit starts, by a separate temporary unit that holds only the audit-control capability and runs one fixed query. A change during the run is not detected.",
+        "The log file itself is not read: a PASS does not show that records arrive in it, or how long they are kept.",
+        "A host that sends its records elsewhere by design and writes no local log gives FAIL here."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_sources/status/status",
+          "role": "whether the kernel audit status was collected"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_counters/pid",
+          "role": "the process registered to receive audit records, 0 for none"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/service/<i>/active_state",
+          "role": "the state of the audit daemon's service"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/answers/<i>/id",
+          "role": "the declared question"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/answers/<i>/answer",
+          "role": "whether the daemon configuration writes a local log"
+        }
+      ],
+      "default_severity": "high",
+      "manual_verification": "Read-only, as root: `auditctl -s` (pid is not 0), `systemctl is-active auditd` and the write_logs line of /etc/audit/auditd.conf.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. The audit daemon is usually installed and enabled from the distribution, with write_logs = yes."
+    },
+    {
+      "criterion_id": "ISE-LOG-005",
+      "version": 1,
+      "title": "No Audit Record Loss Indicated",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.8.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "a Standard Audit has no authority to read the kernel's audit status and rules"
+      },
+      "check_type": "audit operational health",
+      "purpose": "No Audit Record Loss Indicated: whether the kernel's counter of lost audit records is above zero.",
+      "rationale": "A lost record is an event nobody can reconstruct later. A counter above zero shows that the audit trail has at least one gap.",
+      "facts_required": [
+        "whether the kernel audit status was collected",
+        "the value enabled",
+        "the value lost"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "not evaluated",
+        "active": "what the kernel reports about auditing at the time of the run"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "the kernel audit status was COLLECTED",
+          "auditing is on, or the counter is above zero"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the run holds no kernel audit status (every Standard Audit, a run made before this section existed, a refused or failed query). The reason names the gap, or auditing is off and the counter is 0."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and lost is 0."
+          },
+          {
+            "result": "FAIL",
+            "when": "the counter is above zero. The reason gives the number."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE",
+          "MANUAL_REVIEW"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the kernel audit status was read. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Kernel state at the time of the run only. It does not show that an event was recorded, written or kept.",
+        "Only a Full Audit asks the kernel. A Standard Audit gives NOT_EVALUATED.",
+        "The kernel is asked once, before the audit starts, by a separate temporary unit that holds only the audit-control capability and runs one fixed query. A change during the run is not detected.",
+        "The counter starts at zero at each start of the system and an administrator can reset it: 0 does not show that no record was ever lost.",
+        "A loss after the kernel (in the daemon, on the disk, by rotation) is not counted here."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_sources/status/status",
+          "role": "whether the kernel audit status was collected"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_settings/<i>/enabled",
+          "role": "0 off, 1 on, 2 on and locked until reboot"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_counters/lost",
+          "role": "the kernel's counter of lost audit records"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only, as root: `auditctl -s` prints the status; look at the line that starts with lost.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Losses usually follow a backlog limit that is too small for the rule set, or a slow log disk; find the cause before resetting the counter."
+    },
+    {
+      "criterion_id": "ISE-SSH-006",
+      "version": 1,
+      "title": "SSH User Environment Files",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "sshd -T is run only by a Full Audit (resolve_sshd_effective_config_v1)"
+      },
+      "check_type": "effective daemon configuration",
+      "purpose": "SSH User Environment Files: whether the global value of PermitUserEnvironment lets a user set variables for the session from files in the home directory.",
+      "rationale": "Some variables change how programs start. LD_PRELOAD, for example, loads a library the user chose into every program. Where a login is limited to one command or a restricted shell, a user who can set such a variable can step around the limit.",
+      "facts_required": [
+        "the collection status of the resolved dimension: the coverage entry whose operation_id is resolve_sshd_effective_config_v1",
+        "the resolved setting permituserenvironment and its value"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "sshd -T without a connection context: the global effective configuration",
+        "active": "not evaluated: no connection is attempted"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/ssh.json whose digest matches the snapshot manifest. sshd -T is run only by a Full Audit.",
+        "evidence_sufficient_when": [
+          "the one coverage entry whose operation_id is resolve_sshd_effective_config_v1 has status COLLECTED",
+          "exactly one RESOLVED_SETTING record has keyword permituserenvironment"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the resolved dimension is not COLLECTED (every Standard Audit, a refused or failed sshd -T), the setting is not reported exactly once, or its value is not one this criterion knows."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and the value is no."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and the value is yes: any variable can be set."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and the value is a list of variable names."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the Full Audit ran sshd -T. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Global effective configuration only: a value that a Match block sets for some users, groups or addresses is not resolved.",
+        "Whether any user has such a file is not read.",
+        "A user with an unrestricted shell can set the same variables after login; the setting matters most for restricted logins."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1ssh.json",
+          "role": "the digest that binds the ssh section"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/provenance/coverage/<i>/status",
+          "role": "status of the coverage entry whose operation_id is resolve_sshd_effective_config_v1"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/provenance/coverage/<i>/operation_id",
+          "role": "the fixed operation that selects that coverage entry"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/kind",
+          "role": "RESOLVED_SETTING marks an sshd -T line"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/keyword",
+          "role": "the setting name"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/value",
+          "role": "the setting value"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only, as root: `sshd -T | grep -i '^permituserenvironment'` prints the global value. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. PermitUserEnvironment is usually set to no, or to a short list of harmless names, after checking which users rely on it; test with sshd -t before a reload."
+    },
+    {
+      "criterion_id": "ISE-SSH-007",
+      "version": 1,
+      "title": "SSH Login Time Limit",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "sshd -T is run only by a Full Audit (resolve_sshd_effective_config_v1)"
+      },
+      "check_type": "effective daemon configuration",
+      "purpose": "SSH Login Time Limit: whether the SSH daemon closes a connection that does not log in within a time limit.",
+      "rationale": "The daemon accepts only a limited number of connections that have not logged in yet. Without a time limit, anyone who can reach the port can hold those places open and keep administrators out.",
+      "facts_required": [
+        "the collection status of the resolved dimension: the coverage entry whose operation_id is resolve_sshd_effective_config_v1",
+        "the resolved setting logingracetime and its value"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "sshd -T without a connection context: the global effective configuration",
+        "active": "not evaluated: no connection is attempted"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/ssh.json whose digest matches the snapshot manifest. sshd -T is run only by a Full Audit.",
+        "evidence_sufficient_when": [
+          "the one coverage entry whose operation_id is resolve_sshd_effective_config_v1 has status COLLECTED",
+          "exactly one RESOLVED_SETTING record has keyword logingracetime"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the resolved dimension is not COLLECTED (every Standard Audit, a refused or failed sshd -T), the setting is not reported exactly once, or its value is not one this criterion knows."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and the value is a number above 0. How long the limit should be is not judged."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and the value is 0: no limit."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE",
+          "MANUAL_REVIEW"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the Full Audit ran sshd -T. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Global effective configuration only: a value that a Match block sets for some users, groups or addresses is not resolved.",
+        "A PASS states only that a limit exists, not that its length suits the host.",
+        "Limits set by a firewall or by the service manager are not evaluated."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1ssh.json",
+          "role": "the digest that binds the ssh section"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/provenance/coverage/<i>/status",
+          "role": "status of the coverage entry whose operation_id is resolve_sshd_effective_config_v1"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/provenance/coverage/<i>/operation_id",
+          "role": "the fixed operation that selects that coverage entry"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/kind",
+          "role": "RESOLVED_SETTING marks an sshd -T line"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/keyword",
+          "role": "the setting name"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/value",
+          "role": "the setting value"
+        }
+      ],
+      "default_severity": "low",
+      "manual_verification": "Read-only, as root: `sshd -T | grep -i '^logingracetime'` prints the global value. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. LoginGraceTime is usually set to between 30 and 120 seconds; remove a value of 0 unless it was set on purpose to work around a fault, and then update the software."
+    },
+    {
+      "criterion_id": "ISE-SSH-008",
+      "version": 1,
+      "title": "SSH Login Logging",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "sshd -T is run only by a Full Audit (resolve_sshd_effective_config_v1)"
+      },
+      "check_type": "effective daemon configuration",
+      "purpose": "SSH Login Logging: whether the global LogLevel makes the SSH daemon write its messages about logins.",
+      "rationale": "The SSH daemon reports who logged in, from where and by which method. At the levels QUIET, FATAL and ERROR those messages are not written (sshd -T prints SILENT for QUIET), so an investigation of a remote login has to do without them.",
+      "facts_required": [
+        "the collection status of the resolved dimension: the coverage entry whose operation_id is resolve_sshd_effective_config_v1",
+        "the resolved setting loglevel and its value"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "sshd -T without a connection context: the global effective configuration",
+        "active": "not evaluated: no connection is attempted"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/ssh.json whose digest matches the snapshot manifest. sshd -T is run only by a Full Audit.",
+        "evidence_sufficient_when": [
+          "the one coverage entry whose operation_id is resolve_sshd_effective_config_v1 has status COLLECTED",
+          "exactly one RESOLVED_SETTING record has keyword loglevel"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the resolved dimension is not COLLECTED (every Standard Audit, a refused or failed sshd -T), the setting is not reported exactly once, or its value is not one this criterion knows."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and the value is INFO or VERBOSE."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and the value is SILENT (the word sshd -T prints for QUIET), QUIET, FATAL or ERROR."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and the value is DEBUG, DEBUG1, DEBUG2 or DEBUG3: logins are written, together with details that can be private."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the Full Audit ran sshd -T. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Global effective configuration only: a value that a Match block sets for some users, groups or addresses is not resolved.",
+        "Whether the messages reach a log, and how long they are kept, is not evaluated.",
+        "Other records of a login, such as those of PAM or the audit subsystem, are not considered."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1ssh.json",
+          "role": "the digest that binds the ssh section"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/provenance/coverage/<i>/status",
+          "role": "status of the coverage entry whose operation_id is resolve_sshd_effective_config_v1"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/provenance/coverage/<i>/operation_id",
+          "role": "the fixed operation that selects that coverage entry"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/kind",
+          "role": "RESOLVED_SETTING marks an sshd -T line"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/keyword",
+          "role": "the setting name"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/value",
+          "role": "the setting value"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only, as root: `sshd -T | grep -i '^loglevel'` prints the global value. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. LogLevel is usually left at INFO, or set to VERBOSE where the fingerprint of the key used has to be recorded."
+    },
+    {
+      "criterion_id": "ISE-SSH-009",
+      "version": 1,
+      "title": "SSH Password Login Setting",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "sshd -T is run only by a Full Audit (resolve_sshd_effective_config_v1)"
+      },
+      "check_type": "effective daemon configuration",
+      "purpose": "SSH Password Login Setting: whether the global value of PasswordAuthentication lets accounts log in with a password.",
+      "rationale": "A password can be guessed or reused from another system, and an SSH port that accepts passwords is tried by automated tools all day. A key cannot be guessed in the same way. Some hosts need password login, so a person has to decide.",
+      "facts_required": [
+        "the collection status of the resolved dimension: the coverage entry whose operation_id is resolve_sshd_effective_config_v1",
+        "the resolved setting passwordauthentication and its value"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "sshd -T without a connection context: the global effective configuration",
+        "active": "not evaluated: no connection is attempted"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/ssh.json whose digest matches the snapshot manifest. sshd -T is run only by a Full Audit.",
+        "evidence_sufficient_when": [
+          "the one coverage entry whose operation_id is resolve_sshd_effective_config_v1 has status COLLECTED",
+          "exactly one RESOLVED_SETTING record has keyword passwordauthentication"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the resolved dimension is not COLLECTED (every Standard Audit, a refused or failed sshd -T), the setting is not reported exactly once, or its value is not one this criterion knows."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and the value is no."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and the value is yes: whether this host needs password login is a matter of policy."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE",
+          "FAIL"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the Full Audit ran sshd -T. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Global effective configuration only: a value that a Match block sets for some users, groups or addresses is not resolved.",
+        "Keyboard-interactive login is a separate setting and can also ask for a password. It is not evaluated, so a PASS does not mean that no password is accepted.",
+        "Limits on password guessing are not evaluated here."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1ssh.json",
+          "role": "the digest that binds the ssh section"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/provenance/coverage/<i>/status",
+          "role": "status of the coverage entry whose operation_id is resolve_sshd_effective_config_v1"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/provenance/coverage/<i>/operation_id",
+          "role": "the fixed operation that selects that coverage entry"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/kind",
+          "role": "RESOLVED_SETTING marks an sshd -T line"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/keyword",
+          "role": "the setting name"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/value",
+          "role": "the setting value"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only, as root: `sshd -T | grep -i '^passwordauthentication'` prints the global value. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. PasswordAuthentication is usually set to no after every person who needs access has a working key; keep a session open while changing it."
+    },
+    {
+      "criterion_id": "ISE-SSH-010",
+      "version": 1,
+      "title": "SSH Weak Ciphers",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "sshd -T is run only by a Full Audit (resolve_sshd_effective_config_v1)"
+      },
+      "check_type": "effective daemon configuration",
+      "purpose": "SSH Weak Ciphers: whether the ciphers the SSH daemon offers include ones with known practical weaknesses.",
+      "rationale": "The cipher keeps an SSH session private. RC4 has known biases, and ciphers with 64-bit blocks (3DES, Blowfish, CAST) leak information once a session carries enough data. A client can only be talked down to such a cipher if the server still offers it.",
+      "facts_required": [
+        "the collection status of the resolved dimension: the coverage entry whose operation_id is resolve_sshd_effective_config_v1",
+        "the list of names the resolved setting reports"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "sshd -T without a connection context: the global effective configuration",
+        "active": "not evaluated: no connection is attempted"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/ssh.json whose digest matches the snapshot manifest. sshd -T is run only by a Full Audit.",
+        "evidence_sufficient_when": [
+          "the one coverage entry whose operation_id is resolve_sshd_effective_config_v1 has status COLLECTED",
+          "exactly one RESOLVED_SETTING record has keyword ciphers"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the resolved dimension is not COLLECTED (every Standard Audit, a refused or failed sshd -T), the setting is not reported exactly once, or its value is not one this criterion knows."
+          },
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the list holds a name this criterion does not know and none that gives FAIL. The name is shown."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and the list holds RC4 (arcfour, arcfour128, arcfour256) or a cipher with a 64-bit block (3des-cbc, blowfish-cbc, cast128-cbc)."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient, nothing gives FAIL, every name is known, and the list holds AES in CBC mode, which old clients may need."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and every name is a known one outside those two groups."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the Full Audit ran sshd -T. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Global effective configuration only: a value that a Match block sets for some users, groups or addresses is not resolved.",
+        "The list the daemon offers, not the cipher a session used.",
+        "The names known to this criterion are fixed in this version; a newer algorithm gives NOT_EVALUATED, never PASS."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1ssh.json",
+          "role": "the digest that binds the ssh section"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/provenance/coverage/<i>/status",
+          "role": "status of the coverage entry whose operation_id is resolve_sshd_effective_config_v1"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/provenance/coverage/<i>/operation_id",
+          "role": "the fixed operation that selects that coverage entry"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/kind",
+          "role": "RESOLVED_SETTING marks an sshd -T line"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/keyword",
+          "role": "the setting name"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/value",
+          "role": "the setting value"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only, as root: `sshd -T | grep -i '^ciphers'` prints the global value. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. The usual correction is to remove a local Ciphers line, so that the software's own list applies, or to change the system-wide cryptographic policy where the distribution has one; check old clients first."
+    },
+    {
+      "criterion_id": "ISE-SSH-011",
+      "version": 1,
+      "title": "SSH Weak Message Authentication",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "sshd -T is run only by a Full Audit (resolve_sshd_effective_config_v1)"
+      },
+      "check_type": "effective daemon configuration",
+      "purpose": "SSH Weak Message Authentication: whether the message authentication algorithms the SSH daemon offers include ones built on MD5.",
+      "rationale": "Message authentication detects a changed packet. MD5 is retired, and offering it keeps old clients in use that have other weaknesses. Tags shortened to 96 bits leave a smaller margin against forgery.",
+      "facts_required": [
+        "the collection status of the resolved dimension: the coverage entry whose operation_id is resolve_sshd_effective_config_v1",
+        "the list of names the resolved setting reports"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "sshd -T without a connection context: the global effective configuration",
+        "active": "not evaluated: no connection is attempted"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/ssh.json whose digest matches the snapshot manifest. sshd -T is run only by a Full Audit.",
+        "evidence_sufficient_when": [
+          "the one coverage entry whose operation_id is resolve_sshd_effective_config_v1 has status COLLECTED",
+          "exactly one RESOLVED_SETTING record has keyword macs"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the resolved dimension is not COLLECTED (every Standard Audit, a refused or failed sshd -T), the setting is not reported exactly once, or its value is not one this criterion knows."
+          },
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the list holds a name this criterion does not know and none that gives FAIL. The name is shown."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and the list holds an algorithm built on MD5."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient, nothing gives FAIL, every name is known, and the list holds a tag shortened to 96 bits or RIPEMD."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and every name is a known one outside those two groups."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the Full Audit ran sshd -T. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Global effective configuration only: a value that a Match block sets for some users, groups or addresses is not resolved.",
+        "The list the daemon offers, not the algorithm a session used.",
+        "SHA-1 inside HMAC is not reported: the known attacks on SHA-1 do not apply to that use.",
+        "The names known to this criterion are fixed in this version; a newer algorithm gives NOT_EVALUATED, never PASS."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1ssh.json",
+          "role": "the digest that binds the ssh section"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/provenance/coverage/<i>/status",
+          "role": "status of the coverage entry whose operation_id is resolve_sshd_effective_config_v1"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/provenance/coverage/<i>/operation_id",
+          "role": "the fixed operation that selects that coverage entry"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/kind",
+          "role": "RESOLVED_SETTING marks an sshd -T line"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/keyword",
+          "role": "the setting name"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/value",
+          "role": "the setting value"
+        }
+      ],
+      "default_severity": "low",
+      "manual_verification": "Read-only, as root: `sshd -T | grep -i '^macs'` prints the global value. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. The usual correction is to remove a local MACs line, so that the software's own list applies; check old clients first."
+    },
+    {
+      "criterion_id": "ISE-SSH-012",
+      "version": 1,
+      "title": "SSH Weak Key Exchange",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "sshd -T is run only by a Full Audit (resolve_sshd_effective_config_v1)"
+      },
+      "check_type": "effective daemon configuration",
+      "purpose": "SSH Weak Key Exchange: whether the key exchange algorithms the SSH daemon offers include one over a 1024-bit group.",
+      "rationale": "The key exchange creates the secret that protects the session. The 1024-bit group of diffie-hellman-group1-sha1 is within reach of a well-funded attacker, who could then read a recorded session later.",
+      "facts_required": [
+        "the collection status of the resolved dimension: the coverage entry whose operation_id is resolve_sshd_effective_config_v1",
+        "the list of names the resolved setting reports"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "sshd -T without a connection context: the global effective configuration",
+        "active": "not evaluated: no connection is attempted"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/ssh.json whose digest matches the snapshot manifest. sshd -T is run only by a Full Audit.",
+        "evidence_sufficient_when": [
+          "the one coverage entry whose operation_id is resolve_sshd_effective_config_v1 has status COLLECTED",
+          "exactly one RESOLVED_SETTING record has keyword kexalgorithms"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the resolved dimension is not COLLECTED (every Standard Audit, a refused or failed sshd -T), the setting is not reported exactly once, or its value is not one this criterion knows."
+          },
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the list holds a name this criterion does not know and none that gives FAIL. The name is shown."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and the list holds diffie-hellman-group1-sha1."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient, nothing gives FAIL, every name is known, and the list holds diffie-hellman-group14-sha1 or diffie-hellman-group-exchange-sha1."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and every name is a known one outside those two groups."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the Full Audit ran sshd -T. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Global effective configuration only: a value that a Match block sets for some users, groups or addresses is not resolved.",
+        "The list the daemon offers, not the algorithm a session used.",
+        "The group sizes in the moduli file are not read.",
+        "The names known to this criterion are fixed in this version; a newer algorithm gives NOT_EVALUATED, never PASS."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1ssh.json",
+          "role": "the digest that binds the ssh section"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/provenance/coverage/<i>/status",
+          "role": "status of the coverage entry whose operation_id is resolve_sshd_effective_config_v1"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/provenance/coverage/<i>/operation_id",
+          "role": "the fixed operation that selects that coverage entry"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/kind",
+          "role": "RESOLVED_SETTING marks an sshd -T line"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/keyword",
+          "role": "the setting name"
+        },
+        {
+          "artifact": "sections/ssh.json",
+          "pointer": "/evidence/records/<i>/value",
+          "role": "the setting value"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only, as root: `sshd -T | grep -i '^kexalgorithms'` prints the global value. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. The usual correction is to remove a local KexAlgorithms line, so that the software's own list applies; check old clients first."
+    },
+    {
+      "criterion_id": "ISE-AUTH-002",
+      "version": 1,
+      "title": "Account Lockout Module Declared for SSH Login",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "STANDARD_AUDIT",
+        "reason": "/etc/pam.d is world-readable; a Standard Audit collects it"
+      },
+      "check_type": "declared authentication stack",
+      "purpose": "Account Lockout Module Declared for SSH Login: whether the login stack that the SSH daemon uses names a module that locks an account after repeated failed logins.",
+      "rationale": "Without a limit, a password can be guessed for as long as the attacker likes. A lockout module counts failures and refuses the account for a time. Lockout can also be used to keep people out on purpose, so its absence is a decision for a person and not a failure.",
+      "facts_required": [
+        "the collection status of the pam section",
+        "the auth rules of the PAM service sshd and of every service it includes"
+      ],
+      "dimensions": {
+        "declared": "the PAM files under /etc/pam.d as read in the committed snapshot",
+        "resolved": "not evaluated: the control fields that decide which module runs are not applied",
+        "active": "not evaluated: no login is attempted"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/pam.json whose digest matches the snapshot manifest. A Standard Audit is sufficient.",
+        "evidence_sufficient_when": [
+          "the pam section is COLLECTED: every file and every include was read",
+          "at least one line belongs to the service sshd"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the pam section is not COLLECTED, or no PAM file for the service sshd was found."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and an auth rule in the stack names pam_faillock, pam_tally2 or pam_tally."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and no auth rule in the stack names one of them."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE",
+          "FAIL"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host that uses PAM. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "A named module is not shown to work: its limits, its place in the stack and its other lines are not evaluated.",
+        "Lockout by another module, by a directory service or by a tool that reads the logs is not seen.",
+        "The SSH daemon uses this stack only when UsePAM is on, which this criterion does not read. Key login does not pass through the auth rules."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1pam.json",
+          "role": "the digest that binds the pam section"
+        },
+        {
+          "artifact": "sections/pam.json",
+          "pointer": "/collection_status",
+          "role": "the collection status of the declared PAM configuration"
+        },
+        {
+          "artifact": "sections/pam.json",
+          "pointer": "/evidence/records/<i>/kind",
+          "role": "RULE marks a module line, EDGE an include"
+        },
+        {
+          "artifact": "sections/pam.json",
+          "pointer": "/evidence/records/<i>/service",
+          "role": "the PAM service (file) of the line"
+        },
+        {
+          "artifact": "sections/pam.json",
+          "pointer": "/evidence/records/<i>/type",
+          "role": "the rule type: auth, account, password or session"
+        },
+        {
+          "artifact": "sections/pam.json",
+          "pointer": "/evidence/records/<i>/module",
+          "role": "the module a rule names"
+        },
+        {
+          "artifact": "sections/pam.json",
+          "pointer": "/evidence/records/<i>/target_service",
+          "role": "the service an include reads"
+        },
+        {
+          "artifact": "sections/pam.json",
+          "pointer": "/evidence/records/<i>/source_line",
+          "role": "the line number"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only: `grep -rnE 'pam_(faillock|tally)' /etc/pam.d/` lists the lines. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Where lockout is wanted, use the distribution's own tool to change the PAM files, keep a root session open, and choose limits that do not lock out administrators."
+    },
+    {
+      "criterion_id": "ISE-AUTH-003",
+      "version": 1,
+      "title": "Password Quality Module Declared",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "STANDARD_AUDIT",
+        "reason": "/etc/pam.d is world-readable; a Standard Audit collects it"
+      },
+      "check_type": "declared authentication stack",
+      "purpose": "Password Quality Module Declared: whether the stack that changes a password names a module that refuses weak ones.",
+      "rationale": "People choose passwords that are easy to guess when nothing stops them. A quality module checks a new password for length, common words and similarity to the old one before it is accepted.",
+      "facts_required": [
+        "the collection status of the pam section",
+        "the password rules of the PAM service passwd and of every service it includes"
+      ],
+      "dimensions": {
+        "declared": "the PAM files under /etc/pam.d as read in the committed snapshot",
+        "resolved": "not evaluated: the control fields that decide which module runs are not applied",
+        "active": "not evaluated: no login is attempted"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/pam.json whose digest matches the snapshot manifest. A Standard Audit is sufficient.",
+        "evidence_sufficient_when": [
+          "the pam section is COLLECTED: every file and every include was read",
+          "at least one line belongs to the service passwd"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the pam section is not COLLECTED, or no PAM file for the service passwd was found."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and a password rule in the stack names pam_pwquality, pam_passwdqc or pam_cracklib."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and no password rule in the stack names one of them. The basic checks that pam_unix makes by itself do not count."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE",
+          "FAIL"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host that uses PAM. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "A named module is not shown to work: its limits and its control field are not evaluated.",
+        "Accounts whose passwords are kept in a directory service are checked there, which is not observed.",
+        "Passwords that exist already are not evaluated."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1pam.json",
+          "role": "the digest that binds the pam section"
+        },
+        {
+          "artifact": "sections/pam.json",
+          "pointer": "/collection_status",
+          "role": "the collection status of the declared PAM configuration"
+        },
+        {
+          "artifact": "sections/pam.json",
+          "pointer": "/evidence/records/<i>/kind",
+          "role": "RULE marks a module line, EDGE an include"
+        },
+        {
+          "artifact": "sections/pam.json",
+          "pointer": "/evidence/records/<i>/service",
+          "role": "the PAM service (file) of the line"
+        },
+        {
+          "artifact": "sections/pam.json",
+          "pointer": "/evidence/records/<i>/type",
+          "role": "the rule type: auth, account, password or session"
+        },
+        {
+          "artifact": "sections/pam.json",
+          "pointer": "/evidence/records/<i>/module",
+          "role": "the module a rule names"
+        },
+        {
+          "artifact": "sections/pam.json",
+          "pointer": "/evidence/records/<i>/target_service",
+          "role": "the service an include reads"
+        },
+        {
+          "artifact": "sections/pam.json",
+          "pointer": "/evidence/records/<i>/source_line",
+          "role": "the line number"
+        }
+      ],
+      "default_severity": "low",
+      "manual_verification": "Read-only: `grep -rnE 'pam_(pwquality|passwdqc|cracklib)' /etc/pam.d/` lists the lines. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Where local passwords are used, installing the distribution's password quality package usually adds the module to the PAM files."
+    },
+    {
+      "criterion_id": "ISE-AUTH-004",
+      "version": 1,
+      "title": "Declared Default File Mode Mask",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "STANDARD_AUDIT",
+        "reason": "/etc/login.defs is world-readable; a Standard Audit collects it"
+      },
+      "check_type": "login policy",
+      "purpose": "Declared Default File Mode Mask: whether the UMASK declared in /etc/login.defs lets new files be created writable by other users.",
+      "rationale": "The mask removes permissions from every new file. When it leaves write permission for everyone, any user of the host can change the files another user creates, start files and scripts included.",
+      "facts_required": [
+        "the collection status of the LOGIN_DEFS source family",
+        "the UMASK records declared in /etc/login.defs: value, retention and malformed flag"
+      ],
+      "dimensions": {
+        "declared": "the UMASK value declared in /etc/login.defs as committed",
+        "resolved": "not evaluated: shell start files and PAM can set another mask",
+        "active": "not evaluated: running processes are not inspected"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/loginpolicy.json whose digest matches the snapshot manifest. A Standard Audit is sufficient.",
+        "evidence_sufficient_when": [
+          "every provenance source of family LOGIN_DEFS has status COLLECTED",
+          "exactly one UMASK record exists, retained verbatim, as an octal number that starts with 0"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the evidence is not sufficient: a source not COLLECTED, UMASK not declared exactly once, or a value without the leading 0, which some readers take as decimal."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and the mask leaves write permission for other users."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and the mask leaves write permission for the group only, which is safe only where each user has a private group."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and the mask removes write permission for the group and for other users."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host with /etc/login.defs. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "The declared setting only. Shell start files, PAM and services can set another mask.",
+        "Whether new files can be read by other users is a matter of policy and is not judged.",
+        "Permissions of files that exist already are not evaluated."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1loginpolicy.json",
+          "role": "the digest that binds the loginpolicy section"
+        },
+        {
+          "artifact": "sections/loginpolicy.json",
+          "pointer": "/evidence/provenance/sources/<i>/family",
+          "role": "the source family"
+        },
+        {
+          "artifact": "sections/loginpolicy.json",
+          "pointer": "/evidence/provenance/sources/<i>/status",
+          "role": "the collection status of each source"
+        },
+        {
+          "artifact": "sections/loginpolicy.json",
+          "pointer": "/evidence/records/<i>/family",
+          "role": "the record family"
+        },
+        {
+          "artifact": "sections/loginpolicy.json",
+          "pointer": "/evidence/records/<i>/key",
+          "role": "the declared key"
+        },
+        {
+          "artifact": "sections/loginpolicy.json",
+          "pointer": "/evidence/records/<i>/value",
+          "role": "the declared value"
+        },
+        {
+          "artifact": "sections/loginpolicy.json",
+          "pointer": "/evidence/records/<i>/retention",
+          "role": "whether the value is retained verbatim"
+        },
+        {
+          "artifact": "sections/loginpolicy.json",
+          "pointer": "/evidence/records/<i>/malformed",
+          "role": "whether the line was read exactly"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only: `grep -E '^[[:space:]]*UMASK' /etc/login.defs` prints the declared value. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. UMASK is usually set to 022, or to 027 or 077 where other users must not read new files; check shell start files as well."
+    },
+    {
+      "criterion_id": "ISE-PRIV-003",
+      "version": 1,
+      "title": "Sudo Rules That Grant Everything Except Named Commands",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "/etc/sudoers and its includes are read only by a Full Audit (read_sudoers_graph_v1)"
+      },
+      "check_type": "local sudo delegation",
+      "purpose": "Sudo Rules That Grant Everything Except Named Commands: whether a sudo rule grants every command and tries to take some of them away again.",
+      "rationale": "A rule such as ALL, !/usr/bin/su looks like a limit and is none: the user can copy the excluded program to another name, or start it from another program, and run it as root. The people who wrote the rule may believe a control exists that does not.",
+      "facts_required": [
+        "the declared sudo rules: principals and commands with their negation",
+        "the command aliases and their members"
+      ],
+      "dimensions": {
+        "declared": "the local sudo policy files as read in the committed snapshot",
+        "resolved": "not evaluated: aliases and the precedence between scope types are not resolved",
+        "active": "not evaluated: sudo is not run"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/sudo.json whose digest matches the snapshot manifest. The sudo policy is read only by a Full Audit (read_sudoers_graph_v1); a Standard Audit records it NOT_TESTED.",
+        "evidence_sufficient_when": [
+          "the coverage entry for /etc/sudoers with operation_id read_sudoers_graph_v1 has status COLLECTED",
+          "the sudo section is COLLECTED, its include_status is COLLECTED and its malformed_count is 0, with no UNSUPPORTED record"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the declared sudo policy was not read completely (every Standard Audit, an absent /etc/sudoers, an include or a line that could not be read)."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and a rule for a principal other than root grants ALL and excludes at least one named command or alias."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient, nothing gives FAIL, and a rule excludes named commands beside a command alias, or a command alias itself holds ALL with an exclusion, or a rule for a principal other than root or a command alias holds only exclusions, so that what it is meant to grant is not stated. Aliases are not resolved."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and neither is found."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the Full Audit read /etc/sudoers. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Whether a principal is a real account, and which rule applies in the end, is not resolved.",
+        "A rule that grants ALL without an exclusion is not reported here; ISE-PRIV-001 covers the case without a password.",
+        "Only the local sudo policy files are read; LDAP and SSSD sudo rules are not."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1sudo.json",
+          "role": "the digest that binds the sudo section"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/collection_status",
+          "role": "the collection status of the declared sudo policy"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/coverage/<i>/status",
+          "role": "status of the coverage entry for /etc/sudoers read by read_sudoers_graph_v1"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/coverage/<i>/operation_id",
+          "role": "the fixed operation that selects that coverage entry"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/coverage/<i>/source",
+          "role": "the file of that coverage entry (/etc/sudoers)"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/coverage/<i>/access_outcome",
+          "role": "why /etc/sudoers was not read, when it was not"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/include_status",
+          "role": "whether every include was read"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/malformed_count",
+          "role": "lines that could not be read"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/kind",
+          "role": "SPEC marks a user specification"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/source_path",
+          "role": "the file of the declaration"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/source_line",
+          "role": "the line of the declaration"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/principals",
+          "role": "who the rule is for"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/commands",
+          "role": "the commands with their negation"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/alias_type",
+          "role": "CMND marks a command alias"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/members",
+          "role": "the members of an alias with their negation"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only, as root: `grep -rnE 'ALL[[:space:]]*,.*!' /etc/sudoers /etc/sudoers.d/` lists candidate lines. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Such a rule is usually replaced by a list of the commands the person needs. Where full access is intended, say so with ALL alone and rely on the record of what was run. Edit with visudo."
+    },
+    {
+      "criterion_id": "ISE-PRIV-004",
+      "version": 1,
+      "title": "Sudo Commands Run in Their Own Terminal",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "/etc/sudoers and its includes are read only by a Full Audit (read_sudoers_graph_v1)"
+      },
+      "check_type": "local sudo delegation",
+      "purpose": "Sudo Commands Run in Their Own Terminal: whether the declared sudo policy sets use_pty.",
+      "rationale": "A program started through sudo can leave a process behind that keeps the terminal of the user. That process could type commands into the user's session after sudo has ended. With use_pty, the program gets a terminal of its own, which ends with it.",
+      "facts_required": [
+        "every Defaults setting named use_pty, with its scope, negation, file and line"
+      ],
+      "dimensions": {
+        "declared": "the local sudo policy files as read in the committed snapshot",
+        "resolved": "not evaluated: aliases and the precedence between scope types are not resolved",
+        "active": "not evaluated: sudo is not run"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/sudo.json whose digest matches the snapshot manifest. The sudo policy is read only by a Full Audit (read_sudoers_graph_v1); a Standard Audit records it NOT_TESTED.",
+        "evidence_sufficient_when": [
+          "the coverage entry for /etc/sudoers with operation_id read_sudoers_graph_v1 has status COLLECTED",
+          "the sudo section is COLLECTED, its include_status is COLLECTED and its malformed_count is 0, with no UNSUPPORTED record"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the declared sudo policy was not read completely (every Standard Audit, an absent /etc/sudoers, an include or a line that could not be read)."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient, use_pty is set only for the whole policy, and the last setting turns it on."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient, use_pty is set only for the whole policy, and the last setting is !use_pty."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and use_pty is not set (the built-in value depends on the version of sudo), is set for part of the policy only, or is set differently in several files."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the Full Audit read /etc/sudoers. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "The version of sudo, which decides the built-in value, is not used.",
+        "The order of settings in different files is not established from the evidence.",
+        "Only the local sudo policy files are read; LDAP and SSSD sudo rules are not."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1sudo.json",
+          "role": "the digest that binds the sudo section"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/collection_status",
+          "role": "the collection status of the declared sudo policy"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/coverage/<i>/status",
+          "role": "status of the coverage entry for /etc/sudoers read by read_sudoers_graph_v1"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/coverage/<i>/operation_id",
+          "role": "the fixed operation that selects that coverage entry"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/coverage/<i>/source",
+          "role": "the file of that coverage entry (/etc/sudoers)"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/coverage/<i>/access_outcome",
+          "role": "why /etc/sudoers was not read, when it was not"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/include_status",
+          "role": "whether every include was read"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/malformed_count",
+          "role": "lines that could not be read"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/kind",
+          "role": "DEFAULTS marks a Defaults setting"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/source_path",
+          "role": "the file of the setting"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/source_line",
+          "role": "the line of the setting"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/scope_type",
+          "role": "global, user, run-as, host or command"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/scope",
+          "role": "the scope as written"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/options",
+          "role": "the options with their negation"
+        }
+      ],
+      "default_severity": "low",
+      "manual_verification": "Read-only, as root: `grep -rn use_pty /etc/sudoers /etc/sudoers.d/` lists the settings. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. The usual correction is one line, Defaults use_pty, edited with visudo; check first that no unattended job depends on the old behaviour."
+    },
+    {
+      "criterion_id": "ISE-STORAGE-003",
+      "version": 1,
+      "title": "/tmp Mounted nosuid",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "only a Full Audit reads the host's mount table (/proc/1/mountinfo); a Standard Audit reads its own process's view and cannot establish the host's namespace"
+      },
+      "check_type": "mount protection options",
+      "purpose": "/tmp Mounted nosuid: whether the active mount at /tmp in the host's mount table carries the nosuid option.",
+      "rationale": "Every user can write to this directory. Without nosuid, a program placed there with the set-user-ID bit runs with its owner's privileges, which helps an attacker who gained root once to keep it.",
+      "facts_required": [
+        "whether the active mount table was collected completely, and that it was read from the host's mount table (/proc/1/mountinfo)",
+        "the active mount at /tmp: its mount point, file system type, parse status and per-mount options"
+      ],
+      "dimensions": {
+        "declared": "not evaluated: a declared option is not the one in effect",
+        "resolved": "not evaluated",
+        "active": "the mount in effect in the host's mount table (PID 1's mount namespace)"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/mounts.json whose digest matches the snapshot manifest. Only a Full Audit reads the host's mount table.",
+        "evidence_sufficient_when": [
+          "the active side of the mounts section is COLLECTED and complete",
+          "every active mount record was read from /proc/1/mountinfo (the host's mount namespace) and was parsed",
+          "at most one active mount has the mount point /tmp"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the evidence is not sufficient: an incomplete or uncollected active table, a table that is not the host's (every Standard Audit), an unparsed line, or more than one mount at /tmp."
+          },
+          {
+            "result": "NOT_APPLICABLE",
+            "when": "the evidence is sufficient and /tmp is not a mount of its own, so it has no options of its own."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and the mount carries nosuid."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and the mount does not carry nosuid. The options observed are shown."
+          }
+        ],
+        "never_produced": [
+          "MANUAL_REVIEW"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host whose Full Audit read the host's mount table and where /tmp is a separate mount. Role-independent.",
+      "limitations": [
+        "The host's mount namespace only (PID 1's): containers and services with a private temporary directory are not observed.",
+        "NOT_APPLICABLE is not a good result: /tmp then shares the options of the file system it lies on, which this criterion does not judge.",
+        "The options in effect at collection time; a later remount is not seen."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1mounts.json",
+          "role": "the digest that binds the mounts section"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/comparison/active_status",
+          "role": "the collection status of the active mount table"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/universe_complete",
+          "role": "whether the active table was read completely"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/mount_point",
+          "role": "the mount point"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/source_path",
+          "role": "the mount table read (/proc/1/mountinfo is the host's)"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/parse_status",
+          "role": "whether the mount line was parsed"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/fstype",
+          "role": "the file system type"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/mount_options",
+          "role": "the per-mount options in effect"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only: `findmnt -no OPTIONS /tmp` prints the options in effect, and nothing when it is not a separate mount. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. nosuid is usually added to the entry for /tmp in /etc/fstab, or to its systemd mount unit, and applied with a remount at a planned time."
+    },
+    {
+      "criterion_id": "ISE-STORAGE-004",
+      "version": 1,
+      "title": "/tmp Mounted nodev",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "only a Full Audit reads the host's mount table (/proc/1/mountinfo); a Standard Audit reads its own process's view and cannot establish the host's namespace"
+      },
+      "check_type": "mount protection options",
+      "purpose": "/tmp Mounted nodev: whether the active mount at /tmp in the host's mount table carries the nodev option.",
+      "rationale": "Every user can write to this directory, and no program needs a device file there. Without nodev, a device file placed there would give direct access to a disk or to memory, past the file permissions.",
+      "facts_required": [
+        "whether the active mount table was collected completely, and that it was read from the host's mount table (/proc/1/mountinfo)",
+        "the active mount at /tmp: its mount point, file system type, parse status and per-mount options"
+      ],
+      "dimensions": {
+        "declared": "not evaluated: a declared option is not the one in effect",
+        "resolved": "not evaluated",
+        "active": "the mount in effect in the host's mount table (PID 1's mount namespace)"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/mounts.json whose digest matches the snapshot manifest. Only a Full Audit reads the host's mount table.",
+        "evidence_sufficient_when": [
+          "the active side of the mounts section is COLLECTED and complete",
+          "every active mount record was read from /proc/1/mountinfo (the host's mount namespace) and was parsed",
+          "at most one active mount has the mount point /tmp"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the evidence is not sufficient: an incomplete or uncollected active table, a table that is not the host's (every Standard Audit), an unparsed line, or more than one mount at /tmp."
+          },
+          {
+            "result": "NOT_APPLICABLE",
+            "when": "the evidence is sufficient and /tmp is not a mount of its own, so it has no options of its own."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and the mount carries nodev."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and the mount does not carry nodev. The options observed are shown."
+          }
+        ],
+        "never_produced": [
+          "MANUAL_REVIEW"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host whose Full Audit read the host's mount table and where /tmp is a separate mount. Role-independent.",
+      "limitations": [
+        "The host's mount namespace only (PID 1's): containers and services with a private temporary directory are not observed.",
+        "NOT_APPLICABLE is not a good result: /tmp then shares the options of the file system it lies on, which this criterion does not judge.",
+        "The options in effect at collection time; a later remount is not seen."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1mounts.json",
+          "role": "the digest that binds the mounts section"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/comparison/active_status",
+          "role": "the collection status of the active mount table"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/universe_complete",
+          "role": "whether the active table was read completely"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/mount_point",
+          "role": "the mount point"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/source_path",
+          "role": "the mount table read (/proc/1/mountinfo is the host's)"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/parse_status",
+          "role": "whether the mount line was parsed"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/fstype",
+          "role": "the file system type"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/mount_options",
+          "role": "the per-mount options in effect"
+        }
+      ],
+      "default_severity": "low",
+      "manual_verification": "Read-only: `findmnt -no OPTIONS /tmp` prints the options in effect, and nothing when it is not a separate mount. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. nodev is usually added to the entry for /tmp in /etc/fstab, or to its systemd mount unit, and applied with a remount at a planned time."
+    },
+    {
+      "criterion_id": "ISE-STORAGE-005",
+      "version": 1,
+      "title": "/var/tmp Mounted nosuid",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "only a Full Audit reads the host's mount table (/proc/1/mountinfo); a Standard Audit reads its own process's view and cannot establish the host's namespace"
+      },
+      "check_type": "mount protection options",
+      "purpose": "/var/tmp Mounted nosuid: whether the active mount at /var/tmp in the host's mount table carries the nosuid option.",
+      "rationale": "Every user can write to this directory. Without nosuid, a program placed there with the set-user-ID bit runs with its owner's privileges, which helps an attacker who gained root once to keep it.",
+      "facts_required": [
+        "whether the active mount table was collected completely, and that it was read from the host's mount table (/proc/1/mountinfo)",
+        "the active mount at /var/tmp: its mount point, file system type, parse status and per-mount options"
+      ],
+      "dimensions": {
+        "declared": "not evaluated: a declared option is not the one in effect",
+        "resolved": "not evaluated",
+        "active": "the mount in effect in the host's mount table (PID 1's mount namespace)"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/mounts.json whose digest matches the snapshot manifest. Only a Full Audit reads the host's mount table.",
+        "evidence_sufficient_when": [
+          "the active side of the mounts section is COLLECTED and complete",
+          "every active mount record was read from /proc/1/mountinfo (the host's mount namespace) and was parsed",
+          "at most one active mount has the mount point /var/tmp"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the evidence is not sufficient: an incomplete or uncollected active table, a table that is not the host's (every Standard Audit), an unparsed line, or more than one mount at /var/tmp."
+          },
+          {
+            "result": "NOT_APPLICABLE",
+            "when": "the evidence is sufficient and /var/tmp is not a mount of its own, so it has no options of its own."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and the mount carries nosuid."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and the mount does not carry nosuid. The options observed are shown."
+          }
+        ],
+        "never_produced": [
+          "MANUAL_REVIEW"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host whose Full Audit read the host's mount table and where /var/tmp is a separate mount. Role-independent.",
+      "limitations": [
+        "The host's mount namespace only (PID 1's): containers and services with a private temporary directory are not observed.",
+        "NOT_APPLICABLE is not a good result: /var/tmp then shares the options of the file system it lies on, which this criterion does not judge.",
+        "The options in effect at collection time; a later remount is not seen."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1mounts.json",
+          "role": "the digest that binds the mounts section"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/comparison/active_status",
+          "role": "the collection status of the active mount table"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/universe_complete",
+          "role": "whether the active table was read completely"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/mount_point",
+          "role": "the mount point"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/source_path",
+          "role": "the mount table read (/proc/1/mountinfo is the host's)"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/parse_status",
+          "role": "whether the mount line was parsed"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/fstype",
+          "role": "the file system type"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/mount_options",
+          "role": "the per-mount options in effect"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only: `findmnt -no OPTIONS /var/tmp` prints the options in effect, and nothing when it is not a separate mount. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. nosuid is usually added to the entry for /var/tmp in /etc/fstab, or to its systemd mount unit, and applied with a remount at a planned time."
+    },
+    {
+      "criterion_id": "ISE-STORAGE-006",
+      "version": 1,
+      "title": "/var/tmp Mounted nodev",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "only a Full Audit reads the host's mount table (/proc/1/mountinfo); a Standard Audit reads its own process's view and cannot establish the host's namespace"
+      },
+      "check_type": "mount protection options",
+      "purpose": "/var/tmp Mounted nodev: whether the active mount at /var/tmp in the host's mount table carries the nodev option.",
+      "rationale": "Every user can write to this directory, and no program needs a device file there. Without nodev, a device file placed there would give direct access to a disk or to memory, past the file permissions.",
+      "facts_required": [
+        "whether the active mount table was collected completely, and that it was read from the host's mount table (/proc/1/mountinfo)",
+        "the active mount at /var/tmp: its mount point, file system type, parse status and per-mount options"
+      ],
+      "dimensions": {
+        "declared": "not evaluated: a declared option is not the one in effect",
+        "resolved": "not evaluated",
+        "active": "the mount in effect in the host's mount table (PID 1's mount namespace)"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/mounts.json whose digest matches the snapshot manifest. Only a Full Audit reads the host's mount table.",
+        "evidence_sufficient_when": [
+          "the active side of the mounts section is COLLECTED and complete",
+          "every active mount record was read from /proc/1/mountinfo (the host's mount namespace) and was parsed",
+          "at most one active mount has the mount point /var/tmp"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the evidence is not sufficient: an incomplete or uncollected active table, a table that is not the host's (every Standard Audit), an unparsed line, or more than one mount at /var/tmp."
+          },
+          {
+            "result": "NOT_APPLICABLE",
+            "when": "the evidence is sufficient and /var/tmp is not a mount of its own, so it has no options of its own."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and the mount carries nodev."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and the mount does not carry nodev. The options observed are shown."
+          }
+        ],
+        "never_produced": [
+          "MANUAL_REVIEW"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host whose Full Audit read the host's mount table and where /var/tmp is a separate mount. Role-independent.",
+      "limitations": [
+        "The host's mount namespace only (PID 1's): containers and services with a private temporary directory are not observed.",
+        "NOT_APPLICABLE is not a good result: /var/tmp then shares the options of the file system it lies on, which this criterion does not judge.",
+        "The options in effect at collection time; a later remount is not seen."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1mounts.json",
+          "role": "the digest that binds the mounts section"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/comparison/active_status",
+          "role": "the collection status of the active mount table"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/universe_complete",
+          "role": "whether the active table was read completely"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/mount_point",
+          "role": "the mount point"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/source_path",
+          "role": "the mount table read (/proc/1/mountinfo is the host's)"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/parse_status",
+          "role": "whether the mount line was parsed"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/fstype",
+          "role": "the file system type"
+        },
+        {
+          "artifact": "sections/mounts.json",
+          "pointer": "/evidence/provenance/active/records/<i>/mount_options",
+          "role": "the per-mount options in effect"
+        }
+      ],
+      "default_severity": "low",
+      "manual_verification": "Read-only: `findmnt -no OPTIONS /var/tmp` prints the options in effect, and nothing when it is not a separate mount. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. nodev is usually added to the entry for /var/tmp in /etc/fstab, or to its systemd mount unit, and applied with a remount at a planned time."
+    },
+    {
+      "criterion_id": "ISE-ACCOUNT-007",
+      "version": 1,
+      "title": "Primary Groups Without a Local Group",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "STANDARD_AUDIT",
+        "reason": "/etc/passwd and /etc/group are world-readable; a Standard Audit collects them"
+      },
+      "check_type": "local account identity",
+      "purpose": "Primary Groups Without a Local Group: whether every local account has a primary group number that a local group carries.",
+      "rationale": "Files an account creates belong to its primary group. When no group has that number, the ownership has no name, and the next group that is given the number gets access to all those files without anyone deciding so.",
+      "facts_required": [
+        "the collection status of etc/passwd and etc/group",
+        "for every local account: the primary group number",
+        "for every local group: its number"
+      ],
+      "dimensions": {
+        "declared": "the local passwd and group files as read in the committed snapshot",
+        "resolved": "not evaluated: NSS resolution through other services is not observed",
+        "active": "not evaluated: process credentials are not inspected"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/accounts.json whose digest matches the snapshot manifest. A Standard Audit is sufficient.",
+        "evidence_sufficient_when": [
+          "sources[\"etc/passwd\"].status and sources[\"etc/group\"].status are COLLECTED",
+          "remote_identity_inclusion.via_compat_directives_in lists neither file",
+          "every record carries its number and exact name bytes"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the evidence is not sufficient (above)."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and every primary group number belongs to a local group."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and at least one does not. Another identity service may supply the group."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE",
+          "FAIL"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Groups from LDAP, SSSD, NIS or other NSS services are not observed, which is why this never gives FAIL.",
+        "Files that carry the number are not searched for."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1accounts.json",
+          "role": "the digest that binds the accounts section"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/sources/etc~1passwd/status",
+          "role": "passwd collection status"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/sources/etc~1group/status",
+          "role": "group collection status"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/remote_identity_inclusion/via_compat_directives_in",
+          "role": "identity domain widened beyond the files"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/local_accounts/<i>/primary_gid",
+          "role": "the primary group number"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/local_accounts/<i>/name_bytes_hex",
+          "role": "the exact account name"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/local_accounts/<i>/passwd_line",
+          "role": "the line in /etc/passwd"
+        }
+      ],
+      "default_severity": "low",
+      "manual_verification": "Read-only: `pwck -r` reports accounts whose group does not exist. With -r the command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Usually the group is created again with its old number, or the account is given another primary group after the files with the old number were found and corrected."
+    },
+    {
+      "criterion_id": "ISE-ACCOUNT-008",
+      "version": 1,
+      "title": "Group Members Without a Local Account",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "STANDARD_AUDIT",
+        "reason": "/etc/passwd and /etc/group are world-readable; a Standard Audit collects them"
+      },
+      "check_type": "local account identity",
+      "purpose": "Group Members Without a Local Account: whether every member that a local group lists is a local account.",
+      "rationale": "A name often stays in a group after the account is removed. If a new account later gets the same name, it receives the access of that group at once, which can include administration rights.",
+      "facts_required": [
+        "the collection status of etc/passwd and etc/group",
+        "for every local group: the members it lists",
+        "for every local account: its exact name"
+      ],
+      "dimensions": {
+        "declared": "the local passwd and group files as read in the committed snapshot",
+        "resolved": "not evaluated: NSS resolution through other services is not observed",
+        "active": "not evaluated: process credentials are not inspected"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/accounts.json whose digest matches the snapshot manifest. A Standard Audit is sufficient.",
+        "evidence_sufficient_when": [
+          "sources[\"etc/passwd\"].status and sources[\"etc/group\"].status are COLLECTED",
+          "remote_identity_inclusion.via_compat_directives_in lists neither file",
+          "every record carries its number and exact name bytes"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the evidence is not sufficient (above)."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and every listed member is a local account."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and at least one is not. Another identity service may supply the name."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE",
+          "FAIL"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Accounts from LDAP, SSSD, NIS or other NSS services are not observed, which is why this never gives FAIL.",
+        "/etc/gshadow is not read."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1accounts.json",
+          "role": "the digest that binds the accounts section"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/sources/etc~1passwd/status",
+          "role": "passwd collection status"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/sources/etc~1group/status",
+          "role": "group collection status"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/remote_identity_inclusion/via_compat_directives_in",
+          "role": "identity domain widened beyond the files"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/local_groups/<i>/explicit_members",
+          "role": "the members the group line lists"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/local_groups/<i>/name_bytes_hex",
+          "role": "the exact group name"
+        },
+        {
+          "artifact": "sections/accounts.json",
+          "pointer": "/evidence/local_groups/<i>/group_line",
+          "role": "the line in /etc/group"
+        }
+      ],
+      "default_severity": "low",
+      "manual_verification": "Read-only: `grpck -r` reports group members that do not exist. With -r the command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Usually the stale name is taken out of the group with the account tools of the distribution, after checking that no directory service supplies it."
+    },
+    {
+      "criterion_id": "ISE-TIME-001",
+      "version": 1,
+      "title": "Clock Reported Synchronized",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "STANDARD_AUDIT",
+        "reason": "the kernel's flag and the time service's own answer are readable without privilege"
+      },
+      "check_type": "clock synchronization",
+      "purpose": "Clock Reported Synchronized: whether the kernel and the time service of the host both reported a synchronized clock at the time of the run.",
+      "rationale": "Every record of what happened on a host carries its time. When the clock drifts, events on several hosts can no longer be put in order, certificates can be refused, and an investigation loses its timeline.",
+      "facts_required": [
+        "the answer the time section derived from the kernel's flag and the time service",
+        "the time service that was found"
+      ],
+      "dimensions": {
+        "declared": "not evaluated: a configured server does not show that the clock follows it",
+        "resolved": "not evaluated",
+        "active": "what the kernel and the time service reported at the time of the run"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/time.json whose digest matches the snapshot manifest. No time server is contacted.",
+        "evidence_sufficient_when": [
+          "the time section holds evidence and its answer is REPORTED_SYNCHRONIZED or REPORTED_NOT_SYNCHRONIZED"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the run holds no time section or no evidence in it, or the answer is NOT_ESTABLISHED: the signals conflict, or only one was read."
+          },
+          {
+            "result": "PASS",
+            "when": "the answer is REPORTED_SYNCHRONIZED: the kernel and the time service agree."
+          },
+          {
+            "result": "FAIL",
+            "when": "the answer is REPORTED_NOT_SYNCHRONIZED: one of them reported no synchronization and the other did not contradict it."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE",
+          "MANUAL_REVIEW"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "In a Full Audit on a host that uses chrony, the audit cannot reach the time daemon, so the result there is usually NOT_EVALUATED. A Standard Audit can read it.",
+        "What the host reported, not a measurement: the time is not compared with another clock.",
+        "A host that started a moment ago can report no synchronization for a short time.",
+        "A virtual machine whose host sets the clock without telling the kernel is reported as not synchronized."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1time.json",
+          "role": "the digest that binds the time section"
+        },
+        {
+          "artifact": "sections/time.json",
+          "pointer": "/evidence/answer",
+          "role": "whether synchronization was reported"
+        },
+        {
+          "artifact": "sections/time.json",
+          "pointer": "/evidence/mechanism/name",
+          "role": "the time service found"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only: `timedatectl show` prints NTPSynchronized; `chronyc tracking` prints the state of chrony. Neither changes anything.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Usually one time service is enabled and given servers the host can reach; check the network path to them first."
+    },
+    {
+      "criterion_id": "ISE-LOG-006",
+      "version": 1,
+      "title": "Audit Log Behaviour When the Disk Is Full",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.9.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "/etc/audit is readable only by root on common distributions"
+      },
+      "check_type": "audit operational health",
+      "purpose": "Audit Log Behaviour When the Disk Is Full: what the declared audit daemon configuration says happens when the disk that holds the log is full.",
+      "rationale": "An attacker who fills the disk can stop the audit trail. The setting disk_full_action decides whether the host then makes room, stops normal use, or carries on without a record.",
+      "facts_required": [
+        "whether /etc/audit/auditd.conf was read",
+        "the value of disk_full_action"
+      ],
+      "dimensions": {
+        "declared": "/etc/audit/auditd.conf as read in the committed snapshot",
+        "resolved": "not evaluated: the running daemon may still use an older configuration",
+        "active": "not evaluated: the disk is not filled"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest. The file is usually readable only by root.",
+        "evidence_sufficient_when": [
+          "/etc/audit/auditd.conf was COLLECTED and every line was read",
+          "disk_full_action is declared exactly once"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the file was not read, a line of it could not be read, the setting is not declared exactly once, or its value is not known."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and the value is ignore: records are lost and nothing is done."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and the value is rotate, single or halt: the daemon makes room by removing the oldest log, or stops normal use of the host."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and the value is syslog, suspend or exec: records are no longer kept unless a person or a program acts."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host with an audit daemon configuration. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "On most hosts only root can read the audit configuration: a Full Audit reads it, and a Standard Audit gives NOT_EVALUATED there.",
+        "The declared setting only; the running daemon may use an older one.",
+        "Rotation removes the oldest records; how long records are kept is not evaluated.",
+        "The actions for low space and for a disk error are other settings and are not evaluated."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/files/<i>/path",
+          "role": "the configuration file read"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/files/<i>/status",
+          "role": "whether it was read"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/daemon_malformed",
+          "role": "lines that could not be read"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/daemon_settings/<i>/key",
+          "role": "the setting name"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/daemon_settings/<i>/value",
+          "role": "the setting value"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only, as root: `grep -i disk_full_action /etc/audit/auditd.conf` prints the value. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Choose between keeping the newest records (rotate) and stopping the host (single or halt) according to what this host is for, and give the log a file system of its own."
     }
   ],
-  "$criteria_comment": "2026-11-01 (D-111): the first native criterion, ISE-ACCOUNT-001, admitted to the catalog; 2026-11-04: ISE-ACCOUNT-002, ISE-ACCOUNT-003, ISE-ACCOUNT-004 and ISE-SSH-001; 2026-11-05: ISE-ACCOUNT-005, ISE-AUTH-001 and ISE-SSH-002; 2026-11-23 (D-131): ISE-PRIV-001 and ISE-PRIV-002, introduced in 0.6.0; 2026-11-24 (D-132): ISE-SSH-003, ISE-SSH-004, ISE-SSH-005 and ISE-STORAGE-001, introduced in 0.6.0; 2026-12-01 (D-134): ISE-STORAGE-002 and ISE-ACCOUNT-006, introduced in 0.7.1. Admission authors the record; evaluation is implemented separately, after the owner approves it. Every criterion carries the required fields; the gate checks namespace, fields, check type and independence."
+  "$criteria_comment": "2026-11-01 (D-111): the first native criterion, ISE-ACCOUNT-001, admitted to the catalog; 2026-11-04: ISE-ACCOUNT-002, ISE-ACCOUNT-003, ISE-ACCOUNT-004 and ISE-SSH-001; 2026-11-05: ISE-ACCOUNT-005, ISE-AUTH-001 and ISE-SSH-002; 2026-11-23 (D-131): ISE-PRIV-001 and ISE-PRIV-002, introduced in 0.6.0; 2026-11-24 (D-132): ISE-SSH-003, ISE-SSH-004, ISE-SSH-005 and ISE-STORAGE-001, introduced in 0.6.0; 2026-12-01 (D-134): ISE-STORAGE-002 and ISE-ACCOUNT-006, introduced in 0.7.1; 2026-12-22 (D-138): ISE-LOG-001 to ISE-LOG-005, introduced in 0.8.0; 0.9.0 (admission by the owner pending): ISE-SSH-006 to ISE-SSH-012, ISE-AUTH-002 to ISE-AUTH-004, ISE-PRIV-003, ISE-PRIV-004, ISE-STORAGE-003 to ISE-STORAGE-006, ISE-ACCOUNT-007, ISE-ACCOUNT-008, ISE-TIME-001 and ISE-LOG-006. Admission authors the record; evaluation is implemented separately, after the owner approves it. Every criterion carries the required fields; the gate checks namespace, fields, check type and independence."
 }

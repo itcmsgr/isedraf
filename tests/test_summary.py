@@ -15,16 +15,22 @@
 # meta:binaries="python3"
 # =============================================================================
 """v0.5 register items P1, P2, P3."""
+import io
+import json
 import pathlib
 import sys
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "lib"))
+sys.path.insert(0, str(ROOT / "tests"))
 
-from isedraf import ENGINE_VERSION, summary                          # noqa: E402
+from isedraf import ENGINE_VERSION, cli, report, summary             # noqa: E402
+from isedraf.shared import text as prose                             # noqa: E402
 from isedraf.snapshot import SECTION_NAMES                           # noqa: E402
 from isedraf.supervisor import contracts                             # noqa: E402
+import report_scenarios as scenarios                                 # noqa: E402
 
 SNAP = "SDS-20261115T064500Z-0123456789abcdef"
 WHEN = "2026-11-15T06:45:00Z"
@@ -85,6 +91,9 @@ class AuditSummary(unittest.TestCase):
         for name in ("accounts", "sudo", "mounts"):
             self.assertIn("%s could not be read as this user (PERMISSION_DENIED)" % name,
                           flat(text))
+        # They made the run incomplete, so they stand there and not under what does not count.
+        self.assertIn("Not fully collected:", text)
+        self.assertNotIn("Coverage limits", text)
         self.assertIn("Exit 2 means the run was committed with incomplete areas. Without "
                       "root that is expected. It is not a security verdict.", flat(text))
 
@@ -97,9 +106,11 @@ class AuditSummary(unittest.TestCase):
         self.assertNotIn("..", text)
 
     def test_the_full_audit_hint_matches_the_registered_operations(self):
-        # Three sections, served by the four registered fixed operations (AUTH-024).
-        self.assertEqual(sorted(summary.FULL_AUDIT_READS), ["accounts", "ssh", "sudo"])
-        self.assertEqual(len(contracts.CONTRACTS), 4)
+        # Four sections, served by the six admitted fixed operations (AUTH-024).
+        self.assertEqual(sorted(summary.FULL_AUDIT_READS), ["accounts", "auditsys", "ssh", "sudo"])
+        # D-135: a contract that is only registered (PLANNED) adds nothing a Full Audit reads.
+        self.assertEqual(len([c for c in contracts.CONTRACTS.values()
+                              if c["status"] == contracts.IMPLEMENTED]), 6)
 
     def test_where_it_is_and_the_next_commands(self):
         text = self.render()
@@ -177,6 +188,47 @@ class Refusal(unittest.TestCase):
         self.assertTrue(lines[0].startswith("isedraf: STATE_ROOT_MODE"))
         self.assertIn("  Nothing was collected or written.", lines)
         self.assertEqual(lines[-1], "  next: chmod 700 ~/x")
+
+
+HOSTILE = "a\x1b[2Jb\x9b1m\u202ec\r\x00"
+SHOWN = "a\\x1b[2Jb\\x9b1m\\u202ec\\x0d\\x00"
+
+
+class ControlCharacters(unittest.TestCase):
+    """OUT-013: what a terminal, a viewer or a spreadsheet would act on is written, not sent."""
+
+    def test_every_human_text_shows_them(self):
+        self.assertEqual(summary.wrap("  ", HOSTILE, 2), ["  " + SHOWN])
+        self.assertEqual(summary.refusal("x", "y", HOSTILE).count(SHOWN), 1)
+        self.assertIn(SHOWN, summary.refusal(HOSTILE, "Nothing was written."))
+        out = io.StringIO()
+        cli._field(out, "host", HOSTILE)
+        fitted = cli._Fitted(out)
+        fitted.write("  %-17s : %s\n" % ("/a\n  kernel : forged", HOSTILE))
+        self.assertEqual(out.getvalue().count(SHOWN), 2)
+        self.assertNotIn("\n  kernel", out.getvalue())
+        with mock.patch.object(cli.inventory, "collect", side_effect=ValueError(HOSTILE)):
+            err = io.StringIO()
+            cli.cmd_inventory(mock.Mock(root="/"), io.StringIO(), err)
+        self.assertIn(SHOWN, err.getvalue())
+
+    def test_every_report_form_shows_them(self):
+        model = scenarios.build("S05")
+        model["target"]["hostname"] = HOSTILE
+        for entry in model["criteria"]["items"].values():
+            entry["title"] = HOSTILE
+        for render in (report.render.to_markdown, report.render.to_csv, report.render.to_html):
+            text = render(model)
+            self.assertIn("a\\x1b[2Jb", text)
+            self.assertIn("\\u202ec\\x0d\\x00", text)
+            self.assertEqual([c for c in "\x1b\x9b\u202e\x00" if c in text], [])
+        text = report.render.to_json(model)
+        self.assertEqual(json.loads(text), json.loads(json.dumps(model)))
+        self.assertEqual([c for c in "\x1b\x9b\u202e\x00" if c in text], [])
+
+    def test_ordinary_text_is_unchanged(self):
+        for text in ("plain", "a\tb\nc", "\u00e9 \u4e2d \u00b7 \u2014", chr(0x1f600)):
+            self.assertEqual(prose.visible(text), text)
 
 
 if __name__ == "__main__":

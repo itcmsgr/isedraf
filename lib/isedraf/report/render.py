@@ -5,11 +5,12 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>
 #
 # Purpose: Renderers. They format the model and decide nothing.
-# Implements: REC-005, SCOPE-063
+# Implements: REC-005, SCOPE-063, OUT-013
 #
-# Every renderer reads the same model and adds no facts of its own. A PDF renderer added
-# later reads this same structure, which is the only way two formats of one report cannot
-# disagree.
+# Every renderer reads the same model and adds no facts of its own. The content of a report
+# is one document (layout.py) built from the model's `pages` block; this module writes that
+# document as Markdown or as HTML and nothing else, so the two formats carry the same pages,
+# the same sections and the same figures, in the same order. JSON is the model itself.
 #
 # meta:type="library"
 # meta:owner="Antonios Voulvoulis / ITCMS"
@@ -19,796 +20,702 @@
 # meta:binaries=""
 # =============================================================================
 
-"""JSON and Markdown, both from the report model and from nothing else."""
+"""JSON, Markdown and HTML, all from the report model and from nothing else."""
 import json
+import re
 
-from ..inventory import model as inventory_model
-from . import run_summary
-
-_ASSESSMENT_LABELS = (
-    ("report_title", "Report title"), ("prepared_by", "Prepared by"), ("role", "Role"),
-    ("organization", "Organization"), ("email", "Email"), ("customer", "Customer"),
-    ("engagement", "Engagement"), ("reference", "Reference"), ("notes", "Notes"),
-)
-
-
-INTERPRETER_NOT_RECORDED = "not recorded (the run was written before ISEDRAF recorded it)"
+from ..shared import text as prose
+from . import brief, layout, logo, views
+# Re-exported: `isedraf evaluate` and earlier callers read these from here.
+from .layout import (COMPARISON_FRAMING, HOW_TO_APPROVE, INTERPRETER_NOT_RECORDED,  # noqa: F401
+                     NATIVE_FRAMING, max_age_text, not_evaluated_lines, nss_lines,
+                     nullok_lines, observation_text)
 
 
 def to_json(report, indent=2):
-    return json.dumps(report, indent=indent, sort_keys=True, ensure_ascii=False) + "\n"
+    # A control or direction character stands in a string only, where \uXXXX is the same value.
+    return prose.ESCAPED.sub(lambda c: "\\u%04x" % ord(c.group()), json.dumps(
+        report, indent=indent, sort_keys=True, ensure_ascii=False)) + "\n"
 
 
-def _gib(value):
-    return "%.1f GiB" % (value / (1024.0 ** 3)) if value else "—"
+# --- CSV (OUT-016) ---------------------------------------------------------------------------
+
+_CSV_GUARDED = ("=", "+", "-", "@", "\t", "\r")
 
 
-def _row(out, label, value):
-    out.append("%-20s %s" % (label, "—" if value in (None, "") else value))
+def _csv_cell(value):
+    """OUT-016: a cell a spreadsheet would run as a formula gets a leading apostrophe."""
+    text = " ".join(("" if value is None else "%s" % (value,)).split("\n"))
+    if text.startswith(_CSV_GUARDED):
+        text = "'" + text
+    text = prose.visible(text)
+    return '"%s"' % text.replace('"', '""')
 
 
-NATIVE_FRAMING = ("Native criterion results are separate from collection status. Each one "
-                  "is the result of one ISEDRAF criterion over the evidence that criterion "
-                  "names, and only that; it is not a verdict on the host. "
-                  "`isedraf explain <criterion>` says what a result does not establish.")
+def _csv_criteria(report):
+    rows = [["criterion", "title", "area", "result", "severity", "reason_code", "reason",
+             "minimum_run", "extent_since_earlier_run", "extent_before", "extent_now", "extent_added",
+             "extent_gone"]]
+    for cid, entry in sorted((report["criteria"].get("items") or {}).items()):
+        found = views.resolve(report, entry["result_ref"])
+        since = views.since_ref(report, cid)
+        extent = (views.resolve(report, since).get("evolution") if since else None) or {}
+        rows.append([cid, entry["title"], entry["area"], found["result"],
+                     found.get("finding_severity"), found.get("reason_code"), found["reason"],
+                     entry["minimum_run"], extent.get("state"), extent.get("before"),
+                     extent.get("after"), " | ".join(extent.get("added") or []),
+                     " | ".join(extent.get("removed") or [])])
+    return rows
 
 
-def _scalar(value):
-    if isinstance(value, list):
-        return "[" + "; ".join(observation_text(v) if isinstance(v, dict) else _scalar(v)
-                               for v in value) + "]"
-    return "none" if value is None else "%s" % (value,)
+def _csv_frameworks(report, packs):
+    rows = [["framework", "version", "item", "meaning_for_one_host", "pack_can_show", "native_results",
+             "audited_areas", "not_covered", "outside_the_host", "source", "rights", "pack_kind",
+             "technical_rationale", "review_status"]]
+    shown = (report.get("frameworks") or {}).get("notice")
+    for pack in packs:
+        for row in pack["items"]:
+            results = [(c["criterion"].split(":", 1)[1],
+                        views.resolve(report, views.resolve(report, c["ref"])["result_ref"])
+                        ["result"] if c["ref"] else "NOT_EVALUATED") for c in row["criteria"]]
+            areas = [(a["area"].split(":", 1)[1],
+                      views.resolve(report, a["ref"])["collection_status"] if a["ref"]
+                      else "NOT_TESTED") for a in row["areas"]]
+            rows.append([pack["name"], pack["version"], row["item"], row["host_scope"],
+                         row["relationship"], " | ".join("%s=%s" % r for r in results),
+                         " | ".join("%s=%s" % a for a in areas), row["not_covered"],
+                         row["out_of_host_scope"], pack["source_url"],
+                         " ".join(pack["notice"] + ([shown] if shown else [])), pack["kind"],
+                         row["rationale"], row["review_status"] or pack["review_status"]])
+    return rows
 
 
-def observation_text(o):
-    """One observation as text, whatever criterion made it: every field, in a fixed order.
-
-    Observations differ per criterion (an account line, a UID shared by names, a Match
-    declaration), so nothing here assumes one shape; a name with no decodable text is shown
-    by its exact bytes. Used by the report and by `isedraf evaluate`."""
-    if not isinstance(o, dict):
-        return _scalar(o)
-    fields = dict(o)
-    if "name" in fields and fields["name"] is None and fields.get("name_bytes_hex"):
-        fields["name"] = "hex:" + fields["name_bytes_hex"]
-    fields.pop("name_bytes_hex", None)
-    return ", ".join("%s=%s" % (k, _scalar(fields[k])) for k in sorted(fields))
-
-
-def _observed(o):
-    return observation_text(o)
-
-
-def nullok_lines(block):
-    """D-132 (3): the nullok observation beside ISE-ACCOUNT-002, as plain sentences."""
-    if not block:
-        return []
-    head = "%s report observation (PAM, snapshot %s): " % (block.get("beside"),
-                                                         block.get("snapshot_id"))
-    status = block.get("status")
-    if status == "OBSERVED":
-        return [head + "pam_unix with nullok on an auth line in service %s (%s line %s)"
-                % (x.get("service"), x.get("source_path"), x.get("source_line"))
-                for x in block.get("lines") or []] + [block.get("note")]
-    if status == "NOT_OBSERVED":
-        return [head + "no auth line of pam_unix carries nullok in the PAM section"]
-    if status == "NOT_ESTABLISHED":
-        return [head + "no auth line of pam_unix carries nullok in what was read; the PAM "
-                "section is %s, so a line in what was not read is not excluded"
-                % block.get("pam_section_status")]
-    return [head + "not collected; the PAM section is %s"
-            % (block.get("pam_section_status") or "absent")]
+def to_csv(report):
+    """One table for a spreadsheet: the framework items when a framework was asked for, else
+    the native criteria. Every row names the run and whether its evidence verified, because a
+    row is easily read without the report around it."""
+    packs = (report.get("frameworks") or {}).get("packs") or []
+    rows = _csv_frameworks(report, packs) if packs else _csv_criteria(report)
+    checks = (report.get("posture") or {}).get("verification") or {}
+    run = [(report.get("identity_evidence") or {}).get("snapshot_id"),
+           checks.get("evidence_state"), checks.get("evaluation_state")]
+    head = ["run", "stored_evidence", "displayed_evaluation"]
+    if (report.get("identity_evidence") or {}).get("import_provenance"):    # D-136
+        run, head = run + ["IMPORTED"], head + ["evidence_origin"]
+    if report.get("export"):
+        run, head = run + [report["export"]["label"]], head + ["package"]
+    return "".join(",".join(_csv_cell(c) for c in row + more) + "\r\n"
+                   for row, more in zip(rows, [head] + [run] * (len(rows) - 1)))
 
 
-def max_age_text(row):
-    """One account's maximum password age: no limit, a number of days, or not collected."""
-    if row.get("max_age") == "NO_LIMIT":
-        return "no limit (%s)" % row.get("detail")
-    if row.get("max_age") == "DAYS":
-        return "%s days (%s)" % (row.get("max_days"), row.get("detail"))
-    return "not collected (%s)" % row.get("detail")
+# --- Markdown --------------------------------------------------------------------------------
+
+def slug(text):
+    """The anchor a Markdown viewer gives a heading: lower case, punctuation dropped, spaces
+    to hyphens."""
+    return re.sub(r"[^\w\- ]", "", ("%s" % text).lower()).replace(" ", "-")
 
 
-def _max_age_markdown(block):
-    if not block:
-        return []
-    out = ["## Maximum password age per local account", "", "*%s*" % block.get("note"), ""]
-    if block.get("accounts_section_status") != "COLLECTED":
-        out += ["The accounts section is %s%s." % (
-            block.get("accounts_section_status") or "absent",
-            ": " + block["accounts_section_reason"].replace("|", "\\|")
-            if block.get("accounts_section_reason") else ""), ""]
-    if not block.get("rows"):
-        return out + ["No local account record in the committed evidence.", ""]
-    out += ["| Account | UID | Maximum password age |", "|---|---|---|"]
-    for r in block["rows"]:
-        out.append("| %s | %s | %s |" % (("%s" % r.get("name")).replace("|", "\\|"),
-                                         r.get("uid"), max_age_text(r)))
-    return out + [""]
+class _Slugs(object):
+    """Heading anchors in document order; a repeated heading gets -1, -2, ... as viewers do."""
+
+    def __init__(self):
+        self.seen, self.by_id = {}, {}
+
+    def add(self, text, sid=None):
+        base = slug(text)
+        n = self.seen.get(base, 0)
+        self.seen[base] = n + 1
+        anchor = base if n == 0 else "%s-%d" % (base, n)
+        if sid is not None:
+            self.by_id[sid] = anchor
+        return anchor
 
 
-def not_evaluated_lines(summary):
-    """The NOT_EVALUATED results in two groups, as the model read them (v0.7 owner review)."""
-    if not summary or not summary.get("count"):
-        return []
-    lines = ["%d of %d criteria are NOT_EVALUATED; not evaluated is never a pass or a failure."
-             % (summary["count"], summary["of"])]
-    if summary["needs_full_audit"]:
-        lines.append("%d need a Full Audit (`sudo isedraf audit`), which this run was not: %s."
-                     % (len(summary["needs_full_audit"]), ", ".join(summary["needs_full_audit"])))
-    if summary["other"]:
-        named = ", ".join("%s (%s)" % (o["criterion_id"], o["reason_code"])
-                          for o in summary["other"])
-        lines.append("%d not evaluated for the reason in its row: %s."
-                     % (len(summary["other"]), named))
-    return lines
+def _spans(cell):
+    if isinstance(cell, list):
+        return cell
+    if isinstance(cell, tuple):
+        return [cell]
+    return ["—" if cell is None else "%s" % (cell,)]
 
 
-def nss_lines(nss, criterion_id):
-    """0.7.1: what NSS declares besides the identity files this criterion read."""
-    return ((nss or {}).get("notes") or {}).get(criterion_id) or []
+# A value of the host is text in Markdown too: no HTML and no link of its own. Character references
+# are used, because a backslash of the value before the character would undo a backslash escape.
+# The two placeholders are in commands of the report's own text, in code spans, where a reference
+# would be shown as it is; as a tag neither means anything.
+# A backslash before a pipe or at the end would take the pipe or the mark that follows with it.
+_MD_TEXT = ((re.compile(r"<(?!(?:criterion|SDS-id)>)"), "&lt;"), (re.compile(r"\]\("), "]&#40;"),
+            (re.compile(r"\\(?=\||\Z)"), "&#92;"))
 
 
-def _native_markdown(native, nullok=None, nss=None):
-    out = ["## Native criteria", "", "*%s*" % NATIVE_FRAMING, ""]
-    status = native.get("status")
-    if status != "EVALUATED":
-        out += ["Not shown: %s (%s)." % ((native.get("reason") or "; ".join(
-            native.get("problems") or [])).replace("|", "\\|"), status), ""]
-        out += ["- %s" % line for line in nullok_lines(nullok)]
-        return out + ([""] if nullok else [])
-    out.append("Evaluation `%s`" % native.get("evaluation_id"))
-    out += ["", "| Criterion | Result | Severity | Reason |", "|---|---|---|---|"]
-    for r in native.get("results") or []:
-        out.append("| %s v%s | %s | %s | %s |" % (
-            r["criterion_id"], r["criterion_version"], r["result"],
-            r.get("finding_severity") or "—", r["reason"].replace("|", "\\|")))
-    out.append("")
-    summary = not_evaluated_lines(native.get("not_evaluated"))
-    if summary:
-        out += ["- %s" % line for line in summary] + [""]
-    for r in native.get("results") or []:
-        for o in r.get("observations") or []:
-            out.append("- %s observed %s" % (r["criterion_id"], _observed(o)))
-        out.append("- %s scope: %s" % (r["criterion_id"], r.get("scope")))
-        out += ["- %s NSS: %s" % (r["criterion_id"], line)
-                for line in nss_lines(nss, r["criterion_id"])]
-        if nullok and r["criterion_id"] == nullok.get("beside"):
-            out += ["- %s" % line for line in nullok_lines(nullok)]
-    out.append("")
+def _md_text(value):
+    text = "%s" % (value,)
+    for found, written in _MD_TEXT:
+        text = found.sub(written, text)
+    return text
+
+
+def _md_code(value):
+    """A code span; a value that could end the span or be markup outside it is written as text."""
+    text = "%s" % (value,)
+    if not text:
+        return ""
+    if "`" not in text and _md_text(text) == text:
+        return "`%s`" % text
+    return _md_text(text).replace("`", "&#96;")
+
+
+def _md_spans(spans, anchors):
+    out = []
+    for s in spans:
+        if not isinstance(s, tuple):
+            out.append(_md_text(s))
+        elif s[0] == "code":
+            out.append(_md_code(s[1]))
+        elif s[0] == "strong":
+            out.append("**%s**" % _md_text(s[1]))
+        elif s[0] == "em":
+            out.append("*%s*" % _md_text(s[1]))
+        elif s[0] == "kind":
+            out.append("(%s)" % _md_text(s[1]))
+        elif s[0] == "status":
+            out.append("—" if s[1] is None else _md_text(s[1]))
+        elif s[0] == "key":
+            continue
+        elif s[0] == "link":
+            out.append("[%s](#%s)" % (_md_text(s[1]), anchors.get(s[2], s[2])))
+    return "".join(out)
+
+
+def _md_cell(cell, anchors):
+    return _md_spans(_spans(cell), anchors).replace("\n", " ").replace("|", "\\|")
+
+
+def _md_row(cells):
+    return "|" + "|".join(" %s " % c if c != "" else " " for c in cells) + "|"
+
+
+def _md_block(block, anchors):
+    kind = block[0]
+    if kind == "h3":
+        return ["### %s" % _md_text(block[1])]
+    if kind == "p":
+        text = _md_spans(block[1], anchors)
+        return [{"note": "*%s*" % text, "quote": "> %s" % text}.get(block[2], text)]
+    if kind == "bar":
+        return []    # a picture of the counts beside it; the counts are in the text
+    if kind == "card":
+        return (["### %s" % _md_text(block[1]), ""]
+                + _md_block(("table", None, [[label, value] for _p, label, value in block[2]]),
+                            anchors))
+    if kind == "list":
+        return ["- %s" % _md_spans(item, anchors) for item in block[1]]
+    header, rows = block[1], block[2]
+    width = max([len(header or [])] + [len(r) for r in rows])
+    head = [_md_cell(c, anchors) for c in header] if header else [""] * width
+    return ([_md_row(head), "|" + "|".join("---" for _ in range(width)) + "|"]
+            + [_md_row([_md_cell(c, anchors) for c in row]) for row in rows])
+
+
+def _md_sections(sections, anchors):
+    out = []
+    for _section, title, blocks in sections:
+        out += ["## %s" % _md_text(title), ""]
+        for block in blocks:
+            out += _md_block(block, anchors) + [""]
     return out
 
 
-COMPARISON_FRAMING = ("The comparison with the approved baseline, as the evaluation recorded it. "
-                      "Approved means accepted, not secure. MODIFIED means a section's recorded "
-                      "state differs from the approved one; it is REVIEW_REQUIRED, never a "
-                      "regression or an improvement by itself. NOT_COMPARABLE is not a change.")
-HOW_TO_APPROVE = ("`isedraf baseline approve <SDS-id>` approves a development (DEV) run; "
-                  "`sudo isedraf baseline approve` approves the latest complete Full Audit run")
-
-
-def _comparison_markdown(cmp_):
-    out = ["## Baseline comparison", "", "*%s*" % COMPARISON_FRAMING, ""]
-    status = cmp_.get("status")
-    if status in ("NOT_EVALUATED", "NOT_SHOWN"):
-        return out + ["Not shown: %s." % cmp_.get("reason"), ""]
-    if status == "NO_BASELINE":
-        out.append("No approved baseline: nothing was compared. %s." % HOW_TO_APPROVE)
-        if cmp_.get("unledgered_revision"):
-            out.append("")
-            out.append("%s exists without its ledger record (an interrupted approval) and was "
-                       "not used." % cmp_["unledgered_revision"])
-        return out + [""]
-    out.append("Baseline `%s`, approved from `%s` · profile `%s` · %s" % (
-        cmp_.get("baseline_revision"), cmp_.get("approved_snapshot_id"),
-        (cmp_.get("profile") or {}).get("profile_id"), cmp_.get("applicability")))
-    if cmp_.get("reason"):
-        out += ["", cmp_["reason"].replace("|", "\\|")]
-    if cmp_.get("sections"):
-        out += ["", "| Section | Result | Collection method changed |", "|---|---|---|"]
-        for name, s in sorted(cmp_["sections"].items()):
-            out.append("| %s | %s | %s |" % (name, s.get("result"),
-                                              {True: "yes", False: "no"}.get(
-                                                  s.get("method_changed"), "—")))
-    rows = cmp_.get("changes") or []
-    out.append("")
-    if not rows:
-        out.append("No change rows: no tracked section's state differs from the approved one.")
-    for r in rows:
-        if r.get("primitive") == "MODIFIED":
-            out.append("- %s MODIFIED, %s (state %s → %s)" % (
-                r["section"], r.get("interpretation"), r.get("before_state_hash"),
-                r.get("after_state_hash")))
-        else:
-            out.append("- %s %s: %s" % (r["section"], r.get("primitive"),
-                                        (r.get("reason") or "").replace("|", "\\|")))
-    return out + [""]
-
-
-def _run_summary_markdown(report):
-    """0.7.1: the six run-summary lines, each linked to the section it counts."""
-    out = ["## Run summary", "", "| | | Detail |", "|---|---|---|"]
-    for label, text, (anchor, _html, heading) in run_summary.lines(report):
-        out.append("| %s | %s | [%s](%s) |" % (label, text.replace("|", "\\|"), heading, anchor))
-    return out + ["", "*%s*" % run_summary.FRAMING, ""]
+def _anchors(doc):
+    slugs = _Slugs()
+    slugs.add(layout.TITLE)
+    for page, sections in doc:
+        slugs.add("%d. %s" % (page["number"], page["title"]), "page-%s" % page["id"])
+        for section, title, blocks in sections:
+            slugs.add(title, section["id"])
+            for block in blocks:
+                if block[0] in ("h3", "card"):
+                    slugs.add(block[1])
+    return slugs.by_id
 
 
 def to_markdown(report):
-    out = []
-    r, target = report["report"], report["target"]
-    inv = report["inventory"]
-    d = inv.get("subdomains", {})
-
-    def data(name):
-        return (d.get(name, {}).get("data") or {})
-
-    out.append("# ISEDRAF System Assurance Report")
-    out.append("")
-    out.append("| | |")
-    out.append("|---|---|")
-    out.append("| Report ID | `%s` |" % r["report_id"])
-    out.append("| Generated (UTC) | %s |" % r["generated_at"])
-    out.append("| ISEDRAF version | %s |" % r["engine_version"])
-    out.append("| Report status | **%s** |" % r["status"])
-    out.append("")
-    out.append("> This report describes what was **observed**. It contains no "
-               "secure/insecure verdict, because host inventory is evidence and a score "
-               "would be a judgement the data does not support.")
-    out.append("")
-    out.extend(_run_summary_markdown(report))
-
-    # v0.5 R5: coverage, the native results and the baseline comparison first; the target,
-    # the evidence detail and the technical part (hashes, methods, limitations) follow.
-    sections = report.get("audit_sections") or {}
-    if sections:
-        from .sections import ORDER
-        out.append("## Audit sections")
-        out.append("")
-        out.append("| Area | Status | Reason |")
-        out.append("|---|---|---|")
-        rank = {n: i for i, n in enumerate(ORDER)}
-        for name, s in sorted(sections.items(), key=lambda kv: rank.get(kv[0], 99)):
-            out.append("| %s | %s | %s |" % (
-                s.get("title") or name, s.get("collection_status"),
-                (s.get("reason") or "").replace("|", "\\|") or "—"))
-            for label, status, detail in s.get("dimensions") or []:
-                out.append("| %s · %s | %s | %s |" % (s.get("title") or name, label, status,
-                                                      (detail or "").replace("|", "\\|")))
-        out.append("")
-        out.append("*NOT_TESTED means not observed - never passed. The HTML report "
-                   "(`isedraf report --html`) shows each area's facts and evidence "
-                   "reference.*")
-        out.append("")
-    out.extend(_native_markdown(report.get("native_results") or {"status": "NOT_SHOWN",
-                                                                  "reason": "no native results"},
-                                report.get("pam_nullok"), report.get("nss_scope")))
-    out.extend(_comparison_markdown(report.get("baseline_comparison") or {
-        "status": "NOT_EVALUATED", "reason": "no comparison in this report"}))
-    out.extend(_max_age_markdown(report.get("password_max_age")))
-
-    assessment = report.get("assessment")
-    if assessment:
-        out.append("## Assessment")
-        out.append("")
-        out.append("| | |")
-        out.append("|---|---|")
-        for key, label in _ASSESSMENT_LABELS:
-            if assessment.get(key):
-                out.append("| %s | %s |" % (label, assessment[key]))
-        out.append("")
-
-    out.append("## Target")
-    out.append("")
-    out.append("| | |")
-    out.append("|---|---|")
-    out.append("| Hostname | %s |" % (target.get("hostname") or "—"))
-    fqdn = target.get("fqdn")
-    out.append("| FQDN | %s |" % (fqdn if fqdn else
-                                  "*not resolvable locally — no resolver was consulted*"))
-    out.append("| Host ID | `%s` |" % (target.get("host_id") or "—"))
-    out.append("")
-
-    # --- evidence: two blocks, two maturities, never merged ----------------------------
-    ident = report["identity_evidence"]
-    out.append("## Evidence")
-    out.append("")
-    out.append("### Host identity — %s" % ident["maturity"])
-    out.append("")
-    if not ident["available"]:
-        out.append("No identity evidence in this evidence root: %s"
-                   % (ident.get("reason") or "unknown"))
-    else:
-        out.append("| | |")
-        out.append("|---|---|")
-        out.append("| Snapshot ID | `%s` |" % ident["snapshot_id"])
-        out.append("| Manifest hash | `%s` |" % ident["manifest_hash"])
-        out.append("| State hash | `%s` |" % (ident.get("state_hash") or "—"))
-        out.append("| Ledger record | sequence %s, `%s` |"
-                   % (ident.get("ledger_sequence"), ident.get("ledger_record_hash")))
-        out.append("| Collection status | %s |" % ident["collection_status"])
-        out.append("| Evidence root | `%s` (%s) |"
-                   % (ident["evidence_root"], ident.get("state_root_class")))
-        if ident.get("run_mode"):
-            out.append("| Run mode | %s |" % ident["run_mode"])
-        if "interpreter" in ident:
-            out.append("| Interpreter | %s |" % (ident["interpreter"] or INTERPRETER_NOT_RECORDED))
-        if "acquisition_authority" in report:
-            out.append("| Acquisition authority | %s |"
-                       % (report["acquisition_authority"] or "not recorded (no evidence-limits record)"))
-        verified = ident["verification"]["verified"]
-        out.append("| Independent verification | %s |"
-                   % ("**PASS** — every hash recomputed from the stored preimages"
-                      if verified else "**FAIL**"))
-        if ident["verification"].get("scope"):
-            out.append("| Verification scope | %s |" % ident["verification"]["scope"])
-        for problem in ident["verification"]["problems"]:
-            out.append("| Verification problem | %s |" % problem)
-    out.append("")
-    out.append("### Host inventory — %s" % inv["maturity"])
-    out.append("")
-    out.append("| | |")
-    out.append("|---|---|")
-    out.append("| Collection ID | %s |" % ("`%s`" % inv["collection_id"]
-                                           if inv.get("collection_id") else "not recorded"))
-    out.append("| Artifact digest | `%s` |" % inv["artifact_digest"])
-    out.append("| Collected (UTC) | %s |" % (inv.get("collected_at") or "not recorded"))
-    out.append("| Inventory schema | %s |" % inv["schema_version"])
-    out.append("| Collection status | %s |" % inv["collection_status"])
-    out.append("")
-    out.append("The artifact digest is a content SHA-256 over the deterministic "
-               "inventory artifact. It is **not** a snapshot hash and the inventory is "
-               "**not** inside the frozen snapshot.")
-    out.append("")
-
-    # --- the system profile -------------------------------------------------------------
-    platform, machine = data("platform"), data("machine")
-    out.append("## Platform")
-    out.append("")
-    out.append("| | |")
-    out.append("|---|---|")
-    out.append("| Operating system | %s |" % (platform.get("pretty_name") or "—"))
-    out.append("| Version | %s |" % (platform.get("version_id") or "—"))
-    out.append("| Family | %s |" % (platform.get("family") or "—"))
-    out.append("| Kernel | `%s` |" % (platform.get("kernel_release") or "—"))
-    out.append("| Architecture | %s |" % (platform.get("architecture") or "—"))
-    out.append("| Init system | %s |" % (platform.get("init_system") or "—"))
-    virt = machine.get("virtualized")
-    out.append("| Machine | %s |" % {True: "virtual", False: "physical",
-                                     None: "unknown"}[virt])
-    out.append("| Hypervisor | %s |" % (machine.get("hypervisor") or "—"))
-    out.append("| Vendor / product | %s / %s |" % (machine.get("vendor") or "—",
-                                                   machine.get("product") or "—"))
-    out.append("")
-
-    compute, memory = data("compute"), data("memory")
-    out.append("## Compute and memory")
-    out.append("")
-    out.append("*Hardware observations. They change legitimately on virtualized hosts "
-               "and do not by themselves indicate configuration drift.*")
-    out.append("")
-    out.append("| | |")
-    out.append("|---|---|")
-    out.append("| CPU | %s |" % (compute.get("cpu_model") or "—"))
-    out.append("| Vendor | %s |" % (compute.get("cpu_vendor") or "—"))
-    out.append("| Sockets / cores per socket | %s / %s |"
-               % (compute.get("sockets") or "—", compute.get("cores_per_socket") or "—"))
-    out.append("| Logical CPUs | %s |" % (compute.get("logical_cpus") or "—"))
-    out.append("| Memory | %s |" % _gib(memory.get("total_bytes")))
-    out.append("| Swap | %s |" % _gib(memory.get("swap_total_bytes")))
-    out.append("")
-
-    storage = data("storage")
-    out.append("## Storage")
-    out.append("")
-    devices = storage.get("devices") or []
-    if devices:
-        # D-114. Column headers name the SOURCE, so a reader cannot mistake a kernel
-        # flag for a physical fact: "Kernel removable flag", not "Removable".
-        out.append("| Device | Size | Kernel subsystem | Queue rotational | "
-                   "Kernel removable flag | Vendor | Model |")
-        out.append("|---|---|---|---|---|---|---|")
-        for dev in devices:
-            size = "%.1f GB" % (dev["size_bytes"] / 1e9) if dev.get("size_bytes") else "—"
-
-            def tri(v):
-                return "—" if v is None else ("true" if v else "false")
-
-            out.append("| `%s` | %s | %s | %s | %s | %s | %s |"
-                       % (dev["name"], size,
-                          dev.get("kernel_subsystem") or "—",
-                          tri(dev.get("queue_rotational")),
-                          tri(dev.get("kernel_removable")),
-                          dev.get("vendor") or "—",
-                          dev.get("model") or "—"))
-        out.append("")
-        out.append("*Kernel-reported block-device attributes. `Queue rotational` and "
-                   "`Kernel removable flag` describe how Linux presents the block "
-                   "queue; neither establishes the physical storage medium, and a "
-                   "block device does not necessarily correspond to one physical "
-                   "disk.*")
-        out.append("")
-    filesystems = storage.get("filesystems") or []
-    if filesystems:
-        out.append("| Mount point | Source | Type | Mode | Options |")
-        out.append("|---|---|---|---|---|")
-        for fs in filesystems:
-            out.append("| `%s` | `%s` | %s | %s | `%s` |"
-                       % (fs["mount_point"], fs["source"], fs["fstype"],
-                          "read-only" if fs["read_only"] else "read-write",
-                          ",".join(fs["options"][:6])))
-        out.append("")
-    utilisation = storage.get("utilisation") or []
-    if utilisation:
-        out.append("**Utilisation** — a volatile observation, not configuration:")
-        out.append("")
-        out.append("| Mount point | Used |")
-        out.append("|---|---|")
-        for u in utilisation:
-            out.append("| `%s` | %s%% |" % (u["mount_point"],
-                                            round(u["used_permille"] / 10.0, 1)))
-        out.append("")
-
-    network, dns = data("network"), data("dns")
-    out.append("## Network")
-    out.append("")
-    interfaces = [i for i in (network.get("interfaces") or []) if not i["loopback"]]
-    if interfaces:
-        out.append("| Interface | State | MTU |")
-        out.append("|---|---|---|")
-        for i in interfaces:
-            out.append("| `%s` | %s | %s |" % (i["name"], i["state"] or "—",
-                                               i["mtu"] or "—"))
-        out.append("")
-    ipv4 = [a for a in (network.get("ipv4") or []) if not a["loopback"]]
-    if ipv4:
-        out.append("**IPv4**")
-        out.append("")
-        out.append("| Address | Interface | Scope |")
-        out.append("|---|---|---|")
-        for a in ipv4:
-            out.append("| `%s/%s` | `%s` | %s |" % (a["address"], a["prefix_length"],
-                                                    a["interface"], a["scope"] or "—"))
-        out.append("")
-    stable = [a for a in (network.get("ipv6_stable") or [])
-              if a["classification"] != inventory_model.IPV6_LOOPBACK]
-    volatile = network.get("ipv6_volatile") or []
-    if stable or volatile:
-        out.append("**IPv6**")
-        out.append("")
-        out.append("| Address | Interface | Classification |")
-        out.append("|---|---|---|")
-        for a in stable:
-            out.append("| `%s/%s` | `%s` | %s |" % (a["address"], a["prefix_length"],
-                                                    a["interface"],
-                                                    a["classification"]))
-        for a in volatile:
-            out.append("| `%s/%s` | `%s` | **%s** |" % (a["address"],
-                                                        a["prefix_length"],
-                                                        a["interface"],
-                                                        a["classification"]))
-        out.append("")
-        if volatile:
-            out.append("Temporary privacy addresses rotate by design (RFC 4941) and are "
-                       "reported separately from stable configuration.")
-            out.append("")
-    routes = network.get("default_routes") or []
-    if routes:
-        out.append("| Default route | Gateway | Interface |")
-        out.append("|---|---|---|")
-        for route in routes:
-            out.append("| %s | `%s` | `%s` |" % (route["family"],
-                                                 route.get("gateway") or "—",
-                                                 route.get("interface") or "—"))
-        out.append("")
-    out.append("**DNS** — %s" % (", ".join("`%s`" % s for s in (dns.get("servers") or []))
-                                 or "none observed"))
-    if dns.get("method"):
-        out.append("")
-        out.append("Source: `%s`%s" % (dns["method"],
-                                       " (%s)" % dns["note"] if dns.get("note") else ""))
-    out.append("")
-    out.append("Addresses and routes describe local configuration. They do not prove "
-               "that anything outside this host can reach it.")
-    out.append("")
-
-    time_data = data("time")
-    out.append("## Time")
-    out.append("")
-    out.append("| | |")
-    out.append("|---|---|")
-    out.append("| Timezone | %s |" % (time_data.get("timezone") or "—"))
-    out.append("| NTP provider | %s |" % (time_data.get("provider") or "none detected"))
-    enabled = time_data.get("ntp_enabled")
-    synced = time_data.get("synchronized")
-    out.append("| NTP enabled | %s |" % {True: "yes", False: "no",
-                                         None: "unknown"}[enabled])
-    out.append("| **Clock synchronized** | %s |" % {True: "yes", False: "**NO**",
-                                                    None: "unknown"}[synced])
-    if time_data.get("source"):
-        out.append("| Current source | `%s` (stratum %s) |"
-                   % (time_data["source"], time_data.get("stratum")))
-    if time_data.get("offset_nanoseconds") is not None:
-        out.append("| Offset | %s ms |"
-                   % round(time_data["offset_nanoseconds"] / 1e6, 3))
-    out.append("")
-    out.append("*NTP enabled and clock synchronized are different facts.* Configuration "
-               "says what was intended; synchronization says what is true now.")
-    if synced is False:
-        out.append("")
-        out.append("> **CLOCK_UNSYNCHRONIZED.** Event times observed on this host carry "
-                   "no ordering guarantee (`REC-005`).")
-    out.append("")
-
-    out.append("## Collection completeness")
-    out.append("")
-    out.append("| Subdomain | Status | Method | Reason |")
-    out.append("|---|---|---|---|")
-    for row in report["collection_summary"]:
-        out.append("| %s | %s | `%s` | %s |"
-                   % (row["subdomain"], row["collection_status"],
-                      row.get("method") or "—", row.get("reason") or "—"))
-    out.append("")
-    out.append("An incomplete observation is reported as incomplete. A missing tool is "
-               "`NOT_TESTED`, a present tool that failed is `ERROR`, and neither is "
-               "rendered as an empty success.")
-    out.append("")
-
-    limits = report.get("evidence_limitations") or {"recorded": False, "items": [],
-                                                    "note": None}
-    out.append("## Evidence limitations")
-    out.append("")
-    out.append("*%s*" % limits.get("note"))
-    out.append("")
-    if limits.get("items"):
-        out.append("| Section | Source | Status | Reason | Impact |")
-        out.append("|---|---|---|---|---|")
-        for item in limits["items"]:
-            out.append("| %s | %s | %s | %s | %s |" % tuple(
-                (str(v) if v is not None else "—").replace("|", "\\|") for v in (
-                    item["section"], item["source"], item["status"], item["reason"],
-                    " ".join(item["impact"]))))
-        out.append("")
-    out.append("## Limitations")
-    out.append("")
-    for limitation in report["limitations"]:
-        out.append("- %s" % limitation)
-    out.append("")
-    return "\n".join(out) + "\n"
+    doc = layout.document(report)
+    anchors = _anchors(doc)
+    out = ["# %s" % layout.TITLE, "",
+           "Pages: " + " · ".join("[%d. %s](#%s)" % (p["number"], p["title"],
+                                                     anchors["page-%s" % p["id"]])
+                                  for p, _s in doc), ""]
+    for page, sections in doc:
+        out += ["# %d. %s" % (page["number"], page["title"]), ""]
+        for spans in layout.page_alerts(report):
+            out += [_md_spans(spans, anchors), ""]
+        out += _md_sections(sections, anchors)
+    return prose.visible("\n".join(out) + "\n")
 
 
-# --- Report 0.1: static HTML (GA v0.1) ------------------------------------------------------
-# One page, no script, no external resource, every value escaped. It renders the model and
-# nothing else, exactly like to_markdown: host-derived text is data, never markup (OUT-013).
+def _section_markdown(sid, title, blocks):
+    return _md_sections([({"id": sid}, title, blocks)], {})
+
+
+def _native_markdown(native, nullok=None, nss=None):
+    """The Native criteria section alone, as Markdown lines."""
+    return _section_markdown("native-criteria", "Native criteria",
+                             layout.native_blocks(native, nullok, nss))
+
+
+def _max_age_markdown(block):
+    """The maximum password age section alone, as Markdown lines; none without the block."""
+    if not block:
+        return []
+    return _section_markdown("max-password-age", "Maximum password age per local account",
+                             layout.max_age_blocks(block))
+
+
+# --- HTML (Report 0.1, D-117; v0.8 pages) -------------------------------------------------------
+# No script, no external resource, and the page says so itself (OUT-012). Every value is escaped:
+# host-derived text is data, never markup (OUT-013). The menu is plain anchors; printing gives the
+# cover, then each page. At the Management level printing gives the four sheets of brief.py instead.
 
 def _esc(value):
     """HTML-escape any value. `html` is not on the runtime import allowlist, so it is done here."""
-    text = "" if value is None else "%s" % (value,)
+    text = "" if value is None else prose.visible(value)
     return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             .replace('"', "&quot;").replace("'", "&#39;"))
 
 
+# The palette is the report's own (owner, 2026-12-22): these values and no others, a navy menu
+# from the accent, system fonts. Everything is CSS: no script, no font file, no request.
 _STYLE = """
-body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;color:#1d2330;
-background:#f6f7f9;line-height:1.45}
-main{max-width:980px;margin:0 auto;padding:16px}
-h1{font-size:1.5rem;margin:.2rem 0}h2{font-size:1.1rem;margin:0 0 .4rem}
-.banner{background:#1d2330;color:#fff;padding:16px}
-.banner .facts{font-weight:700;letter-spacing:.02em}
-.banner p{margin:.3rem 0 0;max-width:780px}
-section,.panel{background:#fff;border:1px solid #d9dde3;border-radius:6px;padding:12px 14px;
-margin:12px 0}
-table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:4px 6px;
-border-bottom:1px solid #eceef2;vertical-align:top;overflow-wrap:anywhere}
-th{font-weight:600;color:#4a5264;width:34%}
-.status{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.85rem;font-weight:600}
-.COLLECTED{background:#e3f4e8;color:#17602f}.PARTIAL{background:#fff3d6;color:#7a5200}
-.NOT_TESTED{background:#e9ecf2;color:#39414f}.ERROR{background:#fde2e2;color:#8a1c1c}
-.PASS{background:#e3f4e8;color:#17602f}.FAIL{background:#fde2e2;color:#8a1c1c}
-.NOT_EVALUATED{background:#e9ecf2;color:#39414f}
-.reason{color:#4a5264;font-size:.92rem}.ref{font-family:ui-monospace,monospace;
-font-size:.8rem;color:#4a5264;overflow-wrap:anywhere}
+:root{--ink:#1d2330;--muted:#4a5264;--line:#d9dde3;--soft:#f4f6f8;--accent:#1f3a5a;
+--card:#fff;--nav:#1f3a5a}
+*{box-sizing:border-box}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;color:var(--ink);
+background:var(--soft);overflow-wrap:break-word}
+main{margin-left:16rem;padding:0 2rem 3rem;max-width:84rem}
+main a,main a:visited{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+main a:hover{text-decoration-thickness:2px}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.topbar{margin:0 -2rem 1.2rem;padding:.8rem 2rem;background:var(--card);
+border-bottom:1px solid var(--line);color:var(--muted);font-size:.87rem;overflow-wrap:anywhere}
+.topbar strong{color:var(--ink);font-size:1rem}
+h1{font-size:1.75rem;line-height:1.2;margin:.4rem 0 1rem}h2{font-size:1.15rem;margin:0 0 .7rem}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+.part{background:var(--card);border:1px solid var(--line);border-radius:10px;
+padding:1.1rem 1.3rem;margin:0 0 1rem;scroll-margin-top:1rem}
+.page{margin-top:1.5rem}
+
+nav.menu{position:fixed;top:0;left:0;bottom:0;width:16rem;overflow-y:auto;background:var(--nav);
+color:#fff;padding:1.2rem .9rem;display:flex;flex-direction:column}
+.brand{margin:0 .3rem 1.4rem;font-weight:700}
+.brand img{display:block;width:100%;max-width:200px;height:auto;margin:0 auto;padding:8px 12px;
+background:#fff;border-radius:8px}
+nav.menu ol{list-style:none;margin:0 0 1.2rem;padding:0}
+nav.menu li a{display:block;color:#e9ecf2;text-decoration:none;padding:.6rem .8rem;
+border-radius:7px;border-left:4px solid transparent;margin:2px 0;font-weight:500}
+nav.menu li a:hover{text-decoration:underline}
+nav.menu a:focus-visible{outline-color:#fff;outline-offset:-3px}
+.nav-label{margin:0 .8rem .4rem;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;
+color:#d9dde3}
+.levels{margin:0 0 1.2rem;padding:0 .8rem}.levels .nav-label{margin-left:0}
+.levels label{display:block;margin:3px 0;padding:.35rem .7rem;border-radius:7px;
+border:1px solid #d9dde3;cursor:pointer;color:#fff;font-size:.9rem}
+.nav-foot{margin:auto .8rem 0;padding-top:.8rem;border-top:1px solid #4a5264;font-size:.78rem;
+color:#d9dde3}.nav-foot p{margin:0 0 .4rem}
+
+.level{position:fixed;top:0;left:0;opacity:0;pointer-events:none}
+#level-management:checked~* .not-management,#level-administrator:checked~* .not-administrator,
+#level-auditor:checked~* .not-auditor{display:none}
+#level-management:checked~nav label[for=level-management],
+#level-administrator:checked~nav label[for=level-administrator],
+#level-auditor:checked~nav label[for=level-auditor]{background:#e6eefb;color:#1f3a5a;
+font-weight:700}
+#level-management:focus-visible~nav label[for=level-management],
+#level-administrator:focus-visible~nav label[for=level-administrator],
+#level-auditor:focus-visible~nav label[for=level-auditor]{outline:3px solid #fff;
+outline-offset:2px}
+#level-management:checked~main a.away-management,
+#level-administrator:checked~main a.away-administrator,
+#level-auditor:checked~main a.away-auditor{color:inherit;text-decoration:none;
+pointer-events:none}
+
+.scroll{overflow-x:auto;margin:.3rem 0 .8rem}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+td,th{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top;
+overflow-wrap:break-word}
+thead th{background:var(--soft);border-bottom:2px solid var(--line);font-weight:600}
+tbody th{font-weight:600;color:var(--muted);width:30%}
+tbody th+td:last-child{overflow-wrap:anywhere}
+code,.ref{font-family:ui-monospace,Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+td code{display:inline-block;min-width:9rem;max-width:100%}
+code.short{white-space:nowrap;overflow-wrap:normal}td code.short{min-width:0}
+.ref,.note{color:var(--muted)}.note{font-size:.93rem}
+blockquote{margin:.6rem 0;padding:.1rem .9rem;border-left:3px solid var(--line);
+color:var(--muted)}
+.notice,.alert{border:1px solid currentColor;border-left-width:6px;border-radius:7px;
+padding:.6rem .9rem;margin:.8rem 0;background:#fff3d6;color:#6b4800}
+.alert{background:#fde2e2;color:#8a1c1c}
+main .notice a,main .alert a{color:inherit}
+.page-alert{position:sticky;top:0;z-index:2;margin:0 0 1rem}.page-alert .alert{margin:0 0 .3rem}
+.page-alert~.part,.page-alert~.part *{scroll-margin-top:7rem}
+.status{display:inline-block;padding:1px 8px;border-radius:9px;font-size:.82rem;font-weight:600;
+white-space:nowrap;background:#e9ecf2;color:#39414f}
+.COLLECTED,.COMPLETE,.PASS,.VERIFIED{background:#e3f4e8;color:#17602f}
+.PARTIAL{background:#fff3d6;color:#6b4800}
+.ERROR,.FAIL,.DOES_NOT_VERIFY{background:#fde2e2;color:#8a1c1c}
+.MANUAL_REVIEW{background:#e6eefb;color:#1f3a5a}
+.kind{font-size:.75rem;color:var(--muted)}
+
+table.identity tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));
+gap:.2rem 1.5rem}
+table.tiles tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.8rem}
+table.identity tr,table.tiles tr{display:flex;flex-direction:column}
+table.identity th,table.identity td,table.tiles th,table.tiles td{border:0;padding:2px 0;
+width:auto}
+table.identity th,table.tiles th{font-size:.82rem}
+table.tiles tr{border:1px solid var(--line);border-top:4px solid var(--accent);
+border-radius:8px;padding:.7rem .9rem;background:var(--soft)}
+table.tiles td:nth-child(2){font-size:1.2rem;font-weight:700}
+table.tiles td:nth-child(2) .status{font-size:1rem}
+table.tiles td:nth-child(3){font-size:.85rem;color:var(--muted)}
+table.results td:first-child{white-space:nowrap}
+.bar{display:flex;gap:2px;height:.8rem;margin:1rem 0 .3rem}
+.bar span{display:block;min-width:3px;border-radius:3px}
+.key{display:inline-block;width:.7rem;height:.7rem;border-radius:2px;margin-right:.35rem}
+.bar span,.key{background:#d9dde3;border:1px solid #4a5264}
+.bar .COLLECTED,.bar .PASS,.key.COLLECTED,.key.PASS{background:#17602f}
+.bar .PARTIAL,.key.PARTIAL{background:#6b4800}
+.bar .FAIL,.bar .ERROR,.key.FAIL,.key.ERROR{background:#8a1c1c}
+.bar .MANUAL_REVIEW,.key.MANUAL_REVIEW{background:#e6eefb}
+details.card{border:1px solid var(--line);border-radius:8px;margin:.5rem 0;padding:.5rem .9rem}
+summary{cursor:pointer}details.card>summary h3{display:inline;margin:0;font-size:.95rem}
+details.card .scroll{margin-top:.6rem}details.card th{width:24%}
+details.fold>summary{color:var(--accent);margin:.2rem 0 .4rem}
+.cover,.brief{display:none}.org-logo img{max-width:14rem;max-height:6rem;background:#fff}
+
+@media screen and (max-width:60rem){nav.menu{position:static;width:auto;padding:.9rem}
+.brand{margin-bottom:.8rem}.brand img{max-width:150px;margin:0}
+nav.menu ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))}
+nav.menu li a{padding:.55rem .6rem;font-size:.93rem}.levels label{display:inline-block;padding:.5rem .7rem}
+.nav-foot,.levels .nav-label{display:none}nav.menu ol,.levels{margin-bottom:.4rem}
+main{margin-left:0;padding:0 .9rem 2rem}.topbar{margin:0 -.9rem 1rem;padding:.7rem .9rem}
+.part{padding:.9rem}}
+@media screen and (max-width:40rem){details.card tr,.kv tr{display:block;
+border-bottom:1px solid var(--line);padding:.3rem 0}
+details.card th,details.card td,.kv th,.kv td{display:block;width:auto;border:0;padding:2px 0}
+.wide table{min-width:36rem}.wide table.results{min-width:0}
+table.results thead{display:none}table.results tr{display:block;padding:.5rem 0;
+border-bottom:1px solid var(--line)}
+table.results td{display:block;border:0;padding:2px 0}
+table.results td::before{content:attr(data-label) ": ";font-weight:600;color:var(--muted)}
+table.results td:first-child{font-weight:700}table.results td:first-child::before{content:none}}
+@media screen and (prefers-color-scheme:dark){:root{--ink:#f4f6f8;--muted:#d9dde3;
+--line:#4a5264;--soft:#1d2330;--accent:#e6eefb;--card:#1d2330}
+nav.menu{border-right:1px solid #4a5264}thead th,table.tiles tr{background:#39414f}
+.org-logo img{padding:6px;border-radius:6px}}
+@media print{nav.menu{display:none}.topbar,.level{display:none}
+@page{size:A4;margin:16mm 14mm 18mm;@bottom-left{content:"ISEDRAF System Assurance Report";
+font:8pt sans-serif}@bottom-right{content:counter(page) " / " counter(pages);
+font:8pt sans-serif}}
+html{font-size:11.5px}body{background:#fff;font-size:9pt;line-height:1.4}
+h1{margin:0 0 .7rem;break-after:avoid}
+table.tiles tbody{grid-template-columns:repeat(4,1fr);gap:.5rem}
+table.identity tbody{grid-template-columns:repeat(3,1fr)}
+details.fold>summary{display:none}main{margin:0;max-width:none;padding:0}
+.page{break-before:page;margin:0}.cover{break-after:page}
+#level-management:checked~main .page,#level-management:checked~main .cover dl{display:none}
+#level-management:checked~main .brief{display:block}
+@page brief{margin:14mm 14mm 14mm}.brief{page:brief}
+.sheet{font-size:8.5pt;line-height:1.35}.sheet~.sheet{break-before:page}.sheet table{font-size:8pt}
+.sheet h1{font-size:14pt;margin:1mm 0 3mm}
+.sheet h1~h1{margin-top:8mm}.sheet h3{font-size:10pt;margin:3.5mm 0 1mm}.sheet p{margin:1mm 0}.sheet ul{margin:1mm 0;padding-left:5mm}
+.sheet .scroll{margin:1mm 0 2mm}.sheet td,.sheet th{padding:2.5px 5px}
+.sheet .notice,.sheet .alert{padding:1.5mm 3mm;margin:1.5mm 0}
+.sheet table.tiles tbody{grid-template-columns:repeat(3,1fr);gap:2mm}
+.sheet table.tiles tr{padding:1.5mm 2.5mm}.sheet table.tiles td:nth-child(2){font-size:10pt}
+.sheet table.identity tbody{grid-template-columns:repeat(4,1fr);gap:0 4mm}
+.sheet table.actions td:nth-child(1){width:26%}.sheet table.actions td:nth-child(2){width:13%}
+.sheet table.actions td:nth-child(3){width:34%}.sheet table.labels td:first-child{white-space:nowrap}
+#level-management:checked~main .cover{display:flex;align-items:center;gap:6mm;margin:0 0 3mm;
+border-bottom:2px solid #1f3a5a;break-after:auto;page:brief}
+#level-management:checked~main .cover p{margin:0 0 2mm}
+#level-management:checked~main .cover .doc-title{flex:1;order:1;font-size:14pt}
+#level-management:checked~main .cover .org-logo{order:2}
+#level-management:checked~main .cover img{width:auto;height:11mm}
+.repeat{display:none}
+.page-alert{position:static;break-after:avoid;break-inside:avoid}.cover{display:block}.cover .print-logo img{display:block;width:260px;height:auto}
+.cover .doc-title{font-size:24pt;font-weight:700;line-height:1.15;margin:16mm 0 8mm}
+.cover dl{display:grid;grid-template-columns:48mm 1fr;margin:0;border-top:2px solid #1f3a5a}
+.cover dt,.cover dd{margin:0;padding:5px 0;border-bottom:1px solid #d9dde3;
+overflow-wrap:anywhere}.cover dt{font-weight:600}
+.part{border:0;border-radius:0;padding:0;margin:0 0 5mm}h2,h3,summary{break-after:avoid}
+.scroll{overflow:visible}table{font-size:8.5pt}td,th{padding:4px 5px}
+td code{min-width:0}thead{display:table-header-group}
+tr,.notice,.alert{break-inside:avoid}
+main a,main a:visited{color:inherit;text-decoration:none}
+.status,.key,.bar span{border:1px solid currentColor;print-color-adjust:exact;
+-webkit-print-color-adjust:exact}
+details>summary{list-style:none}
+details:not([open])::details-content{content-visibility:visible;height:auto}}
 """
 
 
-def _ordered(sections):
-    from .sections import ORDER
-    rank = {name: i for i, name in enumerate(ORDER)}
-    return sorted(sections.items(), key=lambda kv: (rank.get(kv[0], len(rank)), kv[0]))
+# Only in a report with a state every printed sheet must carry (layout.print_states).
+_PRINT_HEADER = """@media print{@page{@top-center{content:"%s";
+font:bold 9pt sans-serif;color:#8a1c1c}}}
+"""
 
 
-def _status(value):
-    return '<span class="status %s">%s</span>' % (_esc(value), _esc(value))
+def _print_header(report):
+    """The header of every printed sheet, from fixed words; no rule when no state applies."""
+    states = layout.print_states(report)
+    return _PRINT_HEADER % " · ".join(states) if states else ""
+
+
+def _target(pid):
+    """The page `pid` or anything in it is what the address names."""
+    return ":has(#page-%s:target,#page-%s :target)" % (pid, pid)
+
+
+def _navigation_style():
+    """One page at a time, and the menu entry of the page on screen, by CSS :has(). When
+    the named page is not for the chosen reading level, the Overview is shown, never nothing."""
+    first = views.PAGES[0][0]
+    active = ["body:not(:has(main :target)) nav.menu a[href='#page-%s']" % first]
+    shown = ["main:not(:has(:target)) #page-%s" % first]
+    for pid, _title in views.PAGES:
+        away = [lv.lower() for lv in views.LEVELS if lv not in views.PAGE_LEVELS[pid]]
+        active.append("body%s nav.menu a[href='#page-%s']" % (_target(pid), pid))
+        for lid in away:
+            where = "body:has(#level-%s:checked)%s" % (lid, _target(pid))
+            shown.append("%s #page-%s" % (where, first))
+            active.append("%s nav.menu a[href='#page-%s']" % (where, first))
+    return ("@supports selector(:has(*)){@media screen{main .page{display:none}\n"
+            "main .page:target,main .page:has(:target),\n%s{display:block}\n"
+            "%s{background:#e6eefb;color:#1f3a5a;border-left-color:#d9dde3;font-weight:700}}}\n"
+            % (",\n".join(shown), ",\n".join(active)))
+
+
+_CODE = re.compile(r"`([^`]+)`")
+
+
+def _ticks(text):
+    """Escaped text, with a span between backticks shown as code (as Markdown shows it)."""
+    return _CODE.sub(r"<code>\1</code>", _esc(text))
+
+
+def _html_spans(spans, away=None):
+    """`away` maps a page or section id to the classes of the levels that do not show it, so a
+    link that would lead nowhere at a level reads as plain text there."""
+    out = []
+    for s in spans:
+        if not isinstance(s, tuple):
+            out.append(_ticks(s))
+        elif s[0] == "code":
+            # A short identifier stays on one line; a hash or a path may break anywhere.
+            out.append("<code%s>%s</code>" % (_cls("short" if len("%s" % (s[1],)) <= 24 else None),
+                                              _esc(s[1])))
+        elif s[0] == "strong":
+            out.append("<strong>%s</strong>" % _ticks(s[1]))
+        elif s[0] == "em":
+            out.append("<em>%s</em>" % _ticks(s[1]))
+        elif s[0] == "kind":
+            out.append('<span class="kind">(%s)</span>' % _esc(s[1]))
+        elif s[0] == "status":
+            out.append('<span class="status %s">%s</span>'
+                       % (_esc(s[1]), _esc("—" if s[1] is None else s[1])))
+        elif s[0] == "link":
+            out.append('<a%s href="#%s">%s</a>' % (_cls((away or {}).get(s[2])), _esc(s[2]),
+                                                   _esc(s[1])))
+        elif s[0] == "key":
+            out.append('<span class="key %s" aria-hidden="true"></span>' % _esc(s[1]))
+    return "".join(out)
+
+
+def _hidden(levels):
+    """The classes that hide an element from each reading level it is not for (RUX-09)."""
+    if levels is None:
+        return ""
+    return " ".join("not-%s" % lv.lower() for lv in ("MANAGEMENT", "ADMINISTRATOR", "AUDITOR")
+                    if lv not in levels)
+
+
+def _cls(*names):
+    names = [n for n in names if n]
+    return ' class="%s"' % _esc(" ".join(names)) if names else ""
+
+
+def _html_block(block, away=None, repeat=False):
+    """`repeat`: print leaves this paragraph out, since the same words are printed before it."""
+    kind = block[0]
+    if kind == "h3":
+        return "<h3>%s</h3>\n" % _esc(block[1])
+    if kind == "p":
+        text = _html_spans(block[1], away)
+        if block[2] == "quote":
+            return "<blockquote><p>%s</p></blockquote>\n" % text
+        cls = _cls(block[2] if block[2] in ("note", "ref", "notice", "alert") else None,
+                   "repeat" if repeat else None)
+        return "<p%s>%s</p>\n" % (cls, text)
+    if kind == "list":
+        return "<ul>\n%s</ul>\n" % "".join("<li>%s</li>\n" % _html_spans(i, away) for i in block[1])
+    if kind == "bar":
+        # Proportions by flex-grow from the counts: no percentage is computed (RUX-12).
+        return '<div class="bar" aria-hidden="true">%s</div>\n' % "".join(
+            '<span class="%s" style="flex-grow:%d"></span>' % (_esc(s), int(n))
+            for s, n in block[1] if n)
+    if kind == "card":
+        levels = block[3] or {}
+        rows = "".join('<tr%s><th scope="row">%s</th><td>%s</td></tr>\n'
+                       % (_cls(_hidden(levels.get(part))), _esc(label),
+                          _html_spans(_spans(value), away))
+                       for part, label, value in block[2])
+        # The five answers of the Overview are rows of the item's card in the work list, which each
+        # level that prints this page prints too: paper has them once.
+        return ('<details class="card%s"%s>\n<summary><h3>%s</h3></summary>\n<div class="scroll">\n'
+                "<table>\n<tbody>\n%s</tbody>\n</table>\n</div>\n</details>\n"
+                % (" repeat" if block[3] is None else "", " open" if block[4] else "",
+                   _esc(block[1]), rows))
+    header, rows = block[1], block[2]
+    style = block[3] if len(block) > 3 else None
+    # A table with a header scrolls sideways on a small screen; a label and value pair stacks.
+    out = ['<div class="scroll%s">\n<table%s>\n' % (" wide" if header else "" if style else " kv",
+                                                   _cls(style))]
+    if header:
+        out.append("<thead><tr>%s</tr></thead>\n" % "".join(
+            '<th scope="col">%s</th>' % _html_spans(_spans(c)) for c in header))
+    out.append("<tbody>\n")
+    for row in rows:
+        cells = [_html_spans(_spans(c), away) for c in row]
+        if header is None and cells:
+            out.append('<tr><th scope="row">%s</th>%s</tr>\n'
+                       % (cells[0], "".join("<td>%s</td>" % c for c in cells[1:])))
+        elif style == "results":
+            # On a small screen each row is a block and each value carries its column's name.
+            out.append("<tr>%s</tr>\n" % "".join(
+                '<td data-label="%s">%s</td>' % (_esc(h), c) for h, c in zip(header, cells)))
+        else:
+            out.append("<tr>%s</tr>\n" % "".join("<td>%s</td>" % c for c in cells))
+    out.append("</tbody>\n</table>\n</div>\n")
+    return "".join(out)
+
+
+LEVEL_WORDS = (("management", "Management"), ("administrator", "Administrator"),
+               ("auditor", "Auditor"))
+
+
+def _img(text, alt):
+    """The one image form a report has: an embedded, checked PNG (logo.py)."""
+    return '<img src="%s" alt="%s">' % (logo.source(text), _esc(alt))
+
+
+def _packaged_img(name):
+    text = logo.packaged(name)
+    return _img(text, "ISEDRAF") if text else "ISEDRAF"
+
+
+def _cover(report):
+    """The printed cover (hidden on screen): the logos, what was assessed, and the identifiers. At
+    the Management level only its logos and title are printed, as the head of the first sheet."""
+    out = ['<div class="cover">\n<p class="print-logo">%s</p>\n' % _packaged_img(logo.HEADER)]
+    mark = (report.get("assessment") or {}).get("logo")
+    if mark:
+        out.append('<p class="org-logo">%s</p>\n' % _img(mark["png_base64"], "Organization logo"))
+    out.append('<p class="doc-title">%s</p>\n<dl>\n' % _esc(layout.TITLE))
+    level = "".join('<span class="%s">%s</span>' % (_hidden([lid.upper()]), word)
+                    for lid, word in LEVEL_WORDS)
+    rows = [(_esc(label), _html_spans(_spans(value))) for label, value in layout.cover(report)]
+    for label, value in rows + [("Reading level", level)]:
+        out.append("<dt>%s</dt><dd>%s</dd>\n" % (label, value))
+    return "".join(out) + "</dl>\n</div>\n"
+
+
+def _brief(report):
+    """The printed Management report (hidden on screen and at the other levels): brief.py's four
+    groups on their sheets, under the logos and the title of the cover. Every sheet names the
+    states of the print header itself too, for a browser that does not print page headers."""
+    states = layout.print_states(report)
+    out = ['<div class="brief">\n<div class="sheet">\n']
+    out += ['<div class="alert">%s</div>\n' % _html_spans(spans)
+            for spans in layout.page_alerts(report)]
+    for i, (title, blocks, new_sheet) in enumerate(brief.groups(report)):
+        if i and new_sheet:
+            out.append('</div>\n<div class="sheet">\n%s' % (
+                '<div class="alert"><strong>%s</strong></div>\n' % _esc(" · ".join(states))
+                if states else ""))
+        out.append('<h1 class="group">%d. %s</h1>\n' % (i + 1, _esc(title)))
+        out += [_html_block(block) for block in blocks]
+    return "".join(out) + "</div>\n</div>\n"
+
+
+def _away(doc):
+    """{page or section id: classes of the levels that do not show it}."""
+    out = {}
+    for page, sections in doc:
+        out["page-%s" % page["id"]] = _away_classes(page["levels"])
+        for section, _title, _blocks in sections:
+            out[section["id"]] = _away_classes([lv for lv in page["levels"]
+                                                if lv in section.get("levels", page["levels"])])
+    return out
+
+
+def _away_classes(levels):
+    return _hidden(levels).replace("not-", "away-")
 
 
 def to_html(report):
-    """Report 0.1: a factual rendering of one committed audit run."""
-    ident = report.get("identity_evidence") or {}
-    sections = report.get("audit_sections") or {}
-    overall = report["report"]["status"]
-    unprivileged = ident.get("state_root_class") in ("DEV", "USER_PRODUCTION")
-    # AUTH-009: the report line is the run mode's - UNPRIVILEGED or FULL_AUDIT.
-    level = ("FULL_AUDIT" if ident.get("run_mode") == "FULL_AUDIT"
-             else "UNPRIVILEGED" if unprivileged else ident.get("state_root_class"))
+    """The report as one static page: a menu with the reading levels, then the pages in order.
+    Navigation, levels, fold-outs, dark mode and print are CSS."""
+    doc = layout.document(report)
+    away = _away(doc)
+    alerts = "".join('<div class="alert">%s</div>\n' % _html_spans(spans, away)
+                     for spans in layout.page_alerts(report))
+    if alerts:
+        alerts = '<div class="page-alert" role="note">\n%s</div>\n' % alerts
     out = []
     w = out.append
     w('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+      '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
+      'style-src \'unsafe-inline\'; img-src data:; base-uri \'none\'; form-action \'none\'">\n'
       '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-      '<title>ISEDRAF Host Evidence Report</title>\n<style>%s</style>\n</head>\n<body>\n'
-      % _STYLE)
-    w('<header class="banner"><main>\n<h1>ISEDRAF Host Evidence Report</h1>\n')
-    w('<div class="facts">PRIVILEGE LEVEL: %s &middot; OVERALL EVIDENCE: %s</div>\n'
-      % (_esc(level), _esc(overall)))
-    if unprivileged:
-        w("<p>This run had no elevated privilege. Facts that need it were NOT_TESTED. "
-          "NOT_TESTED does not mean those controls passed; it means they were not "
-          "observed.</p>\n")
-    if ident.get("state_root_class") == "DEV":
-        w("<p>Development evidence (DEV): not production evidence.</p>\n")
-    w("</main></header>\n<main>\n")
-
-    # 0.7.1: the six run-summary lines, each linked to the panel it counts.
-    w('<div class="panel" id="run-summary"><h2>Run summary</h2><table>\n')
-    for label, text, (_md, target, heading) in run_summary.lines(report):
-        w('<tr><th>%s</th><td>%s</td><td><a href="%s">%s</a></td></tr>\n'
-          % (_esc(label), _esc(text.replace("`", "")), _esc(target), _esc(heading)))
-    w('</table>\n<p class="reason">%s</p></div>\n' % _esc(run_summary.FRAMING))
-
-    w('<div class="panel" id="run"><h2>Run</h2><table>\n')
-    for label, value in (("Host", (report.get("target") or {}).get("hostname")),
-                         ("Host id (pseudonymous)", ident.get("host_id")),
-                         ("Snapshot", ident.get("snapshot_id")),
-                         ("Run", ident.get("run_id")),
-                         ("Collected at", ident.get("created_at")),
-                         ("Report generated", report["report"].get("generated_at")),
-                         ("Engine version", report["report"].get("engine_version")),
-                         ("Evidence class", ident.get("state_root_class"))):
-        w("<tr><th>%s</th><td>%s</td></tr>\n" % (_esc(label), _esc(value)))
-    if ident.get("run_mode"):
-        w("<tr><th>Run mode</th><td>%s</td></tr>\n" % _esc(ident["run_mode"]))
-    if "interpreter" in ident:
-        w("<tr><th>Interpreter</th><td>%s</td></tr>\n"
-          % _esc(ident["interpreter"] or INTERPRETER_NOT_RECORDED))
-    if "acquisition_authority" in report:
-        w("<tr><th>Acquisition authority</th><td>%s</td></tr>\n"
-          % _esc(report["acquisition_authority"] or "not recorded (no evidence-limits record)"))
-    verification = ident.get("verification") or {}
-    verified = verification.get("verified")
-    w("<tr><th>Evidence verification</th><td>%s</td></tr>\n"
-      % ("verified: hashes, bindings and ledger chain hold" if verified
-         else "NOT VERIFIED" if verified is False else "not performed"))
-    if verification.get("scope"):
-        w("<tr><th>Verification scope</th><td>%s</td></tr>\n" % _esc(verification["scope"]))
-    w("</table>\n")
-    for problem in verification.get("problems") or []:
-        w('<p class="reason">%s</p>\n' % _esc(problem))
-    w("</div>\n")
-
-    w('<div class="panel" id="sections"><h2>Sections</h2><table>\n')
-    for name, s in _ordered(sections):
-        w('<tr><th><a href="#section-%s">%s</a></th><td>%s</td></tr>\n'
-          % (_esc(name), _esc(s.get("title") or name), _status(s.get("collection_status"))))
-    w("</table></div>\n")
-
-    # v0.5 R5: coverage, the native results and the baseline comparison first; the
-    # per-section evidence detail, with its digests, follows them.
-    native = report.get("native_results") or {"status": "NOT_SHOWN", "reason": "no native results"}
-    nullok = report.get("pam_nullok")
-    w('<div class="panel" id="native-criteria"><h2>Native criteria</h2>\n'
-      '<p class="reason">%s</p>\n' % _esc(NATIVE_FRAMING))
-    if native.get("status") != "EVALUATED":
-        w("<p>Not shown: %s (%s).</p>\n" % (_esc(native.get("reason") or "; ".join(
-            native.get("problems") or [])), _esc(native.get("status"))))
-        for line in nullok_lines(nullok):
-            w('<p class="reason">%s</p>\n' % _esc(line))
-    else:
-        w('<p class="ref">evaluation: %s</p>\n<table>\n' % _esc(native.get("evaluation_id")))
-        for r in native.get("results") or []:
-            w("<tr><th>%s v%s</th><td>%s %s</td><td>%s</td></tr>\n" % (
-                _esc(r["criterion_id"]), _esc(r["criterion_version"]), _status(r["result"]),
-                _esc(r.get("finding_severity") or ""), _esc(r["reason"])))
-            for o in r.get("observations") or []:
-                w("<tr><th></th><td colspan=\"2\">observed %s</td></tr>\n" % _esc(_observed(o)))
-            w('<tr><th></th><td colspan="2" class="reason">scope: %s</td></tr>\n'
-              % _esc(r.get("scope")))
-            for line in nss_lines(report.get("nss_scope"), r["criterion_id"]):
-                w('<tr><th></th><td colspan="2" class="reason">NSS: %s</td></tr>\n' % _esc(line))
-            if nullok and r["criterion_id"] == nullok.get("beside"):
-                for line in nullok_lines(nullok):
-                    w('<tr><th></th><td colspan="2">%s</td></tr>\n' % _esc(line))
-        w("</table>\n")
-        for line in not_evaluated_lines(native.get("not_evaluated")):
-            w('<p class="reason">%s</p>\n' % _esc(line.replace("`", "")))
-    w("</div>\n")
-
-    cmp_ = report.get("baseline_comparison") or {"status": "NOT_EVALUATED",
-                                                 "reason": "no comparison in this report"}
-    w('<div class="panel" id="baseline-comparison"><h2>Baseline comparison</h2>\n'
-      '<p class="reason">%s</p>\n'
-      % _esc(COMPARISON_FRAMING))
-    if cmp_.get("status") in ("NOT_EVALUATED", "NOT_SHOWN"):
-        w("<p>Not shown: %s.</p>\n" % _esc(cmp_.get("reason")))
-    elif cmp_.get("status") == "NO_BASELINE":
-        w("<p>No approved baseline: nothing was compared. %s.</p>\n" % _esc(HOW_TO_APPROVE))
-        if cmp_.get("unledgered_revision"):
-            w("<p>%s exists without its ledger record (an interrupted approval) and was not "
-              "used.</p>\n" % _esc(cmp_["unledgered_revision"]))
-    else:
-        w('<p class="ref">baseline %s, approved from %s &middot; profile %s &middot; %s</p>\n'
-          % (_esc(cmp_.get("baseline_revision")), _esc(cmp_.get("approved_snapshot_id")),
-             _esc((cmp_.get("profile") or {}).get("profile_id")),
-             _esc(cmp_.get("applicability"))))
-        if cmp_.get("reason"):
-            w('<p class="reason">%s</p>\n' % _esc(cmp_["reason"]))
-        if cmp_.get("sections"):
-            w("<table>\n<tr><th>Section</th><th>Result</th><th>Collection method changed</th>"
-              "</tr>\n")
-            for name, s in sorted(cmp_["sections"].items()):
-                w("<tr><th>%s</th><td>%s</td><td>%s</td></tr>\n" % (
-                    _esc(name), _esc(s.get("result")),
-                    {True: "yes", False: "no"}.get(s.get("method_changed"), "")))
-            w("</table>\n")
-        rows = cmp_.get("changes") or []
-        if not rows:
-            w("<p>No change rows: no tracked section's state differs from the approved one."
-              "</p>\n")
-        for r in rows:
-            if r.get("primitive") == "MODIFIED":
-                w("<p>%s MODIFIED, %s</p>\n" % (_esc(r["section"]),
-                                                 _esc(r.get("interpretation"))))
-            else:
-                w("<p>%s %s: %s</p>\n" % (_esc(r["section"]), _esc(r.get("primitive")),
-                                         _esc(r.get("reason"))))
-    w("</div>\n")
-
-    ages = report.get("password_max_age")
-    if ages:
-        w('<div class="panel"><h2>Maximum password age per local account</h2>\n'
-          '<p class="reason">%s</p>\n' % _esc(ages.get("note")))
-        if ages.get("accounts_section_status") != "COLLECTED":
-            w("<p>The accounts section is %s%s.</p>\n" % (
-                _esc(ages.get("accounts_section_status") or "absent"),
-                _esc(": " + ages["accounts_section_reason"])
-                if ages.get("accounts_section_reason") else ""))
-        if ages.get("rows"):
-            w("<table>\n<tr><th>Account</th><th>UID</th><th>Maximum password age</th></tr>\n")
-            for row in ages["rows"]:
-                w("<tr><td>%s</td><td>%s</td><td>%s</td></tr>\n" % (
-                    _esc(row.get("name")), _esc(row.get("uid")), _esc(max_age_text(row))))
-            w("</table>\n")
-        else:
-            w("<p>No local account record in the committed evidence.</p>\n")
-        w("</div>\n")
-
-    for name, s in _ordered(sections):
-        w('<section id="section-%s">\n<h2>%s %s</h2>\n'
-          % (_esc(name), _esc(s.get("title") or name), _status(s.get("collection_status"))))
-        if s.get("reason"):
-            w('<p class="reason">%s</p>\n' % _esc(s["reason"]))
-        rows = s.get("summary") or []
-        if rows:
-            w("<table>\n")
-            for label, value in rows:
-                w("<tr><th>%s</th><td>%s</td></tr>\n" % (_esc(label), _esc(value)))
-            w("</table>\n")
-        ref = s.get("evidence_ref") or {}
-        w('<p class="ref">evidence: %s &middot; %s</p>\n</section>\n'
-          % (_esc(ref.get("path")), _esc(ref.get("digest") or "unbound")))
-
-    limits = report.get("evidence_limitations") or {"recorded": False, "items": [],
-                                                    "note": None}
-    w('<div class="panel"><h2>Evidence limitations</h2>\n<p>%s</p>\n'
-      % _esc(limits.get("note")))
-    if limits.get("items"):
-        w("<table>\n<tr><th>Section</th><th>Source</th><th>Status</th><th>Reason</th>"
-          "<th>Impact</th></tr>\n")
-        for item in limits["items"]:
-            w("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>\n" % (
-                _esc(item["section"]), _esc(item["source"] or "—"), _esc(item["status"]),
-                _esc(item["reason"] or "—"), _esc(" ".join(item["impact"]))))
-        w("</table>\n")
-    w("</div>\n")
-    w('<div class="panel"><h2>Limitations</h2><ul>\n')
-    for item in report.get("limitations") or []:
-        w("<li>%s</li>\n" % _esc(item))
-    w("</ul></div>\n</main>\n</body>\n</html>\n")
+      '<title>%s</title>\n<style>%s%s</style>\n</head>\n<body>\n'
+      % (_esc(layout.TITLE), _STYLE, _navigation_style() + _print_header(report)))
+    for lid, word in LEVEL_WORDS:
+        w('<input type="radio" class="level" name="level" id="level-%s" aria-label="%s"%s>\n'
+          % (lid, word, " checked" if lid == "auditor" else ""))
+    w('<nav class="menu" aria-label="Report pages">\n<p class="brand">%s</p>\n<ol>\n'
+      % _packaged_img(logo.SIDEBAR))
+    for page, _sections in doc:
+        w('<li%s><a href="#page-%s">%s</a></li>\n' % (_cls(_hidden(page.get("levels"))),
+                                                    _esc(page["id"]), _esc(page["title"])))
+    w('</ol>\n<div class="levels"><p class="nav-label">Reading level</p>\n')
+    for lid, word in LEVEL_WORDS:
+        w('<label for="level-%s">%s</label>\n' % (lid, word))
+    w('</div>\n<div class="nav-foot"><p>Print / Save PDF<br>Ctrl + P · ⌘ + P</p>\n'
+      "<p>A reading level changes what is shown and printed. The file always holds the whole "
+      "report.</p></div>\n</nav>\n<main>\n")
+    scope = report.get("scope") or {}
+    w('<p class="topbar"><strong>%s</strong> · %s · %s</p>\n%s'
+      % (_esc((report.get("target") or {}).get("hostname") or "host not recorded"),
+         _esc(scope.get("route")), _esc(scope.get("privilege_level")),
+         _cover(report) + _brief(report)))
+    for page, sections in doc:
+        w('<section%s id="page-%s">\n<h1>%s</h1>\n'
+          % (_cls("page", _hidden(page.get("levels"))), _esc(page["id"]), _esc(page["title"])))
+        w(alerts)
+        said = []           # the paragraphs of the sections before this one, on this page
+        for section, title, blocks in sections:
+            w('<section%s id="%s">\n<h2>%s</h2>\n'
+              % (_cls("part", _hidden(section.get("levels"))), _esc(section["id"]), _esc(title)))
+            if section.get("fold"):
+                w('<details class="fold">\n<summary>Show the detail</summary>\n')
+            for block in blocks:
+                w(_html_block(block, away, section["id"].startswith("pack-") and block in said))
+            said += [block for block in blocks if block[0] == "p"]
+            if section.get("fold"):
+                w("</details>\n")
+            w("</section>\n")
+        w("</section>\n")
+    w("</main>\n</body>\n</html>\n")
     return "".join(out)

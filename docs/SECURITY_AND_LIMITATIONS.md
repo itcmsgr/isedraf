@@ -35,9 +35,15 @@ Under `sudo`, ISEDRAF runs only `audit`, `report`, `evaluate`, `baseline approve
   system read-only except the evidence store, no network, four capabilities as its bound;
 - the engine that collects and interprets runs as the `isedraf` account, with no
   capabilities and no way to gain any;
-- a supervisor performs exactly four fixed reads for the engine: `/etc/shadow`, the sudo
-  policy files, the SSH server configuration files and `sshd -T`. It accepts no path, no
-  argument and no command from the engine, and interprets nothing.
+- a supervisor performs exactly six fixed reads for the engine: `/etc/shadow`, the sudo
+  policy files, the SSH server configuration files, `sshd -T`, the audit configuration and
+  a bounded window of `/var/log/audit`. It accepts no path, no argument and no command from
+  the engine, and interprets nothing. The engine keeps counts, times and sizes of the audit
+  log only, never the text of a record;
+- before that unit starts, two separate temporary units ask the kernel for its audit status
+  and its loaded rules, with `auditctl -s` and `auditctl -l`. Each holds one capability,
+  `CAP_AUDIT_CONTROL`, which the kernel wants for these questions and which would permit
+  changes too; each runs its one command and ends. No other part of ISEDRAF holds it.
 
 `sudo isedraf report` reads the Full Audit store without changing it and renders through
 an unprivileged renderer that verifies the evidence first. `sudo isedraf baseline approve`
@@ -68,6 +74,10 @@ The host is identified by a pseudonymous digest of its machine-id. The raw machi
 never stored in a run or shown in a report. Password hashes are never copied into
 evidence.
 
+`audit`, `evaluate` and `report`, with `sudo` too, also keep a private log of their steps in the
+store, under `logs/`. It holds times, step names, status words and exit codes from a fixed list,
+and no value read from the host. It is not evidence, and nothing protects it by a hash.
+
 Do not attach evidence or reports to public issues.
 
 ## What ISEDRAF does not include
@@ -75,12 +85,11 @@ Do not attach evidence or reports to public issues.
 These are not part of this release. Some are the direction of the project; none is
 promised here.
 
-- beyond the one approved baseline of 0.4: accepting a change, re-approving,
-  tracking more sections, exit codes that report a change (`check`), and per-domain
-  judgements of a change;
-- scores, and any judgement beyond the sixteen native criteria;
-- mappings to any security framework or standard: none exists in this repository, none is
-  bundled and none is licensed;
+- beyond the one approved baseline: accepting a single change, exit codes that report a change
+  (`check`), and per-domain judgements of a change;
+- scores, and any judgement beyond the forty-one native criteria;
+- a statement that a framework or standard is met: the installed framework packs relate native
+  results to item numbers, their mappings are drafts, and no pack states compliance;
 - connection-specific SSH settings: `sshd -T` gives the global effective configuration,
   and values that depend on `Match` blocks are reported as not resolved;
 - other users' authorized_keys files that the `isedraf` account cannot read: Full Audit
@@ -92,9 +101,28 @@ promised here.
 - the mount tables of other processes and containers (the host's own is read);
 - on SELinux-enforcing Rocky Linux and AlmaLinux, the time source details from `chronyc`
   in Full Audit: the tool is not run there, and the time area says so;
-- signed evidence, exports and PDF reports;
+- signed evidence and signed exports, and PDF files (a browser prints the HTML report);
 - kernel parameters, mandatory access control, services, scheduled jobs and software
   inventory.
+
+## Limits of the results in this release
+
+- **How a finding evolved** is measured for 13 of the 41 criteria, the ones that record a list of
+  failing things. The others say `NOT_MEASURED`: they show that a finding is new, still there or
+  resolved, not whether it grew.
+- **A baseline does not track everything.** It always tracks host identity, accounts, login policy, PAM
+  and SSH. It also tracks sudo, declared mounts and the declared audit configuration when the approved run
+  holds them. It does not track the hostname, active mounts, authorized keys, time settings, the audit
+  service, or the audit settings and rules in the kernel; two runs are still compared on these. Inventory,
+  name services and the audit log are not compared: only a change of their collection status is shown.
+- **Framework mappings are drafts.** No publisher and no second person reviewed them, and none of them
+  is a statement of compliance. The RHEL 9 STIG pack has no link to the twenty criteria added in 0.9.0.
+  There is no NIST CSF pack.
+- **Sanitized copies.** Sanitization replaces identified private values. Some filenames composed entirely
+  of recognized system or product vocabulary may remain visible, for example `50-isedraf-lab.rules`.
+  Review sanitized reports before sharing them externally.
+- **Clock synchronization** is usually NOT_EVALUATED in a Full Audit of a host with chrony, because the
+  sandbox cannot ask the time service. A Standard Audit can.
 
 ## Outside the scope of ISEDRAF
 
@@ -133,11 +161,12 @@ actually measured are listed in the
 
 - Every change passes an automated check suite before it is committed, covering tests,
   documentation claims, privacy and licensing.
-- Static analysis runs on the code and the build workflows. The project runs OpenSSF
-  Scorecard but publishes no score.
+- Static analysis runs on the code and the build workflows. The OpenSSF
+  Scorecard result is public and linked from the README; it is about the repository, not about a host.
 - Build artifacts carry build provenance and an SBOM. The source tarball and the DEB have
-  been rebuilt byte-for-byte on a different distribution. The RPM is not claimed to be
-  byte-identical across rpm versions; its payload is consistent.
+  been rebuilt byte-for-byte on a different distribution. On one machine all three packages are the
+  same bytes in two builds with a umask of 022 and of 077. The RPM is not claimed to be byte-identical
+  across rpm versions; its payload is consistent.
 - Controls that are intended but not yet in force are recorded as such in the repository.
   Release signing and an SLSA level are not claimed.
 

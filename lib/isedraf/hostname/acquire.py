@@ -23,6 +23,7 @@ import os
 import stat
 
 from .. import coverage, hostio, hostpath
+from ..shared import text as prose
 from . import model, sources
 
 
@@ -41,7 +42,7 @@ _OUTSIDE = ("SOURCE_OUTSIDE_COLLECTION_ROOT: /%s resolves outside the collection
 
 def _contained(root, path):
     """Resolved-target containment, as mounts and authorized_keys do it (red team F9)."""
-    return hostpath.contains(os.path.realpath(root), os.path.realpath(path))
+    return hostpath.contains(hostio.resolved(root), hostio.resolved(path))
 
 
 def _not_regular(path):
@@ -81,8 +82,8 @@ def _declared(root):
     side.update(parsed)
     if parsed["state"] == model.MALFORMED:
         side.update({"status": model.PARTIAL,
-                     "reason": "MALFORMED: " + "; ".join(a["detail"]
-                                                         for a in parsed["anomalies"])})
+                     "reason": "MALFORMED: " + (prose.join(a["detail"]
+                                                           for a in parsed["anomalies"]) or "")})
     else:
         side.update({"status": model.COLLECTED, "reason": None})
     return side, outcome.detail

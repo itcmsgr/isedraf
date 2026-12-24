@@ -1,0 +1,36 @@
+# ISEDRAF — linters (OpenSSF Best Practices: warnings, warnings_fixed)
+# SPDX-License-Identifier: MPL-2.0
+#
+# Runs the same make target a developer runs. Separate from make check because it needs ruff,
+# which make check must not require. ShellCheck is preinstalled on the runner.
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: make check-lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: python3 -m venv "$RUNNER_TEMP/lint"
+      - run: |
+          "$RUNNER_TEMP/lint/bin/pip" install --require-hashes --only-binary :all: -r .github/lint-requirements.txt
+          echo "$RUNNER_TEMP/lint/bin" >> "$GITHUB_PATH"
+      - run: make check-lint

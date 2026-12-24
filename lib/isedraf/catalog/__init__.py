@@ -26,9 +26,10 @@
 # =============================================================================
 """EVAL-002: the native control registry, as installed."""
 import hashlib
-import json
 import os
 import re
+
+from .. import strictjson
 
 REGISTRY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "native_controls.json")
 
@@ -47,7 +48,7 @@ def load(path=REGISTRY):
     try:
         with open(path, "rb") as fh:
             raw = fh.read()
-        registry = json.loads(raw.decode("utf-8"))
+        registry = strictjson.loads(raw, expect=None)
     except (OSError, ValueError) as exc:
         raise CatalogError("the native control registry cannot be read: %s" % exc)
     if not isinstance(registry, dict) or not isinstance(registry.get("criteria"), list):

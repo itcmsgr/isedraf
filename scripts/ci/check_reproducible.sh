@@ -18,6 +18,9 @@
 # two-file checksum design (SHA256SUMS.build vs SHA256SUMS) invites a reader to
 # rebuild and compare, and that was impossible.
 #
+# The second build runs with a umask of 077: the rights of a builder's new files are a property
+# of the builder too, and they reached the control archive of the DEB until 0.9.0.
+#
 # meta:type="ci-gate"
 # meta:owner="Antonios Voulvoulis / ITCMS"
 # meta:stability="EXPERIMENTAL"
@@ -34,7 +37,7 @@ trap 'rm -f "$A" "$B"' EXIT
 
 bash packaging/build.sh >/dev/null 2>&1 || { echo "  FAIL  first build failed" >&2; exit 1; }
 sort "$ROOT/dist/SHA256SUMS.build" > "$A"
-bash packaging/build.sh >/dev/null 2>&1 || { echo "  FAIL  second build failed" >&2; exit 1; }
+( umask 077; bash packaging/build.sh ) >/dev/null 2>&1 || { echo "  FAIL  second build failed" >&2; exit 1; }
 sort "$ROOT/dist/SHA256SUMS.build" > "$B"
 
 # Z-18: a gate that passes over empty input is not a gate.
@@ -44,7 +47,7 @@ if [ ! -s "$A" ]; then
 fi
 
 if cmp -s "$A" "$B"; then
-    echo "  OK    $(wc -l < "$A" | tr -d ' ') artifacts identical across two builds of the same tree"
+    echo "  OK    $(wc -l < "$A" | tr -d ' ') artifacts identical across two builds of the same tree, umask $(umask) and 0077"
     exit 0
 fi
 echo "=== reproducible build gate FAILED ===" >&2

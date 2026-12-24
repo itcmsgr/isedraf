@@ -28,10 +28,10 @@ import json
 import os
 import shutil
 import signal
-import stat
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest import mock
 
@@ -39,6 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "lib"))
 
 from isedraf.launcher import outer                                    # noqa: E402
+from isedraf.supervisor import contracts                              # noqa: E402
 
 # The stand-in reports the file type of its descriptors 0, 1 and 2 on stdout.
 REPORT = ("import json, os, stat\n"
@@ -49,6 +50,8 @@ REPORT = ("import json, os, stat\n"
           " else 'CHR:%d' % st.st_rdev if stat.S_ISCHR(st.st_mode) else 'OTHER')\n"
           "print(json.dumps(kinds, sort_keys=True))\n")
 MIB = 1024 * 1024
+# The bound on waiting for a stand-in to say it is ready; far above a loaded VM's start time.
+READY_TIMEOUT = 30
 
 
 def child(code):
@@ -182,14 +185,42 @@ class Relay(unittest.TestCase):
 
     # -- IQ-063: an interruption stops the audit unit; it is never committed afterwards ----
 
-    def interrupt(self, signum, on_stop, normal=0, tag=""):
+    def signal_when_ready(self, name, signum):
+        """A thread that sends `signum` to this process once the stand-in's readiness line
+        has reached the file `name`, or after READY_TIMEOUT seconds. Returns (thread, ready):
+        ready[0] is False when the line never came.
+
+        A fixed delay raced the stand-in's start: on a loaded 2-CPU build VM the stop could
+        reach it before it had installed its SIGUSR2 handler, so it died of the signal (exit
+        140) and the relay rightly claimed nothing about commitment. The stand-in prints its
+        line only after installing the handler, and the relay copies it to `name` only after
+        installing its own, so the line is the readiness the signal waits for."""
+        ready = [False]
+        path = os.path.join(self.base, name)
+
+        def fire():
+            deadline = time.monotonic() + READY_TIMEOUT
+            while time.monotonic() < deadline:
+                with open(path, "rb") as fh:
+                    if b"\n" in fh.read():
+                        ready[0] = True
+                        break
+                time.sleep(0.01)
+            os.kill(os.getpid(), signum)          # also on a timeout, so the relay ends
+        thread = threading.Thread(target=fire)
+        thread.start()
+        return thread, ready
+
+    def interrupt(self, signum, on_stop, normal=0, tag="", startup=0.0):
         """A stand-in systemd-run that exits `on_stop` when the stop reaches it (SIGUSR2,
         as `systemctl kill` delivers it to the unit) and `normal` otherwise; the outer entry
-        is sent `signum` while it waits."""
+        is sent `signum` while it waits, once the stand-in is ready. `startup` seconds pass
+        in the stand-in before it installs its handler (a slow start)."""
         code = ("import os, signal, sys, time\n"
+                "time.sleep(%r)\n"
                 "signal.signal(signal.SIGUSR2, lambda s, f: sys.exit(%d))\n"
                 "print(os.getsid(0) == os.getpid(), flush=True)\n"
-                "time.sleep(20)\nsys.exit(%d)\n" % (on_stop, normal))
+                "time.sleep(20)\nsys.exit(%d)\n" % (startup, on_stop, normal))
         stops = []
 
         def stop(proc):
@@ -199,12 +230,22 @@ class Relay(unittest.TestCase):
             os.kill(proc.pid, signal.SIGUSR2)
             return True
         out, err = self.regular("out" + tag), self.regular("err" + tag)
-        timer = threading.Timer(0.5, os.kill, (os.getpid(), signum))
-        timer.start()
+        thread, ready = self.signal_when_ready("out" + tag, signum)
         rc = outer.relay(child(code), {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}, out, err,
                          stop=stop)
-        timer.join()
+        thread.join()
+        self.assertTrue(ready[0], "the stand-in did not report ready within %d s"
+                        % READY_TIMEOUT)
         return rc, stops, self.content("out" + tag), self.content("err" + tag)
+
+    def test_a_stand_in_slow_to_start_is_stopped_only_once_ready(self):
+        """The race behind the flaky SIGHUP/SIGINT test, made certain: the stand-in takes
+        longer to install its handler than the fixed delay the signal once waited."""
+        rc, _stops, out, err = self.interrupt(signal.SIGINT, on_stop=outer.INTERRUPTED,
+                                              tag="slow", startup=1.0)
+        self.assertEqual(rc, 128 + signal.SIGINT)
+        self.assertIn(b"nothing was committed", err)
+        self.assertEqual(out, b"True\n")
 
     def test_sigterm_stops_the_unit_and_nothing_committed_is_128_plus_15(self):
         before = signal.getsignal(signal.SIGTERM)
@@ -294,6 +335,7 @@ class OuterUsesTheRelay(unittest.TestCase):
                 mock.patch.object(outer.os, "access", return_value=True), \
                 mock.patch.object(outer.subprocess, "run",
                                   return_value=mock.Mock(returncode=0)), \
+                mock.patch.object(contracts, "probe_enabled", return_value=()), \
                 mock.patch.object(outer, "relay", return_value=5) as relay, \
                 mock.patch.object(os, "execve") as execve:
             self.assertEqual(outer.main(["audit"], err), 5)
