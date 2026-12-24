@@ -142,7 +142,7 @@ MODE_CURRENT_IDENTITY = "CURRENT_IDENTITY"
 # CURRENT_IDENTITY with a null operation_id.
 MODE_SUPERVISOR_FIXED_OPERATION = "SUPERVISOR_FIXED_OPERATION"
 MODES = (MODE_CURRENT_IDENTITY, MODE_SUPERVISOR_FIXED_OPERATION)
-OPERATION_ID = re.compile(r"^[a-z][a-z0-9_]*_v[1-9][0-9]*$")
+OPERATION_ID = re.compile(r"^[a-z][a-z0-9_]*_v[1-9][0-9]*\Z")
 
 # Passed in, never sensed here: a pure module that read the process's euid would produce a
 # different answer depending on where it ran.

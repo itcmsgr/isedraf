@@ -23,13 +23,12 @@
 # meta:binaries=""
 # =============================================================================
 """AUTH-033: the reduced side of system-store evaluation."""
-import json
 import os
 import secrets
 import shutil
 import sys
 
-from isedraf import ENGINE_VERSION, fullaudit, stateroot, summary, verify
+from isedraf import ENGINE_VERSION, fullaudit, stateroot, strictjson, summary, verify
 from isedraf.baseline import revision as baseline_revision
 from isedraf.evaluate import run as evaluate_run
 from isedraf.exitcodes import OK, TOOL_INTEGRITY_FAILURE, USAGE_OR_ENGINE
@@ -95,8 +94,9 @@ def evaluate(data, out, err, state_root_class=None):
         out.write(answer)
         out.flush()
         # v0.5 P1, P4: the header the user route prints, naming the system store.
+        evaluated = strictjson.loads(raw["results.json"], expect=None)["snapshot_id"]
         err.write(summary.header("sudo isedraf evaluate", stateroot.SYSTEM_PRODUCTION,
-                                 json.loads(raw["results.json"])["snapshot_id"]))
+                                 evaluated))
         for r in results:
             err.write("  %-17s : %s  %s\n" % (r["criterion_id"], r["result"], r["reason_code"]))
             err.write("\n".join(summary.wrap(" " * 22, r["reason"], 22)) + "\n")

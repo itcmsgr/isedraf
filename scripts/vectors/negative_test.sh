@@ -28,7 +28,7 @@ C="01-valid-machine-id"
 corrupt() {
     local name="$1" rel="$2" mutate="$3"
     local t; t="$(mktemp -d)"
-    cp -r test-vectors "$t/tv"
+    cp -R test-vectors "$t/tv"
     ( cd "$t" && python3 - "$rel" <<PY
 import pathlib,sys
 p = pathlib.Path("tv/w1a/v1/$C") / sys.argv[1]
@@ -95,7 +95,7 @@ corrupt "reason.txt missing its trailing LF (NORM-040)" "expected/reason.txt" \
 chain() {
     local name="$1" mutate="$2"
     local t; t="$(mktemp -d)"
-    cp -r test-vectors "$t/tv"
+    cp -R test-vectors "$t/tv"
     ( cd "$t" && python3 - <<PY
 import json, pathlib
 e = pathlib.Path("tv/w1a/v1/$C/expected")
@@ -141,7 +141,7 @@ chain "record 2 sequence is not predecessor + 1 (STORE-024)" \
 d1() {
     local name="$1" mutate="$2"
     local t; t="$(mktemp -d)"
-    cp -r test-vectors "$t/tv"
+    cp -R test-vectors "$t/tv"
     ( cd "$t" && python3 - <<PYD
 import hashlib, pathlib
 p = pathlib.Path("tv/w1a/v1/D1-domain-separation/expected/domains.txt")
@@ -180,7 +180,7 @@ d1 "domains.txt deleted entirely (Z-10)" \
 hostid() {
     local name="$1" case="$2" mutate="$3"
     local t; t="$(mktemp -d)"
-    cp -r test-vectors "$t/tv"
+    cp -R test-vectors "$t/tv"
     ( cd "$t" && python3 - <<PYH
 import hashlib, json, pathlib
 e = pathlib.Path("tv/w1a/v1/$case/expected")

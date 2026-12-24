@@ -22,8 +22,8 @@ Nothing else: no extra Python modules, no service, no network access.
 
 ## Build and install the package
 
-The DEB and RPM packages are attached to each release on the project's releases page.
-You can also build them yourself from a clean checkout. The build refuses a tree with
+To install a release, follow [Install](INSTALL.md): two commands for your system. You can also
+build the packages yourself from a clean checkout. The build refuses a tree with
 uncommitted changes, so the DEB and RPM always carry the same code.
 
 ```sh
@@ -78,7 +78,7 @@ As your normal user:
 isedraf audit
 ```
 
-This reads the eleven areas described in the [README](../README.md), commits them as one run
+This reads the [twelve areas](#the-twelve-areas), commits them as one run
 and prints a summary. This is a real run: ISEDRAF 0.7.1-rc1 · CPython 3.6.8 · Standard Audit, on
 AlmaLinux 8.10 with only `platform-python` (the snapshot id, host id and evidence path are
 replaced by placeholders):
@@ -124,17 +124,41 @@ area that was not fully collected is listed with its reason; where a Full Audit 
 operation reads more, the summary says so. On a real host run without root, that is the
 expected result. [Evidence model](EVIDENCE_MODEL.md) explains each status.
 
+### The twelve areas
+
+| Area | What is read |
+|---|---|
+| Host and platform | operating system, kernel, architecture, hardware and network inventory |
+| Local accounts and groups | `/etc/passwd`, `/etc/group`; `/etc/shadow` in Full Audit |
+| Name service (NSS) | which sources the system uses to look up accounts |
+| Hostname | the declared hostname and the one the kernel is using |
+| sudo | the sudo policy files; all of them in Full Audit |
+| SSH server | the configuration files; in Full Audit also the global effective configuration (`sshd -T`) |
+| PAM | the PAM configuration |
+| Login policy | password ageing and login defaults |
+| Mounts | declared and active mounts |
+| SSH authorized keys | key files named by the SSH configuration, where readable |
+| Time synchronization | what the host's time mechanism and kernel reported about the clock at collection |
+| Audit subsystem | the daemon's configuration, rule files and service state; in Full Audit also what the kernel holds and what the log shows |
+
 ## Run a Full Audit
 
 ```sh
 sudo isedraf audit
-sudo isedraf report            # or --json, --html; nothing else is accepted under sudo
+sudo isedraf report            # or --json, --html, --csv
+sudo isedraf report --html --framework all --since SDS-ID --sanitized
 ```
 
+Under sudo the report accepts fixed forms only: a format, then `--framework all`, then `--since` with the
+identifier of an earlier Full Audit run, then `--sanitized`. `isedraf report --help` lists them. No path, no
+file name and no other option is accepted.
+
 Full Audit runs in a sandboxed systemd unit. The engine runs as the `isedraf` account with
-no capabilities; a supervisor in the unit performs four fixed reads for it and nothing
-else: `/etc/shadow`, the sudo policy files, the SSH server configuration files, and
-`sshd -T`. Every other source is read by the engine itself, and the evidence records which
+no capabilities; a supervisor in the unit performs six fixed reads for it and nothing
+else: `/etc/shadow`, the sudo policy files, the SSH server configuration files,
+`sshd -T`, the audit configuration in `/etc/audit`, and a bounded window of the audit log
+(counts and times only, never the text of a record). Two separate temporary units
+first ask the kernel for its audit status and loaded rules (`auditctl -s`, `auditctl -l`). Every other source is read by the engine itself, and the evidence records which
 way each source was read.
 
 The run is committed to `/var/lib/isedraf`, readable only by root. `sudo isedraf report`
@@ -167,15 +191,18 @@ sudo isedraf evaluate           # compares the new run with the approved one
 sudo isedraf report             # shows the comparison under "Baseline comparison"
 ```
 
-- The baseline profile `v0.4-default-1` requires host identity, accounts, SSH and login
-  policy. A run where any of them is not COLLECTED is refused with exit 65, naming each
-  section and why; nothing is written, and no earlier run is approved instead.
+- The baseline profile `v0.9-default-1` requires host identity, accounts, SSH, login policy
+  and PAM. It also tracks sudo, the declared mounts and the declared audit configuration
+  when the approved run holds them; the approval names each one it does not track, and why.
+  A baseline approved by an earlier version keeps its profile.
+- A run where a required one is not COLLECTED is refused with exit 65, naming each section and
+  why; nothing is written, and no earlier run is approved instead.
 - Approved means accepted, not secure. A MODIFIED section is to be reviewed; it is never
   called a regression or an improvement. NOT_COMPARABLE means the two runs cannot be
   compared for that section (for example it was not COLLECTED), not that something was
   removed.
 - One baseline per store in this release; approving again is refused with exit 65.
-  Accepting a change, re-approving and tracking more sections come later.
+  Accepting a change, re-approving and choosing the tracked sections come later.
 - If an approval was interrupted, `sudo isedraf baseline approve` completes it for the run
   it had recorded. Until then `evaluate` exits 5.
 - `evaluate` exits 5, writing nothing, when the baseline files or the run they approve do
@@ -190,8 +217,10 @@ The evidence store is `$XDG_STATE_HOME/isedraf` when `XDG_STATE_HOME` is an abso
 path, and `~/.local/state/isedraf` otherwise. ISEDRAF creates it with mode 0700.
 
 Inside it, each run is a directory under `snapshots/`, recorded in a ledger under
-`ledger/`. Saved reports go to `reports/`. Back up the whole directory if you need to keep
-the evidence. Uninstalling the package does not touch it; delete it yourself when you no
+`ledger/`. Saved reports go to `reports/`. Each `audit`, `evaluate` and `report` also keeps a
+private log of its steps in `logs/`; the newest 20 stay. A log is not evidence and holds no value
+read from your host ([details](operator/STORAGE_AND_OUTPUTS.md#the-run-log)). Back up the whole
+directory if you need to keep the evidence. Uninstalling the package does not touch it; delete it yourself when you no
 longer need it.
 
 ## When a run is refused
@@ -237,13 +266,13 @@ development and testing, and it is refused under root and sudo.
 
 | Command | What it does |
 |---|---|
-| `isedraf audit` | collect all eleven areas once and commit one run |
+| `isedraf audit` | collect all twelve areas once and commit one run |
 | `isedraf report` | render the last committed run; `--json`, `--html`, `--save` |
-| `isedraf list` | what your store holds: committed runs, evaluations, the baseline, saved reports with their paths; `--all` for every entry |
+| `isedraf list` | what your store holds: committed runs, evaluations, the baseline, saved reports with their paths, the last run log; `--all` for every entry |
 | `isedraf verify` | check your store's internal integrity, read-only: the ledger chain, every run it binds and the baseline in force; exit 0 verified, 64 a problem found, 66 inconclusive (run it again) |
 | `sudo isedraf list` | what the system store holds, read-only: Full Audit runs, the baseline, evaluation identities; `--all` for every entry |
 | `sudo isedraf audit` | Full Audit; commits to `/var/lib/isedraf` |
-| `sudo isedraf report` | render the last Full Audit run, read-only; `--json` or `--html` |
+| `sudo isedraf report` | render the last Full Audit run, read-only; `--json`, `--html` or `--csv`, each also with `--framework all`; `--since SDS-ID` compares it with that earlier run, `--sanitized` replaces the names of the host |
 | `isedraf evaluate` | evaluate the last run against the native criteria and, when a baseline is approved, compare with it |
 | `sudo isedraf evaluate` | the same for the Full Audit store |
 | `isedraf explain <criterion>` | what a criterion checks and what a result does not establish |

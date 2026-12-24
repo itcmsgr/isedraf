@@ -18,7 +18,7 @@
 """A report is a derived artifact. Producing one never changes evidence."""
 import os
 
-from . import artifact, model, profile, render
+from . import artifact, frameworks, model, profile, render
 from .model import build, committed_run, content_digest
 from .profile import ProfileError
 
@@ -43,7 +43,7 @@ def write(root, report, rendered, extension):
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
                      | os.O_CLOEXEC, 0o600)
         try:
-            os.write(fd, rendered.encode("utf-8"))
+            os.write(fd, rendered if isinstance(rendered, bytes) else rendered.encode("utf-8"))
             os.fsync(fd)
         finally:
             os.close(fd)

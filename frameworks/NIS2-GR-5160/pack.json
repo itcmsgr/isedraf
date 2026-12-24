@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "kind": "REFERENCE_ONLY",
+  "framework": "NIS2-GR-5160",
+  "name": "Law 5160/2024 (Greece, NIS 2)",
+  "version": "Gazette A 195/27.11.2024",
+  "source": "Law 5160/2024, Government Gazette A 195/27.11.2024",
+  "source_url": "https://eur-lex.europa.eu/legal-content/EL/TXT/?uri=NIM:202405334",
+  "mapping_version": "0.2 (draft)",
+  "mapping_date": "2026-12-23",
+  "review_status": "PROPOSED",
+  "scope": "two selected cases of Article 15, paragraph 2",
+  "out_of_scope": "every other case, paragraph and article, and the ministerial decisions issued under the law",
+  "rights": {
+    "provenance": "The cases were found in the gazette text that EUR-Lex holds as the national transposition, on 2026-12-22.",
+    "terms": "Law 2121/1993, article 2, paragraph 5: the protection does not extend to official texts that express the authority of the State. The page of the Hellenic Copyright Organization was read through an automated summary on 2026-12-22.",
+    "unverified": [
+      "Later amendments of article 15."
+    ]
+  },
+  "notice": [
+    "The descriptions are in English and are not a translation. Only the Greek text in the Government Gazette is authentic. No Greek authority has reviewed or endorsed ISEDRAF or this mapping."
+  ],
+  "items": [
+    {
+      "item": "15(2)(ζ)",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-002",
+        "ISE-ACCOUNT-004",
+        "ISE-STORAGE-001",
+        "ISE-STORAGE-002",
+        "ISE-STORAGE-003",
+        "ISE-STORAGE-004",
+        "ISE-STORAGE-005",
+        "ISE-STORAGE-006",
+        "ISE-SSH-001",
+        "ISE-SSH-003",
+        "ISE-SSH-009",
+        "ISE-AUTH-002",
+        "ISE-AUTH-003",
+        "ISE-AUTH-004"
+      ],
+      "areas": [
+        "loginpolicy",
+        "mounts",
+        "pam",
+        "ssh"
+      ],
+      "rationale": "Empty or legacy password entries, open SSH defaults, weak mount options and a default mask that lets others change new files are basic weaknesses that one host can show. The declared login stacks show whether a lockout and a password quality module are named, not that they work. Training, updates and other routine practice are not observed.",
+      "confidence_note": "High for the identifier, medium for the relationship. The case is lettered in Greek in the gazette.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "15(2)(θ)",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-001",
+        "ISE-ACCOUNT-003",
+        "ISE-ACCOUNT-008",
+        "ISE-PRIV-001",
+        "ISE-PRIV-002",
+        "ISE-PRIV-003",
+        "ISE-SSH-003"
+      ],
+      "areas": [
+        "accounts",
+        "sudo"
+      ],
+      "rationale": "UID 0 held by root alone, and no declared sudo rule or default that gives root authority without authentication, are local signs of controlled administrator rights. A rule that grants every command except named ones, and a group that lists a name without a local account, are looked for too. Whether each right is needed or approved is not observed.",
+      "confidence_note": "High for the identifier. The case is lettered in Greek in the gazette.",
+      "review_status": "PROPOSED"
+    }
+  ]
+}

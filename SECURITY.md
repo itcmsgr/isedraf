@@ -11,15 +11,15 @@ Implements: D-30, D-31, D-35, D-46, §36
 
 | Version | Security fixes |
 |---|---|
-| 0.7.x (current release) | yes |
-| earlier releases (0.1.x to 0.6.x), pre-releases and release candidates | no - upgrade to 0.7.x |
+| 0.9.x (current release) | yes |
+| earlier releases (0.1.x to 0.7.x), pre-releases and release candidates | no - upgrade to 0.9.x |
 
 ## Reporting a vulnerability
 
 Report vulnerabilities **privately**, by either route:
 
-- **GitHub private vulnerability reporting** (preferred): the repository's *Security* tab →
-  *Report a vulnerability*. This opens a private security advisory visible only to you and the
+- **GitHub private vulnerability reporting** (preferred): [open a private report](https://github.com/itcmsgr/isedraf/security/advisories/new),
+  or the repository's *Security* tab → *Report a vulnerability*. This opens a private security advisory visible only to you and the
   maintainer.
 - **Email:** `contact@itcms.gr`.
 
@@ -27,9 +27,9 @@ Report vulnerabilities **privately**, by either route:
 working exploit or a step-by-step extraction path while the issue is unresolved.
 
 Include: affected version, platform and distribution, how ISEDRAF was run, what you observed, what you
-expected, and a minimal reproduction. **Redact before sending:** ISEDRAF has no automatic
-redaction, so remove host names, account names, key fingerprints and sudo rule bodies by hand. See
-`SUPPORT.md`.
+expected, and a minimal reproduction. **Redact before sending:** a sanitized
+copy replaces identified private values, but read it yourself and remove what remains: host names, account
+names, key fingerprints and sudo rule bodies. See `SUPPORT.md`.
 
 ## Response targets
 

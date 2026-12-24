@@ -30,6 +30,7 @@
 
 """The limits.conf positional grammar."""
 
+from .. import textbytes
 from . import model
 
 
@@ -37,15 +38,15 @@ def parse_limits(text, source=None, start_ordinal=0):
     """`<domain> <type> <item> <value>`. Returns (records, malformed_count)."""
     records, malformed = [], 0
     ordinal = start_ordinal
-    for line_number, raw in enumerate(text.splitlines(), start=1):
-        line = raw.strip()
+    for line_number, raw in enumerate(textbytes.lines(text), start=1):
+        line = raw.strip(textbytes.SPACES)
         if not line or line.startswith("#"):
             continue
         record = {"family": model.LIMITS, "source_path": source,
                   "source_line": line_number, "ordinal": ordinal,
                   "anomalies": [], "malformed": False}
         ordinal += 1
-        fields = line.split()
+        fields = textbytes.words(line)
         if len(fields) < 4:
             # Four fields or it is not a limits declaration. Guessing which one is
             # missing would invent a limit the host does not apply.

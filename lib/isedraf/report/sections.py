@@ -19,10 +19,11 @@
 # meta:binaries=""
 # =============================================================================
 """Factual summaries of committed audit sections."""
+from ..auditsys import model as auditsys_model
 
 # Report order (owner, 2026-09-27): the host first, then identity, then access paths.
-ORDER = ("inventory", "time", "accounts", "nss", "hostname", "mounts", "ssh", "pam", "sudo",
-         "authorizedkeys", "loginpolicy")
+ORDER = ("inventory", "time", "auditsys", "accounts", "nss", "hostname", "mounts", "ssh", "pam",
+         "sudo", "authorizedkeys", "loginpolicy")
 
 TITLES = {
     "inventory": "Host and platform", "nss": "Name service (NSS) configuration",
@@ -30,6 +31,7 @@ TITLES = {
     "ssh": "SSH server configuration", "pam": "PAM", "loginpolicy": "Login policy",
     "mounts": "Mounts", "authorizedkeys": "SSH authorized keys",
     "time": "Time synchronization",
+    "auditsys": "Linux audit subsystem (declared configuration)",
 }
 
 
@@ -122,6 +124,47 @@ def _ssh(e):
     return [(label, "%s - %s" % (status, detail)) for label, status, detail in dims]
 
 
+AUDITSYS_LEVELS = (("declared", "Declared configuration (files on disk)"),
+                   ("active", "Active (loaded in the kernel)"),
+                   ("observed", "Observed (local audit log)"),
+                   ("health", "Operational health"))
+
+
+def auditsys_levels(e):
+    """v0.8 (AU-L1): one row per level, each with its own status and reason; never merged.
+    Summary rows, not report dimensions: the report's shape is unchanged by this section."""
+    levels = (e or {}).get("levels") or {}
+    out = []
+    for key, label in AUDITSYS_LEVELS:
+        level = levels.get(key) or {}
+        status = level.get("collection_status") or "NOT RECORDED"
+        detail = level.get("reason") or (
+            "%d rule line(s), %d daemon setting(s)" % (len(e.get("rules") or []),
+                                                       len(e.get("daemon_settings") or []))
+            if key == "declared" else "")
+        out.append((label, "%s - %s" % (status, detail) if detail else status))
+    return out
+
+
+def levels(name, section):
+    """The audit subsystem's recorded levels, each with its own status and reason, as the
+    section holds them (D-135: four independent levels); empty when it holds none. Only the
+    recorded values are carried: a level the section does not hold is absent here, never
+    filled in, and the report model's page 3 says NOT_TESTED for it."""
+    if name != "auditsys" or not isinstance(section.get("evidence"), dict):
+        return {}
+    recorded = section["evidence"].get("levels")
+    if not isinstance(recorded, dict):
+        return {}
+    out = {}
+    for key, _label in AUDITSYS_LEVELS:
+        level = recorded.get(key)
+        if isinstance(level, dict):
+            out[key] = {"collection_status": level.get("collection_status"),
+                        "reason": level.get("reason")}
+    return out
+
+
 def dimensions(name, section):
     """The per-dimension rows of a section, for both formats; empty when it has none."""
     if name != "ssh" or section.get("evidence") is None:
@@ -130,6 +173,56 @@ def dimensions(name, section):
         return ssh_dimensions(section["evidence"]) or []
     except (AttributeError, TypeError, KeyError):
         return []
+
+
+_ANSWER_WORDS = {"ANSWER_YES": "yes", "ANSWER_NO": "no", "ANSWER_PARTIAL": "partly",
+                 "ANSWER_UNKNOWN": "unknown", "ANSWER_NOT_TESTED": "not tested"}
+_AUDITSYS_ANSWER_LABELS = (
+    ("AUDIT_DECLARED_IMMUTABLE", "Declared immutable (-e 2)"),
+    ("AUDIT_DECLARED_FAILURE_MODE", "Declared failure mode (-f)"),
+    ("AUDIT_DECLARED_BACKLOG_LIMIT", "Declared backlog limit (-b)"),
+    ("AUDIT_DECLARED_LOGINUID_IMMUTABLE", "Declared login identity immutable"),
+    ("AUDIT_DECLARED_EXCLUSION_RULES", "Declared rules that suppress records"),
+    ("AUDIT_DECLARED_LOCAL_LOG_WRITING", "Declared local log writing"),
+)
+
+
+def _auditsys(e):
+    """v0.8: the declared configuration's answers in plain words, each labelled DECLARED."""
+    found = dict((a.get("id"), a) for a in (e.get("answers") or []))
+    rows = auditsys_levels(e)
+    rows.append(("Level of these answers", "DECLARED - what the files say for the next load; "
+                 "not what is loaded, and not whether anything is recorded"))
+    for key, label in _AUDITSYS_ANSWER_LABELS:
+        a = found.get(key)
+        if a is None:
+            continue
+        word = _ANSWER_WORDS.get(a.get("answer"), a.get("answer"))
+        if a.get("value") not in (None, True, False):
+            word = "%s (%s)" % (word, a.get("value"))
+        rows.append((label, "%s - %s" % (word, a.get("basis"))))
+    asked = [s for s in (e.get("kernel_sources") or {}).values() if s.get("operation_id")]
+    if asked:
+        rows.append(("How the kernel was asked", auditsys_model.KERNEL_ACQUISITION))
+    for settings in e.get("kernel_settings") or []:
+        counters = e.get("kernel_counters") or {}
+        rows.append(("Kernel auditing (loaded state)", "enabled %s, failure mode %s, records "
+                     "lost %s, receiving process %s" % (
+                         settings.get("enabled"), settings.get("failure"), counters.get("lost"),
+                         counters.get("pid") or "none")))
+    comparison = e.get("loaded_comparison") or {}
+    if comparison.get("result") not in (None, "NOT_TESTED"):
+        rows.append(("Declared rules vs loaded rules", "%s - %d only declared, %d only loaded"
+                     % (comparison["result"], len(comparison.get("declared_only") or []),
+                        len(comparison.get("loaded_only") or []))))
+    for state in e.get("service") or []:
+        rows.append(("Audit daemon service", "%s, %s" % (state.get("load_state"),
+                                                         state.get("active_state"))))
+    load = e.get("load_order") or {}
+    rows.append(("Rule files in load order", len(load.get("files") or []) or None))
+    rows.append(("Compiled rule file vs rules directory",
+                 (e.get("composite_consistency") or {}).get("result")))
+    return rows
 
 
 CLOCK_RESERVATION = ("CLOCK_UNSYNCHRONIZED: a reservation on this run's event times, from the "
@@ -178,7 +271,7 @@ def _time(e):
 
 
 _SUMMARIES = {"inventory": _inventory, "accounts": _accounts, "nss": _nss,
-              "hostname": _hostname, "ssh": _ssh, "time": _time}
+              "hostname": _hostname, "ssh": _ssh, "time": _time, "auditsys": _auditsys}
 
 
 def summarize(name, section):

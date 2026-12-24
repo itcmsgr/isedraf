@@ -86,8 +86,10 @@ else:
 PYX
 }
 export ISEDRAF_PROBE_JSON="$PROBE_JSON" ISEDRAF_PROFILE="$PROFILE" ISEDRAF_OUT="$OUT"
-export ISEDRAF_COMMIT="$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo unknown)"
-export ISEDRAF_VERSION="$(cat "$REPO/VERSION" 2>/dev/null || echo unknown)"
+ISEDRAF_COMMIT="$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+export ISEDRAF_COMMIT
+ISEDRAF_VERSION="$(cat "$REPO/VERSION" 2>/dev/null || echo unknown)"
+export ISEDRAF_VERSION
 
 if [ "$PROFILE" = "probe" ]; then
     emit "PROBE_ONLY" '{"note":"read-only fingerprint; no ISEDRAF execution requested"}'

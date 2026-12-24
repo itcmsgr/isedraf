@@ -6,7 +6,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>
 #
 # Purpose: Hold the fixed privileged operation registry to the Full Audit authority model.
-# Implements: D-123, D-124, D-118, D-122, AUTH-025, AUTH-026, AUTH-027, AUTH-028
+# Implements: D-123, D-124, D-118, D-122, D-135, AUTH-025, AUTH-026, AUTH-027, AUTH-028
 #
 # What it refuses, before any privileged code exists:
 #   - an operation identifier that is a command string rather than a declared contract;
@@ -31,7 +31,10 @@
 #   - a capability measured not required (CAP_CHOWN) back among the candidates, or a measured
 #     route capability that is not a candidate (AUTH-027);
 #   - a REQUIRED set that differs from the measured route, or a launcher bounding set that is
-#     not exactly the REQUIRED set (AUTH-028).
+#     not exactly the REQUIRED set (AUTH-028);
+#   - an audit-control query (D-135) that differs from its registry entry, that is not exactly
+#     its one argument vector, that the supervisor could perform, or that is started in a unit
+#     with any other capability, an ambient capability or without no-new-privileges.
 #
 # Development tooling only: standard library plus the engine's own pure modules.
 #
@@ -200,14 +203,83 @@ def check_code_contracts(registry, code):
                 problems.append("supervisor contract %s reads a fixed tree but does not name a "
                                 "constant root file and directory with member and entry bounds "
                                 "(AUTH-029)" % oid)
+        elif performer == contracts.PERFORM_READ_FIXED_DIRECTORY:
+            # D-135: single names under one constant base directory, no executable, bounds.
+            names = list(contract.get("root_files") or []) + [
+                contract.get("directory"), contract.get("names_directory")]
+            base = contract.get("base_directory")
+            if (contract.get("fixed_executable") is not None
+                    or not isinstance(base, str) or not base.startswith("/")
+                    or SHELLISH.search(base) or not contract.get("root_files")
+                    or not all(isinstance(n, str) and n and "/" not in n and n not in (".", "..")
+                               and not SHELLISH.search(n) for n in names)
+                    or not isinstance(contract.get("member_bound_bytes"), int)
+                    or not 0 < contract["member_bound_bytes"] <= contract["output_bound_bytes"]
+                    or not isinstance(contract.get("max_entries"), int)
+                    or not 0 < contract["max_entries"] <= 4096):
+                problems.append("supervisor contract %s reads a fixed directory but does not "
+                                "name a constant base, single names below it and its bounds "
+                                "(D-135)" % oid)
+        elif performer == contracts.PERFORM_READ_LOG_WINDOW:
+            # D-135: exactly the fixed directory and base name, no executable, every bound set.
+            limits = [contract.get(k) for k in ("max_files", "max_entries", "tail_bound_bytes",
+                                                "head_bound_bytes", "attempts")]
+            if (contract.get("fixed_executable") is not None
+                    or (contract.get("directory"), contract.get("base_name"))
+                    != ("/var/log/audit", "audit.log")
+                    or not all(isinstance(n, int) and n > 0 for n in limits)
+                    or limits[0] > 64 or limits[1] > 4096 or limits[4] > 5
+                    or limits[2] + limits[0] * limits[3] > contract["output_bound_bytes"]):
+                problems.append("supervisor contract %s reads a log window but not exactly "
+                                "/var/log/audit/audit.log and its rotations within its bounds "
+                                "(D-135)" % oid)
         elif performer == contracts.PERFORM_FIXED_EXECUTABLE:
             if contract.get("fixed_executable") is None:
                 problems.append("supervisor contract %s runs no fixed executable" % oid)
         else:
             problems.append("supervisor contract %s has unknown performer %r" % (oid, performer))
     for oid, entry in sorted(entries.items()):
-        if entry.get("status") == "IMPLEMENTED" and oid not in code:
+        if (entry.get("status") == "IMPLEMENTED" and oid not in code
+                and oid not in contracts.PROBE_CONTRACTS):      # those: check_probe
             problems.append("%s is IMPLEMENTED but the supervisor has no contract for it" % oid)
+    return problems
+
+
+# D-135 item 2: the two audit-control queries, complete. No other argument vector exists.
+PROBE_QUERIES = {"read_audit_kernel_status_v1": ("/usr/sbin/auditctl", ["-s"]),
+                 "read_audit_kernel_rules_v1": ("/usr/sbin/auditctl", ["-l"])}
+
+
+def check_probe(registry, code, supervised, properties):
+    """D-135, AUTH-028: the audit-control queries and the one unit that may run them."""
+    problems = []
+    entries = dict((o.get("operation_id"), o) for o in registry.get("operations", []))
+    for oid, entry in sorted(entries.items()):
+        tool = str(entry.get("fixed_executable") or "").rsplit("/", 1)[-1]
+        if tool == "auditctl" and oid not in PROBE_QUERIES:
+            problems.append("%s runs the audit-control tool; only the two D-135 queries may" % oid)
+    if sorted(code) != sorted(PROBE_QUERIES):
+        problems.append("the probe's contracts %s are not exactly the D-135 queries"
+                        % sorted(code))
+    for oid, contract in sorted(code.items()):
+        if (contract.get("fixed_executable"), contract.get("fixed_argv")) != \
+                PROBE_QUERIES.get(oid):
+            problems.append("probe contract %s runs %r %r, not its D-135 query" % (
+                oid, contract.get("fixed_executable"), contract.get("fixed_argv")))
+        if oid in supervised:
+            problems.append("%s is an audit-control query; the supervisor may never have a "
+                            "contract for it (D-135)" % oid)
+        for field in contracts.MIRRORED:
+            if contract.get(field) != entries.get(oid, {}).get(field):
+                problems.append("probe contract %s %s is %r; the registry has %r"
+                                % (oid, field, contract.get(field),
+                                   entries.get(oid, {}).get(field)))
+    for wanted in ("CapabilityBoundingSet=CAP_AUDIT_CONTROL", "AmbientCapabilities=",
+                   "NoNewPrivileges=yes"):
+        key = wanted.split("=", 1)[0] + "="
+        if [p for p in properties if p.startswith(key)] != [wanted]:
+            problems.append("the audit-control probe unit does not have exactly %s (D-135)"
+                            % wanted)
     return problems
 
 
@@ -326,6 +398,10 @@ def admission_self_test():
     return problems, len(cases), sum(1 for c in cases if c[5])
 
 
+# AUTH-028 (2026-12-22): the one place in the launcher that names the audit-control capability.
+PROBE_PROPERTY = ("probe.py", "CapabilityBoundingSet=CAP_AUDIT_CONTROL")
+
+
 def check_capabilities(vocab, launcher):
     """AUTH-011, AUTH-026: candidate is not required is not granted; some are never candidates."""
     problems = []
@@ -359,6 +435,8 @@ def check_capabilities(vocab, launcher):
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if not isinstance(node, ast.Constant) or not isinstance(node.value, str):
                     continue
+                if (path.relative_to(launcher).as_posix(), node.value) == PROBE_PROPERTY:
+                    continue            # held to exactly this by check_probe
                 for cap in re.findall(r"CAP_[A-Z_]+", node.value):
                     if cap not in candidates:
                         problems.append("%s names %s, which is not a capability candidate "
@@ -400,6 +478,9 @@ def main():
     registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
     problems = check(registry, vocab, list(coverage.MODES), LAUNCHER.is_dir())
     problems += check_code_contracts(registry, contracts.CONTRACTS)
+    from isedraf.launcher import probe
+    problems += check_probe(registry, contracts.PROBE_CONTRACTS, contracts.CONTRACTS,
+                            probe.PROPERTIES)
     problems += supervisor_imports(SUPERVISOR_PKG)
     problems += check_production_reachable(registry)
     self_test, cases, refusals = admission_self_test()

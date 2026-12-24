@@ -6,7 +6,7 @@ SPDX-PackageDownloadLocation = "https://github.com/itcmsgr/isedraf"
 # Root governance and metadata files carry no inline SPDX header:
 # NON_HEADER_FORMAT or prose-first documents (docs/development/HEADER_POLICY.md §7).
 [[annotations]]
-path = ["README.md", "NOTICE", "COPYRIGHT", "VERSION", "CHANGELOG.md", ".gitignore", "REUSE.toml"]
+path = ["README.md", "NOTICE", "COPYRIGHT", "VERSION", "CHANGELOG.md", ".gitignore", "REUSE.toml", "llms.txt", "AI.txt"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>"
 SPDX-License-Identifier = "MPL-2.0"
@@ -89,6 +89,14 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>"
 SPDX-License-Identifier = "MPL-2.0"
 
+# ISR-TASK-005: the report knowledge base (administrator guidance), strict JSON, installed with
+# the package and read by `isedraf report`.
+[[annotations]]
+path = ["lib/isedraf/report/guidance.json"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>"
+SPDX-License-Identifier = "MPL-2.0"
+
 # D-134: where each native criterion was verified - the source (strict JSON, written once per
 # row) and the generated copy installed with the package for `isedraf explain`.
 [[annotations]]
@@ -133,11 +141,27 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>"
 SPDX-License-Identifier = "MPL-2.0"
 
+# Framework packs of kind REFERENCE_ONLY: identifiers and ISEDRAF's own wording, no text of a
+# framework (D-112, OD-08). JSON has no comment syntax, so the statement is here.
+[[annotations]]
+path = ["frameworks/*/pack.json"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>"
+SPDX-License-Identifier = "MPL-2.0"
+
+# The pictures of the report gallery: screens of the HTML report of an invented host. PNG and JSON
+# have no comment syntax; how they are made is in docs/assets/LOGO.md. They show the logo, see below.
+[[annotations]]
+path = ["docs/assets/gallery/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>"
+SPDX-License-Identifier = "MPL-2.0"
+
 # The logo (owner decision 2026-11-20): MPL-2.0 for the rights that can be licensed. Generated with
 # AI (ChatGPT) from the NFTBan penguin as a visual reference; its relation to Tux (Larry Ewing, The
 # GIMP) is not legally assessed - see docs/assets/LOGO.md for the provenance and acknowledgement.
 [[annotations]]
-path = ["docs/assets/isedraf.png"]
+path = ["docs/assets/isedraf.png", "lib/isedraf/report/assets/*.png", "lib/isedraf/report/assets/SHA256SUMS"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>"
 SPDX-License-Identifier = "MPL-2.0"

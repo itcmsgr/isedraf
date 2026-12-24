@@ -241,6 +241,58 @@ class RefusalIsNotAbsence(unittest.TestCase):
         self.assertNotIn("SOURCE_ABSENT", ev.reason)
         self.assertIn("SOURCE_UNREADABLE", ev.reason)
 
+    def test_every_source_reason_says_what_happened_to_the_source(self):
+        """D7 (v0.8 merge): a source reason was "SOURCE_ABSENT: /etc/security/pwquality.conf",
+        a code and a path with no predicate. Each one is `CODE: text`, the text says what
+        happened, and it is ended once."""
+        self.deny(self.write("etc/login.defs", "UMASK 022\n"), 0o644)
+        ev = acquire.collect(self.base)
+        reasons = dict((s["path"][len(self.base):], s["reason"])
+                       for s in ev.provenance["sources"])
+        self.assertEqual(reasons["/etc/security/pwquality.conf"],
+                         "SOURCE_ABSENT: %s/etc/security/pwquality.conf does not exist."
+                         % self.base)
+        self.assertRegex(reasons["/etc/login.defs"],
+                         r"^SOURCE_UNREADABLE: \S+/etc/login\.defs could not be read "
+                         r"\(PERMISSION_DENIED\)\.$")
+        for reason in reasons.values():
+            self.assertRegex(reason, r"^[A-Z][A-Z0-9_]*: \S+ \S.*[^. ]\.$")
+
+    def coverage(self, ev):
+        return dict((c["source"][len(self.base):], c) for c in ev.provenance["coverage"])
+
+    def test_an_absent_fixed_file_is_a_complete_observation(self):
+        """OD-V08-9: nothing is declared in a file that does not exist, and that is known;
+        a file that exists and was refused supports no such claim."""
+        self.write("etc/security/pwquality.conf", "minlen = 12\n")
+        self.deny(self.write("etc/login.defs", "UMASK 022\n"), 0o644)
+        got = self.coverage(acquire.collect(self.base))
+        for name in ("/etc/security/faillock.conf", "/etc/security/limits.conf"):
+            self.assertEqual((got[name]["status"], got[name]["access_outcome"],
+                              got[name]["source_universe"], got[name]["absence_claim_allowed"]),
+                             (result.NOT_TESTED, "NOT_FOUND", "COMPLETE", True), name)
+        self.assertFalse(got["/etc/login.defs"]["absence_claim_allowed"])
+
+    def test_a_fragment_that_vanished_supports_no_absence_claim(self):
+        entry = {"family": "limits", "path": "/etc/security/limits.d/90-gone.conf",
+                 "status": result.NOT_TESTED, "access_outcome": "NOT_FOUND",
+                 "reason": "SOURCE_ABSENT: it does not exist."}
+        for fixed, claimable in ((False, False), (True, True)):
+            got = acquire._coverage([dict(entry, fixed=fixed)])
+            self.assertEqual(got[0]["absence_claim_allowed"], claimable)
+
+    def test_joined_source_reasons_stay_separate_sentences(self):
+        """D7 (v0.8 merge): two refused sources joined by a space ran together as
+        "SOURCE_UNREADABLE: /a SOURCE_UNREADABLE: /b"."""
+        self.write("etc/security/pwquality.conf", "minlen = 12\n")
+        self.deny(self.write("etc/login.defs", "UMASK 022\n"), 0o644)
+        self.deny(self.write("etc/security/faillock.conf", "deny = 3\n"), 0o644)
+        ev = acquire.collect(self.base)
+        self.assertEqual(ev.status, result.PARTIAL)
+        self.assertEqual(ev.reason.count("SOURCE_UNREADABLE: "), 2, ev.reason)
+        one = r"SOURCE_UNREADABLE: \S+ could not be read \(PERMISSION_DENIED\)\."
+        self.assertRegex(ev.reason, "^%s %s$" % (one, one))
+
     def test_an_absent_fragment_directory_is_ordinary(self):
         self.write("etc/security/pwquality.conf", "minlen = 12\n")
         self.assertEqual(acquire.collect(self.base).status, result.COLLECTED)

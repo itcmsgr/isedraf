@@ -26,6 +26,34 @@ Delta & Evidence Engine"; the README shows both, each in its own role.
   reference, and so this image, derives from Tux has **not been legally assessed**. Until it is, the
   acknowledgement Tux's author asks for is given below, conservatively.
 
+## Report renditions
+
+`lib/isedraf/report/assets/` holds the renditions for the HTML report (RUX-11), made from
+`docs/assets/isedraf.png` by `scripts/assets/logo_renditions.py` (Python standard library only,
+run on the lab build host): area averaging with premultiplied alpha, transparent background kept,
+8-bit RGBA, each under 64 KiB. Heights keep the 1920:819 aspect by rounding, never by stretching
+or cropping. Checksums are in `lib/isedraf/report/assets/SHA256SUMS`; `--check` rebuilds and compares.
+
+| File | Size (px) | Bytes | Aspect error |
+| --- | --- | --- | --- |
+| `isedraf-header-1x.png` | 192 x 82 | 14987 | +0.122% |
+| `isedraf-header-2x.png` | 384 x 164 | 57901 | +0.122% |
+| `isedraf-sidebar-1x.png` | 160 x 68 | 10894 | -0.366% |
+| `isedraf-sidebar-2x.png` | 320 x 136 | 39845 | -0.366% |
+
+The HTML report embeds the two 2x files (owner decision 2026-12-22): the sidebar one in the menu, the
+header one on the printed cover. `lib/isedraf/report/logo.py` checks each image before it is embedded.
+
+## The README banner and the report pictures
+
+`docs/assets/isedraf-banner.svg` is the banner of the README: drawn for ISEDRAF in the colours of the
+HTML report, with the 2x header rendition of the logo inside it on a white card, so that the dark
+letters stay readable in dark mode. It loads no font and no other file, and holds no script.
+
+`docs/assets/gallery/` holds screens of HTML reports that ISEDRAF rendered for a synthetic demonstration
+host. The host, its accounts and its addresses are invented. `gallery.json` beside them records the
+version, the report and the hash of each picture. `scripts/docs/report_gallery.py` takes them and checks them.
+
 ## Licence
 
 Offered under the Mozilla Public License 2.0, for the rights that can be licensed (owner decision

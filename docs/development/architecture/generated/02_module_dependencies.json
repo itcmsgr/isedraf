@@ -34,8 +34,11 @@
       "isedraf",
       "isedraf.accounts",
       "isedraf.accounts.acquire",
+      "isedraf.auditsys",
+      "isedraf.auditsys.acquire",
       "isedraf.authorizedkeys",
       "isedraf.authorizedkeys.acquire",
+      "isedraf.canonical",
       "isedraf.coverage",
       "isedraf.hostname",
       "isedraf.hostname.acquire",
@@ -48,6 +51,9 @@
       "isedraf.nss.acquire",
       "isedraf.pam",
       "isedraf.pam.acquire",
+      "isedraf.progress",
+      "isedraf.shared",
+      "isedraf.shared.text",
       "isedraf.snapshot",
       "isedraf.ssh",
       "isedraf.ssh.acquire",
@@ -56,10 +62,86 @@
       "isedraf.status.ERROR",
       "isedraf.status.NOT_TESTED",
       "isedraf.status.PARTIAL",
+      "isedraf.status.completeness_status",
       "isedraf.sudo",
       "isedraf.sudo.acquire",
       "isedraf.timesync",
       "isedraf.timesync.acquire"
+    ],
+    "isedraf.auditsys": [],
+    "isedraf.auditsys.acquire": [
+      "isedraf",
+      "isedraf.auditsys",
+      "isedraf.auditsys.answers",
+      "isedraf.auditsys.journal",
+      "isedraf.auditsys.kernel",
+      "isedraf.auditsys.logwindow",
+      "isedraf.auditsys.model",
+      "isedraf.auditsys.observe",
+      "isedraf.auditsys.sources",
+      "isedraf.coverage",
+      "isedraf.hostio",
+      "isedraf.inventory",
+      "isedraf.inventory.collectors",
+      "isedraf.shared",
+      "isedraf.shared.text",
+      "isedraf.status",
+      "isedraf.status.COLLECTED",
+      "isedraf.status.ERROR",
+      "isedraf.status.NOT_TESTED",
+      "isedraf.status.PARTIAL",
+      "isedraf.supervisor",
+      "isedraf.supervisor.contracts",
+      "isedraf.supervisor.frame",
+      "isedraf.supervisor.protocol"
+    ],
+    "isedraf.auditsys.answers": [
+      "isedraf.auditsys",
+      "isedraf.auditsys.model",
+      "isedraf.auditsys.sources"
+    ],
+    "isedraf.auditsys.journal": [
+      "isedraf",
+      "isedraf.textbytes"
+    ],
+    "isedraf.auditsys.kernel": [
+      "isedraf",
+      "isedraf.auditsys",
+      "isedraf.auditsys.sources",
+      "isedraf.textbytes"
+    ],
+    "isedraf.auditsys.logwindow": [
+      "isedraf.supervisor",
+      "isedraf.supervisor.frame"
+    ],
+    "isedraf.auditsys.model": [
+      "isedraf.shared.result",
+      "isedraf.shared.result.DERIVED",
+      "isedraf.shared.result.OBSERVATION",
+      "isedraf.shared.result.PROVENANCE",
+      "isedraf.shared.result.STATE"
+    ],
+    "isedraf.auditsys.observe": [
+      "isedraf",
+      "isedraf.auditsys",
+      "isedraf.auditsys.journal",
+      "isedraf.auditsys.logwindow",
+      "isedraf.auditsys.model",
+      "isedraf.coverage",
+      "isedraf.hostio",
+      "isedraf.status",
+      "isedraf.status.COLLECTED",
+      "isedraf.status.ERROR",
+      "isedraf.status.NOT_TESTED",
+      "isedraf.status.PARTIAL",
+      "isedraf.supervisor",
+      "isedraf.supervisor.contracts",
+      "isedraf.supervisor.frame",
+      "isedraf.supervisor.protocol"
+    ],
+    "isedraf.auditsys.sources": [
+      "isedraf",
+      "isedraf.textbytes"
     ],
     "isedraf.authorizedkeys.acquire": [
       "isedraf",
@@ -73,6 +155,7 @@
       "isedraf.shared.bounded",
       "isedraf.shared.filemeta",
       "isedraf.shared.result",
+      "isedraf.shared.text",
       "isedraf.textbytes"
     ],
     "isedraf.authorizedkeys.model": [
@@ -105,6 +188,33 @@
       "isedraf.ledger",
       "isedraf.stateroot"
     ],
+    "isedraf.baseline.coverage": [
+      "isedraf.baseline",
+      "isedraf.baseline.parts",
+      "isedraf.baseline.profile",
+      "isedraf.shared.result",
+      "isedraf.shared.result.DERIVED",
+      "isedraf.shared.result.OBSERVATION",
+      "isedraf.shared.result.PROVENANCE",
+      "isedraf.shared.result.STATE"
+    ],
+    "isedraf.baseline.parts": [
+      "isedraf",
+      "isedraf.baseline",
+      "isedraf.baseline.projection",
+      "isedraf.canonical",
+      "isedraf.hostname",
+      "isedraf.hostname.model",
+      "isedraf.shared.result",
+      "isedraf.shared.result.DERIVED",
+      "isedraf.shared.result.OBSERVATION",
+      "isedraf.shared.result.PROVENANCE",
+      "isedraf.shared.result.STATE",
+      "isedraf.status",
+      "isedraf.status.COLLECTED",
+      "isedraf.status.NOT_TESTED",
+      "isedraf.status.PARTIAL"
+    ],
     "isedraf.baseline.profile": [
       "isedraf",
       "isedraf.canonical"
@@ -113,26 +223,37 @@
       "isedraf",
       "isedraf.accounts",
       "isedraf.accounts.model",
+      "isedraf.auditsys",
+      "isedraf.auditsys.model",
       "isedraf.canonical",
       "isedraf.loginpolicy",
       "isedraf.loginpolicy.model",
+      "isedraf.pam",
+      "isedraf.pam.model",
       "isedraf.ssh",
-      "isedraf.ssh.model"
+      "isedraf.ssh.model",
+      "isedraf.sudo",
+      "isedraf.sudo.model"
     ],
     "isedraf.baseline.revision": [
       "isedraf",
       "isedraf.baseline",
+      "isedraf.baseline.parts",
       "isedraf.baseline.profile",
       "isedraf.baseline.projection",
       "isedraf.canonical",
       "isedraf.ledger",
       "isedraf.stateroot",
       "isedraf.status",
-      "isedraf.status.COLLECTED"
+      "isedraf.status.COLLECTED",
+      "isedraf.strictjson"
     ],
     "isedraf.canonical": [],
     "isedraf.catalog": [],
-    "isedraf.catalog.verification": [],
+    "isedraf.catalog.verification": [
+      "isedraf",
+      "isedraf.strictjson"
+    ],
     "isedraf.cli": [
       "isedraf",
       "isedraf.ENGINE_VERSION",
@@ -143,6 +264,8 @@
       "isedraf.catalog",
       "isedraf.catalog.verification",
       "isedraf.commands",
+      "isedraf.compare",
+      "isedraf.compare.command",
       "isedraf.evaluate",
       "isedraf.evaluate.run",
       "isedraf.exitcodes",
@@ -156,20 +279,92 @@
       "isedraf.exitcodes.TOOL_INTEGRITY_FAILURE",
       "isedraf.exitcodes.USAGE_OR_ENGINE",
       "isedraf.explain",
+      "isedraf.followed",
       "isedraf.identity",
       "isedraf.inventory",
       "isedraf.ledger",
       "isedraf.listing",
+      "isedraf.offline",
+      "isedraf.offline.route",
+      "isedraf.progress",
+      "isedraf.recording",
+      "isedraf.recording.observations",
+      "isedraf.recording.view",
+      "isedraf.recordingtext",
       "isedraf.report",
+      "isedraf.report.workbook",
+      "isedraf.runlog",
+      "isedraf.shared",
+      "isedraf.shared.text",
+      "isedraf.shared.text.visible",
       "isedraf.snapshot",
       "isedraf.space",
       "isedraf.stateroot",
       "isedraf.storecheck",
+      "isedraf.strictjson",
       "isedraf.summary",
       "isedraf.verify"
     ],
     "isedraf.commands": [
-      "isedraf"
+      "isedraf",
+      "isedraf.offline"
+    ],
+    "isedraf.compare": [],
+    "isedraf.compare.command": [
+      "isedraf",
+      "isedraf.compare",
+      "isedraf.compare.evolution",
+      "isedraf.compare.runs",
+      "isedraf.exitcodes",
+      "isedraf.exitcodes.OK",
+      "isedraf.exitcodes.PRIVILEGE_REFUSED",
+      "isedraf.exitcodes.STATE_ROOT_UNUSABLE",
+      "isedraf.exitcodes.USAGE_OR_ENGINE",
+      "isedraf.importer",
+      "isedraf.importer.store",
+      "isedraf.ledger",
+      "isedraf.stateroot",
+      "isedraf.summary"
+    ],
+    "isedraf.compare.delta": [
+      "isedraf",
+      "isedraf.baseline",
+      "isedraf.baseline.parts",
+      "isedraf.baseline.revision",
+      "isedraf.baseline.revision.MODIFIED",
+      "isedraf.baseline.revision.NOT_COMPARABLE",
+      "isedraf.baseline.revision.REVIEW_REQUIRED",
+      "isedraf.baseline.revision.UNCHANGED",
+      "isedraf.canonical",
+      "isedraf.status",
+      "isedraf.status.COLLECTED"
+    ],
+    "isedraf.compare.evidence": [
+      "isedraf",
+      "isedraf.canonical",
+      "isedraf.evaluate",
+      "isedraf.evaluate.record",
+      "isedraf.ids",
+      "isedraf.ledger",
+      "isedraf.snapshot",
+      "isedraf.strictjson",
+      "isedraf.verify"
+    ],
+    "isedraf.compare.evolution": [],
+    "isedraf.compare.findings": [
+      "isedraf.compare",
+      "isedraf.compare.evolution"
+    ],
+    "isedraf.compare.runs": [
+      "isedraf",
+      "isedraf.compare",
+      "isedraf.compare.delta",
+      "isedraf.compare.evidence",
+      "isedraf.compare.evolution",
+      "isedraf.compare.findings",
+      "isedraf.ledger",
+      "isedraf.status",
+      "isedraf.status.COLLECTED"
     ],
     "isedraf.coverage": [
       "isedraf",
@@ -180,19 +375,32 @@
       "isedraf.status.NOT_TESTED",
       "isedraf.status.PARTIAL"
     ],
-    "isedraf.evaluate": [],
+    "isedraf.evaluate": [
+      "isedraf",
+      "isedraf.criteria",
+      "isedraf.criteria_v09"
+    ],
     "isedraf.evaluate.criteria": [
+      "isedraf.shared",
+      "isedraf.shared.text",
       "isedraf.status",
       "isedraf.status.COLLECTED",
       "isedraf.status.ERROR",
       "isedraf.status.NOT_TESTED",
       "isedraf.status.PARTIAL"
     ],
+    "isedraf.evaluate.criteria_v09": [
+      "isedraf.evaluate",
+      "isedraf.evaluate.criteria",
+      "isedraf.status",
+      "isedraf.status.COLLECTED"
+    ],
     "isedraf.evaluate.record": [
       "isedraf",
       "isedraf.baseline",
       "isedraf.baseline.profile",
-      "isedraf.canonical"
+      "isedraf.canonical",
+      "isedraf.strictjson"
     ],
     "isedraf.evaluate.run": [
       "isedraf",
@@ -206,15 +414,47 @@
       "isedraf.ledger",
       "isedraf.snapshot",
       "isedraf.stateroot",
+      "isedraf.strictjson",
       "isedraf.verify"
     ],
     "isedraf.exitcodes": [],
     "isedraf.explain": [
+      "isedraf.shared",
       "isedraf.summary"
+    ],
+    "isedraf.export": [],
+    "isedraf.export.package": [
+      "isedraf",
+      "isedraf.ENGINE_VERSION",
+      "isedraf.export",
+      "isedraf.export.sanitize",
+      "isedraf.ids",
+      "isedraf.ledger",
+      "isedraf.report",
+      "isedraf.stateroot",
+      "isedraf.status",
+      "isedraf.status.COLLECTED",
+      "isedraf.status.completeness_status",
+      "isedraf.strictjson",
+      "isedraf.verify"
+    ],
+    "isedraf.export.sanitize": [
+      "isedraf",
+      "isedraf.catalog",
+      "isedraf.report",
+      "isedraf.report.personal",
+      "isedraf.report.render",
+      "isedraf.report.render._esc",
+      "isedraf.shared.text",
+      "isedraf.shared.text.ESCAPED",
+      "isedraf.shared.text.visible"
     ],
     "isedraf.fixedop": [
       "isedraf",
       "isedraf.supervisor"
+    ],
+    "isedraf.followed": [
+      "isedraf"
     ],
     "isedraf.fullaudit": [
       "isedraf",
@@ -230,7 +470,9 @@
       "isedraf.hostname",
       "isedraf.hostname.model",
       "isedraf.hostname.sources",
-      "isedraf.hostpath"
+      "isedraf.hostpath",
+      "isedraf.shared",
+      "isedraf.shared.text"
     ],
     "isedraf.hostname.model": [
       "isedraf.status",
@@ -251,6 +493,43 @@
       "isedraf.canonical"
     ],
     "isedraf.ids": [],
+    "isedraf.importer": [],
+    "isedraf.importer.bundle": [
+      "isedraf",
+      "isedraf.offline",
+      "isedraf.offline.definitions",
+      "isedraf.offline.reduction",
+      "isedraf.offline.script",
+      "isedraf.strictjson"
+    ],
+    "isedraf.importer.replay": [
+      "isedraf",
+      "isedraf.audit",
+      "isedraf.coverage",
+      "isedraf.hostio",
+      "isedraf.identity",
+      "isedraf.importer",
+      "isedraf.importer.bundle",
+      "isedraf.offline",
+      "isedraf.offline.definitions",
+      "isedraf.status",
+      "isedraf.status.NOT_TESTED"
+    ],
+    "isedraf.importer.store": [
+      "isedraf",
+      "isedraf.ENGINE_VERSION",
+      "isedraf.evaluate",
+      "isedraf.evaluate.run",
+      "isedraf.importer",
+      "isedraf.importer.bundle",
+      "isedraf.importer.replay",
+      "isedraf.ledger",
+      "isedraf.snapshot",
+      "isedraf.space",
+      "isedraf.stateroot",
+      "isedraf.strictjson",
+      "isedraf.verify"
+    ],
     "isedraf.inventory": [
       "isedraf",
       "isedraf.collectors",
@@ -273,12 +552,18 @@
       "isedraf.hostio.Outcome",
       "isedraf.hostio.PERMISSION_DENIED",
       "isedraf.hostio.TRUNCATED",
+      "isedraf.hostio.os_path",
       "isedraf.hostio.read_file",
       "isedraf.hostio.read_lines",
+      "isedraf.hostio.recorded",
       "isedraf.hostio.run",
+      "isedraf.hostio.uname",
       "isedraf.hostio.which",
       "isedraf.inventory",
-      "isedraf.inventory.model"
+      "isedraf.inventory.model",
+      "isedraf.shared",
+      "isedraf.shared.text",
+      "isedraf.textbytes"
     ],
     "isedraf.inventory.model": [
       "isedraf.status",
@@ -328,16 +613,29 @@
     ],
     "isedraf.launcher.outer": [
       "isedraf",
-      "isedraf.exitcodes"
-    ],
-    "isedraf.launcher.renderer": [
-      "isedraf",
       "isedraf.exitcodes",
       "isedraf.launcher",
       "isedraf.supervisor"
     ],
+    "isedraf.launcher.probe": [
+      "isedraf",
+      "isedraf.launcher",
+      "isedraf.supervisor"
+    ],
+    "isedraf.launcher.renderer": [
+      "isedraf",
+      "isedraf.compare",
+      "isedraf.exitcodes",
+      "isedraf.export",
+      "isedraf.launcher",
+      "isedraf.supervisor"
+    ],
+    "isedraf.launcher.reportforms": [
+      "isedraf"
+    ],
     "isedraf.launcher.reportunit": [
       "isedraf",
+      "isedraf.evaluate",
       "isedraf.exitcodes",
       "isedraf.launcher",
       "isedraf.supervisor"
@@ -354,7 +652,8 @@
     "isedraf.ledger": [
       "isedraf",
       "isedraf.canonical",
-      "isedraf.stateroot"
+      "isedraf.stateroot",
+      "isedraf.strictjson"
     ],
     "isedraf.listing": [
       "isedraf"
@@ -371,6 +670,7 @@
       "isedraf.shared.filemeta",
       "isedraf.shared.keyvalue",
       "isedraf.shared.result",
+      "isedraf.shared.text",
       "isedraf.textbytes"
     ],
     "isedraf.loginpolicy.model": [
@@ -384,8 +684,10 @@
       "isedraf.status.PARTIAL"
     ],
     "isedraf.loginpolicy.sources": [
+      "isedraf",
       "isedraf.loginpolicy",
-      "isedraf.loginpolicy.model"
+      "isedraf.loginpolicy.model",
+      "isedraf.textbytes"
     ],
     "isedraf.mounts.acquire": [
       "isedraf",
@@ -422,7 +724,9 @@
       "isedraf.hostpath",
       "isedraf.nss",
       "isedraf.nss.model",
-      "isedraf.nss.sources"
+      "isedraf.nss.sources",
+      "isedraf.shared",
+      "isedraf.shared.text"
     ],
     "isedraf.nss.model": [
       "isedraf.status",
@@ -437,6 +741,82 @@
       "isedraf.nss.model",
       "isedraf.textbytes"
     ],
+    "isedraf.offline": [],
+    "isedraf.offline.definitions": [
+      "isedraf",
+      "isedraf.accounts",
+      "isedraf.accounts.acquire",
+      "isedraf.auditsys",
+      "isedraf.auditsys.acquire",
+      "isedraf.auditsys.journal",
+      "isedraf.canonical",
+      "isedraf.coverage",
+      "isedraf.hostio",
+      "isedraf.hostname",
+      "isedraf.hostname.model",
+      "isedraf.identity",
+      "isedraf.inventory",
+      "isedraf.inventory.collectors",
+      "isedraf.loginpolicy",
+      "isedraf.loginpolicy.acquire",
+      "isedraf.mounts",
+      "isedraf.mounts.acquire",
+      "isedraf.nss",
+      "isedraf.nss.model",
+      "isedraf.pam",
+      "isedraf.pam.acquire",
+      "isedraf.ssh",
+      "isedraf.ssh.acquire",
+      "isedraf.sudo",
+      "isedraf.sudo.acquire",
+      "isedraf.timesync",
+      "isedraf.timesync.acquire"
+    ],
+    "isedraf.offline.forms": [],
+    "isedraf.offline.reduction": [
+      "isedraf.offline",
+      "isedraf.offline.definitions"
+    ],
+    "isedraf.offline.route": [
+      "isedraf",
+      "isedraf.catalog",
+      "isedraf.evaluate",
+      "isedraf.evaluate.run",
+      "isedraf.exitcodes",
+      "isedraf.exitcodes.EVIDENCE_BUNDLE_REJECTED",
+      "isedraf.exitcodes.EXPORT_REFUSED",
+      "isedraf.exitcodes.INCOMPLETE",
+      "isedraf.exitcodes.INSUFFICIENT_SPACE",
+      "isedraf.exitcodes.OK",
+      "isedraf.exitcodes.PRIVILEGE_REFUSED",
+      "isedraf.exitcodes.RUN_IN_PROGRESS",
+      "isedraf.exitcodes.STATE_ROOT_UNUSABLE",
+      "isedraf.exitcodes.USAGE_OR_ENGINE",
+      "isedraf.export",
+      "isedraf.export.package",
+      "isedraf.importer",
+      "isedraf.importer.bundle",
+      "isedraf.importer.store",
+      "isedraf.ledger",
+      "isedraf.offline",
+      "isedraf.offline.script",
+      "isedraf.report",
+      "isedraf.report.workbook",
+      "isedraf.space",
+      "isedraf.stateroot",
+      "isedraf.summary"
+    ],
+    "isedraf.offline.script": [
+      "isedraf",
+      "isedraf.ENGINE_VERSION",
+      "isedraf.accounts",
+      "isedraf.accounts.model",
+      "isedraf.canonical",
+      "isedraf.hostio",
+      "isedraf.offline",
+      "isedraf.offline.definitions",
+      "isedraf.offline.reduction"
+    ],
     "isedraf.pam.acquire": [
       "isedraf",
       "isedraf.coverage",
@@ -447,7 +827,8 @@
       "isedraf.shared",
       "isedraf.shared.bounded",
       "isedraf.shared.filemeta",
-      "isedraf.shared.result"
+      "isedraf.shared.result",
+      "isedraf.textbytes"
     ],
     "isedraf.pam.model": [
       "isedraf.shared",
@@ -464,9 +845,42 @@
       "isedraf.pam.model",
       "isedraf.textbytes"
     ],
+    "isedraf.progress": [
+      "isedraf",
+      "isedraf.status",
+      "isedraf.supervisor"
+    ],
+    "isedraf.recording": [],
+    "isedraf.recording.observations": [
+      "isedraf.status",
+      "isedraf.status.COLLECTED"
+    ],
+    "isedraf.recording.rules": [
+      "isedraf",
+      "isedraf.textbytes"
+    ],
+    "isedraf.recording.view": [
+      "isedraf.auditsys",
+      "isedraf.auditsys.journal",
+      "isedraf.auditsys.logwindow",
+      "isedraf.recording",
+      "isedraf.recording.rules",
+      "isedraf.status",
+      "isedraf.status.COLLECTED",
+      "isedraf.status.ERROR",
+      "isedraf.status.NOT_TESTED",
+      "isedraf.status.PARTIAL",
+      "isedraf.timesync",
+      "isedraf.timesync.sources"
+    ],
+    "isedraf.recordingtext": [
+      "isedraf",
+      "isedraf.shared"
+    ],
     "isedraf.report": [
       "isedraf",
       "isedraf.artifact",
+      "isedraf.frameworks",
       "isedraf.model",
       "isedraf.model.build",
       "isedraf.model.committed_run",
@@ -480,42 +894,170 @@
       "isedraf.canonical",
       "isedraf.ids"
     ],
+    "isedraf.report.brief": [
+      "isedraf",
+      "isedraf.recordingtext",
+      "isedraf.report",
+      "isedraf.report.layout",
+      "isedraf.report.layout.code",
+      "isedraf.report.layout.fig",
+      "isedraf.report.layout.para",
+      "isedraf.report.layout.status",
+      "isedraf.report.layout.strong",
+      "isedraf.report.views",
+      "isedraf.report.views.resolve",
+      "isedraf.shared",
+      "isedraf.shared.text"
+    ],
+    "isedraf.report.framework_page": [
+      "isedraf.report",
+      "isedraf.report.framework_relations",
+      "isedraf.report.frameworks",
+      "isedraf.report.sections",
+      "isedraf.report.sections.TITLES"
+    ],
+    "isedraf.report.framework_relations": [
+      "isedraf.report.frameworks",
+      "isedraf.report.frameworks.NO_NATIVE_EVIDENCE",
+      "isedraf.report.frameworks.PARTIALLY_SUPPORTS",
+      "isedraf.report.frameworks.SUPPORTS",
+      "isedraf.report.sections",
+      "isedraf.report.sections.TITLES"
+    ],
+    "isedraf.report.frameworks": [
+      "isedraf",
+      "isedraf.report.sections",
+      "isedraf.report.sections.TITLES",
+      "isedraf.strictjson",
+      "isedraf.summary"
+    ],
+    "isedraf.report.guidance": [
+      "isedraf",
+      "isedraf.strictjson"
+    ],
+    "isedraf.report.knowledge": [],
+    "isedraf.report.layout": [
+      "isedraf",
+      "isedraf.compare",
+      "isedraf.compare.evolution",
+      "isedraf.recordingtext",
+      "isedraf.report",
+      "isedraf.report.framework_page",
+      "isedraf.report.knowledge",
+      "isedraf.report.overview",
+      "isedraf.report.run_summary",
+      "isedraf.report.views",
+      "isedraf.report.views.RESULTS",
+      "isedraf.report.views.resolve",
+      "isedraf.shared",
+      "isedraf.shared.text"
+    ],
+    "isedraf.report.logo": [],
     "isedraf.report.model": [
       "isedraf",
       "isedraf.ENGINE_VERSION",
+      "isedraf.baseline",
+      "isedraf.baseline.coverage",
       "isedraf.catalog",
-      "isedraf.coverage",
+      "isedraf.compare",
+      "isedraf.compare.runs",
       "isedraf.evaluate",
       "isedraf.evaluate.record",
       "isedraf.ids",
       "isedraf.inventory",
       "isedraf.inventory.model",
       "isedraf.ledger",
+      "isedraf.recording",
+      "isedraf.recording.observations",
+      "isedraf.recording.view",
       "isedraf.report",
       "isedraf.report.artifact",
+      "isedraf.report.overview",
+      "isedraf.report.personal",
       "isedraf.report.profile",
       "isedraf.report.profile.IDENTITY_DISCLAIMER",
       "isedraf.report.sections",
+      "isedraf.report.views",
+      "isedraf.snapshot",
+      "isedraf.status",
+      "isedraf.status.completeness_status",
+      "isedraf.strictjson",
       "isedraf.verify"
     ],
-    "isedraf.report.profile": [],
+    "isedraf.report.overview": [
+      "isedraf.report.views",
+      "isedraf.report.views.AUDIT_SECTION",
+      "isedraf.report.views.resolve"
+    ],
+    "isedraf.report.personal": [],
+    "isedraf.report.profile": [
+      "isedraf",
+      "isedraf.report",
+      "isedraf.report.logo",
+      "isedraf.strictjson"
+    ],
     "isedraf.report.render": [
+      "isedraf.report",
+      "isedraf.report.brief",
+      "isedraf.report.layout",
+      "isedraf.report.layout.COMPARISON_FRAMING",
+      "isedraf.report.layout.HOW_TO_APPROVE",
+      "isedraf.report.layout.INTERPRETER_NOT_RECORDED",
+      "isedraf.report.layout.NATIVE_FRAMING",
+      "isedraf.report.layout.max_age_text",
+      "isedraf.report.layout.not_evaluated_lines",
+      "isedraf.report.layout.nss_lines",
+      "isedraf.report.layout.nullok_lines",
+      "isedraf.report.layout.observation_text",
+      "isedraf.report.logo",
+      "isedraf.report.views",
+      "isedraf.shared",
+      "isedraf.shared.text"
+    ],
+    "isedraf.report.run_summary": [
+      "isedraf.report.views",
+      "isedraf.report.views.before_export",
+      "isedraf.report.views.resolve"
+    ],
+    "isedraf.report.sections": [
+      "isedraf.auditsys",
+      "isedraf.auditsys.model"
+    ],
+    "isedraf.report.views": [
       "isedraf.inventory",
       "isedraf.inventory.model",
       "isedraf.report",
-      "isedraf.report.run_summary",
-      "isedraf.report.sections",
-      "isedraf.report.sections.ORDER"
-    ],
-    "isedraf.report.run_summary": [
+      "isedraf.report.framework_relations",
+      "isedraf.report.frameworks",
+      "isedraf.report.guidance",
+      "isedraf.report.knowledge",
       "isedraf.report.sections",
       "isedraf.report.sections.ORDER",
+      "isedraf.shared",
+      "isedraf.shared.result",
       "isedraf.summary",
       "isedraf.summary.STORE_WORDS"
     ],
-    "isedraf.report.sections": [],
+    "isedraf.report.workbook": [
+      "isedraf",
+      "isedraf.inventory",
+      "isedraf.inventory.model",
+      "isedraf.report",
+      "isedraf.report.layout",
+      "isedraf.report.model",
+      "isedraf.report.sections",
+      "isedraf.report.views",
+      "isedraf.shared.text",
+      "isedraf.shared.text.recorded",
+      "isedraf.shared.text.visible",
+      "isedraf.strictjson"
+    ],
+    "isedraf.runlog": [
+      "isedraf"
+    ],
     "isedraf.shared.bounded": [
       "isedraf",
+      "isedraf.hostio",
       "isedraf.shared",
       "isedraf.shared.result",
       "isedraf.textbytes"
@@ -527,8 +1069,11 @@
       "isedraf.shared.result"
     ],
     "isedraf.shared.filemeta": [
+      "isedraf",
+      "isedraf.hostio",
       "isedraf.shared",
-      "isedraf.shared.result"
+      "isedraf.shared.result",
+      "isedraf.shared.text"
     ],
     "isedraf.shared.include_graph": [
       "isedraf",
@@ -551,6 +1096,7 @@
       "isedraf.status.PARTIAL",
       "isedraf.status.requires_reason"
     ],
+    "isedraf.shared.text": [],
     "isedraf.snapshot": [
       "isedraf",
       "isedraf.canonical",
@@ -602,12 +1148,13 @@
       "isedraf.baseline",
       "isedraf.baseline.revision",
       "isedraf.ledger",
+      "isedraf.strictjson",
       "isedraf.verify"
     ],
+    "isedraf.strictjson": [],
     "isedraf.sudo.acquire": [
       "isedraf",
       "isedraf.coverage",
-      "isedraf.fixedop",
       "isedraf.hostio",
       "isedraf.hostpath",
       "isedraf.shared",
@@ -643,6 +1190,7 @@
     ],
     "isedraf.summary": [
       "isedraf",
+      "isedraf.shared",
       "isedraf.status"
     ],
     "isedraf.supervisor": [],
@@ -662,20 +1210,27 @@
       "isedraf.hostio",
       "isedraf.inventory",
       "isedraf.inventory.collectors",
+      "isedraf.shared",
+      "isedraf.shared.text",
       "isedraf.status",
       "isedraf.status.COLLECTED",
       "isedraf.status.NOT_TESTED",
       "isedraf.status.PARTIAL",
+      "isedraf.textbytes",
       "isedraf.timesync",
       "isedraf.timesync.sources"
     ],
-    "isedraf.timesync.sources": [],
+    "isedraf.timesync.sources": [
+      "isedraf",
+      "isedraf.textbytes"
+    ],
     "isedraf.verify": [
       "isedraf",
       "isedraf.canonical",
       "isedraf.ledger",
       "isedraf.snapshot",
       "isedraf.stateroot",
+      "isedraf.strictjson",
       "isedraf.supervisor",
       "isedraf.supervisor.contracts"
     ]

@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "mapping_version": "0.2 (draft)",
+  "mapping_date": "2026-12-23",
+  "origin": "OPEN_AUTHORITY",
+  "framework": "EU-2024-2690",
+  "name": "Implementing Regulation (EU) 2024/2690, Annex",
+  "version": "17 October 2024",
+  "source": "OJ L, 2024/2690, 18.10.2024",
+  "source_url": "https://eur-lex.europa.eu/eli/reg_impl/2024/2690/oj",
+  "scope": "points 3.2, 6.3, 6.9 and every point of section 11 of the Annex",
+  "out_of_scope": "every other point of the Annex",
+  "notice": [
+    "The point numbers are those of the Annex to Commission Implementing Regulation (EU) 2024/2690. The relationships to ISEDRAF criteria and every description are ISEDRAF's own work. Only the text published in the Official Journal of the European Union is authentic. Source: EUR-Lex, © European Union.",
+    "The Regulation applies to the entities named in its Article 1. This view does not cover Directive (EU) 2022/2555 as a whole and is not endorsed by the European Union."
+  ],
+  "items": [
+    {
+      "item": "3.2",
+      "host_scope": "The host reports a synchronized clock, so that its records can be compared with those of other systems.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-TIME-001"
+      ],
+      "areas": [
+        "time"
+      ],
+      "not_covered": "The correctness of the time, whether activity is logged, for how long, and whether the logs are protected. The declared audit configuration is shown in Audit & Visibility.",
+      "out_of_host_scope": "Monitoring, alarms, log review, backup of logs and the list of logged assets."
+    },
+    {
+      "item": "6.3",
+      "host_scope": "Some security settings of the host are read and can be compared with an approved baseline.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-STORAGE-001",
+        "ISE-STORAGE-002",
+        "ISE-STORAGE-003",
+        "ISE-STORAGE-004",
+        "ISE-STORAGE-005",
+        "ISE-STORAGE-006",
+        "ISE-SSH-002",
+        "ISE-SSH-003",
+        "ISE-SSH-006",
+        "ISE-SSH-007",
+        "ISE-SSH-010",
+        "ISE-SSH-011",
+        "ISE-SSH-012",
+        "ISE-AUTH-004",
+        "ISE-PRIV-004"
+      ],
+      "areas": [
+        "loginpolicy",
+        "mounts",
+        "ssh",
+        "sudo"
+      ],
+      "not_covered": "Most settings of the operating system, applications and network.",
+      "out_of_host_scope": "The chosen secure configurations, their enforcement and their review."
+    },
+    {
+      "item": "6.9",
+      "host_scope": "Nothing collected shows protection against malicious or unauthorised software.",
+      "relationship": "NO_NATIVE_EVIDENCE",
+      "criteria": [],
+      "areas": [],
+      "not_covered": "Absence of evidence here is not absence of a protection.",
+      "out_of_host_scope": "Detection and response software, and how it is kept up to date."
+    },
+    {
+      "item": "11.1",
+      "host_scope": "A host cannot show the access policy, only settings that may follow from it.",
+      "relationship": "NO_NATIVE_EVIDENCE",
+      "criteria": [],
+      "areas": [],
+      "not_covered": "No written policy is collected.",
+      "out_of_host_scope": "The access control policy and its review."
+    },
+    {
+      "item": "11.2",
+      "host_scope": "The local sudo policy is searched for full root authority without authentication and for rules that grant everything except named commands, and local groups for members without a local account.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-PRIV-001",
+        "ISE-PRIV-002",
+        "ISE-PRIV-003",
+        "ISE-ACCOUNT-008"
+      ],
+      "areas": [
+        "accounts",
+        "sudo"
+      ],
+      "not_covered": "Other rights, and whether each one is needed and was approved.",
+      "out_of_host_scope": "Approval, register and review of access rights, and their change when people leave."
+    },
+    {
+      "item": "11.3",
+      "host_scope": "Root is the only account with UID 0, sudo asks for authentication and has no rule that grants everything except named commands, and SSH limits direct root login.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-001",
+        "ISE-PRIV-001",
+        "ISE-PRIV-002",
+        "ISE-PRIV-003",
+        "ISE-SSH-003"
+      ],
+      "areas": [
+        "authorizedkeys",
+        "sudo"
+      ],
+      "not_covered": "Multi-factor authentication of administrators and accounts kept for administration only.",
+      "out_of_host_scope": "The rules for privileged accounts and their periodic review."
+    },
+    {
+      "item": "11.4",
+      "host_scope": "Whether this host is used only for administration cannot be observed.",
+      "relationship": "NO_NATIVE_EVIDENCE",
+      "criteria": [],
+      "areas": [],
+      "not_covered": "The purpose of the host is not collected.",
+      "out_of_host_scope": "The separation of administration systems from other use."
+    },
+    {
+      "item": "11.5",
+      "host_scope": "Each local user and group number belongs to one name, each primary group exists, and each member of a local group is a local account.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-003",
+        "ISE-ACCOUNT-005",
+        "ISE-ACCOUNT-007",
+        "ISE-ACCOUNT-008"
+      ],
+      "areas": [
+        "accounts"
+      ],
+      "not_covered": "Shared use of one account, accounts from a directory service, and accounts no longer needed.",
+      "out_of_host_scope": "The link from an account to one person, and the review of identities."
+    },
+    {
+      "item": "11.6",
+      "host_scope": "A login needs a credential, stored passwords are not in the weakest forms, and password ages are recorded. It is shown whether SSH accepts passwords and whether a lockout and a password quality module are named.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-002",
+        "ISE-ACCOUNT-004",
+        "ISE-ACCOUNT-006",
+        "ISE-AUTH-001",
+        "ISE-AUTH-002",
+        "ISE-AUTH-003",
+        "ISE-SSH-001",
+        "ISE-SSH-004",
+        "ISE-SSH-005",
+        "ISE-SSH-009"
+      ],
+      "areas": [
+        "loginpolicy",
+        "pam",
+        "ssh"
+      ],
+      "not_covered": "Whether the named modules work and with which limits, ending of inactive sessions, and separate credentials for privileged access.",
+      "out_of_host_scope": "How credentials are given out, and the strength that each asset calls for."
+    },
+    {
+      "item": "11.7",
+      "host_scope": "No criterion establishes whether a second factor is asked for.",
+      "relationship": "NO_NATIVE_EVIDENCE",
+      "criteria": [],
+      "areas": [],
+      "not_covered": "The PAM lines are collected as declared; no result is drawn from them about a second factor.",
+      "out_of_host_scope": "Where multi-factor authentication is needed, and how it is provided."
+    }
+  ]
+}

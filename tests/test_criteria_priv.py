@@ -159,6 +159,13 @@ class Priv002(unittest.TestCase):
         self.assertEqual(priv2(("/etc/sudoers",
                                 "Defaults authenticate\nDefaults !authenticate\n"))[0], "FAIL")
 
+    def test_two_settings_on_one_line(self):
+        """The later one applies; the first one was read (v0.9 review, found besides)."""
+        self.assertEqual(priv2(("/etc/sudoers", "Defaults authenticate, !authenticate\n"))[0],
+                         "FAIL")
+        self.assertEqual(priv2(("/etc/sudoers", "Defaults !authenticate, authenticate\n"))[0],
+                         "PASS")
+
     def test_a_scope_is_its_type_and_each_member_as_written(self):
         r = priv2(("/etc/sudoers",
                    "Defaults:alice,bob !authenticate\nDefaults:bob authenticate\n"))

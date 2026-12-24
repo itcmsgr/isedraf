@@ -1,0 +1,837 @@
+{
+  "$comment": "ISEDRAF report knowledge base: administrator guidance, written once per criterion, per audited section, per work-list kind and per acquisition outcome, and composed by lib/isedraf/report/guidance.py into the report model (ISR-TASK-005, report UX contract sections 4 and 8). Guidance is advisory text: ISEDRAF applies nothing. Commands are fixed, read-only templates; a value observed on the host is never placed inside a command. A criterion, section, kind or outcome without an entry here gives guidance NOT_AVAILABLE in the report; nothing is invented.",
+  "schema_version": 1,
+  "roles": {
+    "SYSTEM_ADMINISTRATOR": "the person who administers the operating system of this host",
+    "IDENTITY_ADMINISTRATOR": "the person who manages local accounts, groups and their credentials",
+    "SECURITY_OFFICER": "the person who decides which security risk is accepted for this host",
+    "ISEDRAF_OPERATOR": "the person who runs ISEDRAF and keeps its evidence store",
+    "AUDITOR": "the person who reviews the evidence and its limits"
+  },
+  "commands": {
+    "FULL_AUDIT": {"command": "sudo isedraf audit", "privilege": "ADMINISTRATOR",
+      "explains": "Runs the supported Full Audit. It reads the sources a Standard Audit cannot read through fixed read-only operations and commits a new run to the Full Audit evidence store. It changes no host configuration."},
+    "FULL_EVALUATE": {"command": "sudo isedraf evaluate", "privilege": "ADMINISTRATOR",
+      "explains": "Evaluates the latest Full Audit run against the native criteria and stores the evaluation beside it."},
+    "FULL_REPORT": {"command": "sudo isedraf report --html", "privilege": "ADMINISTRATOR",
+      "explains": "Writes the report of the latest Full Audit run to standard output. A report never collects and never evaluates."},
+    "VERIFY": {"command": "isedraf verify", "privilege": "UNPRIVILEGED",
+      "explains": "Recomputes the stored hashes and the ledger chain of your evidence store from the stored files and names every difference."},
+    "EXPLAIN_ISE_ACCOUNT_001": {"command": "isedraf explain ISE-ACCOUNT-001", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-ACCOUNT-001: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_ACCOUNT_002": {"command": "isedraf explain ISE-ACCOUNT-002", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-ACCOUNT-002: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_ACCOUNT_003": {"command": "isedraf explain ISE-ACCOUNT-003", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-ACCOUNT-003: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_ACCOUNT_004": {"command": "isedraf explain ISE-ACCOUNT-004", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-ACCOUNT-004: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_ACCOUNT_005": {"command": "isedraf explain ISE-ACCOUNT-005", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-ACCOUNT-005: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_ACCOUNT_006": {"command": "isedraf explain ISE-ACCOUNT-006", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-ACCOUNT-006: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_AUTH_001": {"command": "isedraf explain ISE-AUTH-001", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-AUTH-001: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_PRIV_001": {"command": "isedraf explain ISE-PRIV-001", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-PRIV-001: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_PRIV_002": {"command": "isedraf explain ISE-PRIV-002", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-PRIV-002: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_SSH_001": {"command": "isedraf explain ISE-SSH-001", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-SSH-001: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_SSH_002": {"command": "isedraf explain ISE-SSH-002", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-SSH-002: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_SSH_003": {"command": "isedraf explain ISE-SSH-003", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-SSH-003: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_SSH_004": {"command": "isedraf explain ISE-SSH-004", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-SSH-004: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_SSH_005": {"command": "isedraf explain ISE-SSH-005", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-SSH-005: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_STORAGE_001": {"command": "isedraf explain ISE-STORAGE-001", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-STORAGE-001: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_STORAGE_002": {"command": "isedraf explain ISE-STORAGE-002", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-STORAGE-002: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_001": {"command": "isedraf explain ISE-LOG-001", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-001: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_002": {"command": "isedraf explain ISE-LOG-002", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-002: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_003": {"command": "isedraf explain ISE-LOG-003", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-003: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_004": {"command": "isedraf explain ISE-LOG-004", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-004: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_005": {"command": "isedraf explain ISE-LOG-005", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-005: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_SSH_006": {"command": "isedraf explain ISE-SSH-006", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-SSH-006: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_SSH_007": {"command": "isedraf explain ISE-SSH-007", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-SSH-007: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_SSH_008": {"command": "isedraf explain ISE-SSH-008", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-SSH-008: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_SSH_009": {"command": "isedraf explain ISE-SSH-009", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-SSH-009: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_SSH_010": {"command": "isedraf explain ISE-SSH-010", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-SSH-010: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_SSH_011": {"command": "isedraf explain ISE-SSH-011", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-SSH-011: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_SSH_012": {"command": "isedraf explain ISE-SSH-012", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-SSH-012: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_AUTH_002": {"command": "isedraf explain ISE-AUTH-002", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-AUTH-002: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_AUTH_003": {"command": "isedraf explain ISE-AUTH-003", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-AUTH-003: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_AUTH_004": {"command": "isedraf explain ISE-AUTH-004", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-AUTH-004: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_PRIV_003": {"command": "isedraf explain ISE-PRIV-003", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-PRIV-003: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_PRIV_004": {"command": "isedraf explain ISE-PRIV-004", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-PRIV-004: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_STORAGE_003": {"command": "isedraf explain ISE-STORAGE-003", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-STORAGE-003: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_STORAGE_004": {"command": "isedraf explain ISE-STORAGE-004", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-STORAGE-004: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_STORAGE_005": {"command": "isedraf explain ISE-STORAGE-005", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-STORAGE-005: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_STORAGE_006": {"command": "isedraf explain ISE-STORAGE-006", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-STORAGE-006: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_ACCOUNT_007": {"command": "isedraf explain ISE-ACCOUNT-007", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-ACCOUNT-007: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_ACCOUNT_008": {"command": "isedraf explain ISE-ACCOUNT-008", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-ACCOUNT-008: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_TIME_001": {"command": "isedraf explain ISE-TIME-001", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-TIME-001: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_006": {"command": "isedraf explain ISE-LOG-006", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-006: what it reads, how its result is reached and what a result does not establish."},
+    "PASSWD_UID0": {"command": "awk -F: '$3 == 0' /etc/passwd", "privilege": "UNPRIVILEGED",
+      "explains": "Prints every entry of the local passwd file whose UID is 0. It reads the file only."},
+    "PASSWD_DUPLICATE_UID": {"command": "cut -d: -f3 /etc/passwd | sort -n | uniq -d", "privilege": "UNPRIVILEGED",
+      "explains": "Prints every UID that more than one entry of the local passwd file uses. It reads the file only."},
+    "GROUP_DUPLICATE_GID": {"command": "cut -d: -f3 /etc/group | sort -n | uniq -d", "privilege": "UNPRIVILEGED",
+      "explains": "Prints every GID that more than one entry of the local group file uses. It reads the file only."},
+    "SHADOW_PERMISSIONS": {"command": "ls -l /etc/shadow", "privilege": "UNPRIVILEGED",
+      "explains": "Shows the owner, group and mode of the local shadow file, which decide who can read it."},
+    "NSSWITCH_IDENTITY": {"command": "grep -E '^(passwd|group|shadow):' /etc/nsswitch.conf", "privilege": "UNPRIVILEGED",
+      "explains": "Shows which name services the host declares for accounts, groups and shadow records. A source other than files is not read by the local-file criteria."},
+    "PAM_NULLOK": {"command": "grep -rn nullok /etc/pam.d/", "privilege": "UNPRIVILEGED",
+      "explains": "Lists every PAM line that carries the nullok argument. Whether a login with an empty password succeeds depends on the whole stack."},
+    "LOGIN_DEFS_ENCRYPT": {"command": "grep -E '^[[:space:]]*ENCRYPT_METHOD' /etc/login.defs", "privilege": "UNPRIVILEGED",
+      "explains": "Shows the password hashing method the login.defs file declares for tools that read it."},
+    "PWQUALITY_FILE": {"command": "ls -l /etc/security/pwquality.conf", "privilege": "UNPRIVILEGED",
+      "explains": "Shows whether the password quality configuration file exists and who can read it."},
+    "SUDOERS_FILES": {"command": "sudo ls -l /etc/sudoers /etc/sudoers.d/", "privilege": "ADMINISTRATOR",
+      "explains": "Lists the sudo policy file and its include directory with owner and mode. It changes nothing."},
+    "SUDOERS_SYNTAX": {"command": "sudo visudo -c", "privilege": "ADMINISTRATOR",
+      "explains": "Checks the syntax of the sudo policy files and reports the files it parsed. With -c it edits nothing."},
+    "SSHD_EFFECTIVE": {"command": "sudo sshd -T", "privilege": "ADMINISTRATOR",
+      "explains": "Prints the effective global configuration of the SSH daemon as it would load it now, without a connection context. It does not restart or reload the daemon."},
+    "SSHD_FILES": {"command": "sudo ls -l /etc/ssh/sshd_config /etc/ssh/sshd_config.d/", "privilege": "ADMINISTRATOR",
+      "explains": "Lists the SSH daemon configuration file and its include directory with owner and mode."},
+    "SHM_MOUNT": {"command": "findmnt -o TARGET,SOURCE,FSTYPE,OPTIONS /dev/shm", "privilege": "UNPRIVILEGED",
+      "explains": "Shows the mount of /dev/shm and its options as the calling process sees it."},
+    "PID1_MOUNTS": {"command": "sudo cat /proc/1/mountinfo", "privilege": "ADMINISTRATOR",
+      "explains": "Shows the mount table of PID 1, the host's mount namespace, which an unprivileged process may not be able to read."},
+    "AUDIT_DIRECTORY": {"command": "ls -ld /etc/audit", "privilege": "UNPRIVILEGED",
+      "explains": "Shows whether the declared audit configuration directory exists."},
+    "AUDITD_SERVICE": {"command": "systemctl status auditd --no-pager", "privilege": "UNPRIVILEGED",
+      "explains": "Shows whether the audit daemon unit exists and its current state. It starts and stops nothing."},
+    "AUDIT_KERNEL_STATUS": {"command": "sudo auditctl -s", "privilege": "ADMINISTRATOR",
+      "explains": "Prints the kernel audit status (enabled flag, failure mode, backlog, lost records). With -s it changes nothing."},
+    "AUDIT_KERNEL_RULES": {"command": "sudo auditctl -l", "privilege": "ADMINISTRATOR",
+      "explains": "Lists the audit rules loaded in the kernel now. With -l it changes nothing."},
+    "TIME_STATUS": {"command": "timedatectl show", "privilege": "UNPRIVILEGED",
+      "explains": "Shows the time zone, whether network time is enabled and whether the kernel reports the clock synchronized."},
+    "HOSTNAME_STATUS": {"command": "hostnamectl", "privilege": "UNPRIVILEGED",
+      "explains": "Shows the static and transient host name the system reports."},
+    "GROUP_FILES_CHECK": {"command": "getent group", "privilege": "UNPRIVILEGED",
+      "explains": "Lists every group the system's name service answers with, its number and its members. It can include groups from a directory service."},
+    "PAM_LOCKOUT": {"command": "grep -rnE 'pam_(faillock|tally)' /etc/pam.d/", "privilege": "UNPRIVILEGED",
+      "explains": "Lists every PAM line that names a lockout module. Whether it takes effect depends on the whole stack."},
+    "PAM_QUALITY": {"command": "grep -rnE 'pam_(pwquality|passwdqc|cracklib)' /etc/pam.d/", "privilege": "UNPRIVILEGED",
+      "explains": "Lists every PAM line that names a password quality module. Whether it takes effect depends on the whole stack."},
+    "LOGIN_DEFS_UMASK": {"command": "grep -E '^[[:space:]]*UMASK' /etc/login.defs", "privilege": "UNPRIVILEGED",
+      "explains": "Shows the default mask for new files that the login.defs file declares."},
+    "TMP_MOUNT": {"command": "findmnt -o TARGET,SOURCE,FSTYPE,OPTIONS /tmp", "privilege": "UNPRIVILEGED",
+      "explains": "Shows the mount of /tmp and its options as the calling process sees it, and nothing when /tmp is not a separate mount."},
+    "VAR_TMP_MOUNT": {"command": "findmnt -o TARGET,SOURCE,FSTYPE,OPTIONS /var/tmp", "privilege": "UNPRIVILEGED",
+      "explains": "Shows the mount of /var/tmp and its options as the calling process sees it, and nothing when /var/tmp is not a separate mount."},
+    "AUDITD_DISK_FULL": {"command": "sudo grep -i disk_full_action /etc/audit/auditd.conf", "privilege": "ADMINISTRATOR",
+      "explains": "Shows what the audit daemon's configuration says about a full log disk. It reads the file only."},
+    "MOUNT_TABLE": {"command": "findmnt", "privilege": "UNPRIVILEGED",
+      "explains": "Shows the mount tree as the calling process sees it."},
+    "ADDRESSES": {"command": "ip -br addr", "privilege": "UNPRIVILEGED",
+      "explains": "Shows each network interface with its state and addresses."},
+    "AUTHORIZED_KEYS_DECLARATION": {"command": "sudo sshd -T | grep -i '^authorizedkeysfile'", "privilege": "ADMINISTRATOR",
+      "explains": "Shows which authorized_keys files the SSH daemon is configured to read."}
+  },
+  "kinds": {
+    "FAIL": {
+      "reasoning": "The committed evaluation recorded FAIL: the evidence this criterion names shows the condition it looks for. The result covers that evidence only, not the whole host.",
+      "action_prerequisites": "Before any change: confirm the observation on the host with the investigation commands, find out why the configuration is as it is and who depends on it, and agree the change with the person responsible for the host.",
+      "verification": "After a change made outside ISEDRAF, run a new audit and evaluation of the same route and compare the result of this criterion; confirm that no other result changed unexpectedly.",
+      "limits_impact": "ISEDRAF applies nothing. A change to accounts, authentication or remote access can lock people or services out; plan console access before changing it."
+    },
+    "MANUAL_REVIEW": {
+      "reasoning": "The evidence was collected, but the criterion leaves the decision to a person: the recorded facts are shown for review and no result is inferred.",
+      "action_prerequisites": "Read the recorded observations and decide with the person responsible for the host whether the configuration is intended.",
+      "verification": "Record the decision outside ISEDRAF; a new audit shows whether the recorded facts changed.",
+      "limits_impact": "A manual review is a judgement of the reviewer, not of ISEDRAF."
+    },
+    "NEEDS_FULL_AUDIT": {
+      "reasoning": "The Standard Audit that produced this run could not read the facts this criterion needs, so the criterion is NOT_EVALUATED. Not evaluated is never a pass or a failure.",
+      "action_prerequisites": "An authorised administrator runs the supported Full Audit, then evaluates and reports that run. No change to the host is proposed on data that were not collected.",
+      "verification": "The Full Audit report shows this criterion with PASS, FAIL, MANUAL_REVIEW or NOT_APPLICABLE, or NOT_EVALUATED with a reason that is not missing privilege.",
+      "verify_next": "Run a Full Audit as an authorised administrator, then evaluate it.",
+      "limits_impact": "The Full Audit reads more of the host through fixed read-only operations and writes only to the ISEDRAF evidence store; it changes no host configuration."
+    },
+    "NOT_EVALUATED": {
+      "reasoning": "The evidence of this run did not establish the facts the criterion needs, for the reason recorded in its row. Not evaluated is never a pass or a failure.",
+      "action_prerequisites": "Find out why the source in the recorded reason was not observed completely before drawing any conclusion about the setting.",
+      "verification": "A later run in which the source is observed completely gives the criterion a result.",
+      "verify_next": "Read the recorded reason, then check on the host the source it names.",
+      "limits_impact": "No change to the host is proposed on data that were not collected."
+    },
+    "AREA_PARTIAL": {
+      "reasoning": "Part of this area's sources were read; what was not read is named with its reason. Facts from the unread part are not established.",
+      "action_prerequisites": "Decide whether the unread sources matter for this host; if they do, collect them through the supported route (a Full Audit) rather than by widening access to them.",
+      "verification": "A later run reports this area COLLECTED, or PARTIAL with only reasons you have accepted.",
+      "limits_impact": "An area that is not completely collected says nothing about what was not read; absence of a record there is not evidence of absence."
+    },
+    "AREA_NOT_TESTED": {
+      "reasoning": "None of this area's facts were observed in this run, for the reason recorded. NOT_TESTED means not observed, never passed.",
+      "action_prerequisites": "Find out from the reason whether the source is missing, unreadable to the identity that ran the audit, or outside what this version collects.",
+      "verification": "A later run reports this area with a collection status other than NOT_TESTED, or the same reason, which you have accepted.",
+      "limits_impact": "Nothing about this area is established by this run."
+    },
+    "AREA_ERROR": {
+      "reasoning": "A present source or tool failed while this area was collected; the reason names the failure.",
+      "action_prerequisites": "Read the recorded reason and the run's logs; an error in a collector is reported to the ISEDRAF operator.",
+      "verification": "A later run reports this area without ERROR.",
+      "limits_impact": "Nothing about this area is established by this run."
+    },
+    "EVIDENCE_LIMITATION": {
+      "reasoning": "This source was not observed completely in this run; the recorded reason says what happened to it.",
+      "action_prerequisites": "Decide whether this source matters for this host before collecting it.",
+      "verification": "A later run no longer lists this source among the evidence limitations.",
+      "limits_impact": "A limitation describes the collection, not the state of the host."
+    },
+    "BASELINE_CHANGE": {
+      "problem": "A tracked section's recorded state differs from the approved baseline.",
+      "reasoning": "The committed evaluation compared this run with the approved baseline and recorded MODIFIED for this section. A change needs review; it is never a regression or an improvement by itself.",
+      "action_prerequisites": "Find out whether the change was made intentionally and by whom, from your change records; approving a new baseline is a separate, deliberate step.",
+      "verification": "After the review, either the change is reverted outside ISEDRAF and a new run shows the section UNCHANGED, or a new baseline is approved from a run that holds the reviewed state.",
+      "verify_next": "Compare the changed section with your change records and find out who made the change.",
+      "limits_impact": "Approved means accepted, not secure. The comparison covers tracked sections only.",
+      "suggested_role": "SECURITY_OFFICER",
+      "commands": ["VERIFY"]
+    },
+    "EVIDENCE_DOES_NOT_VERIFY": {
+      "problem": "The stored evidence of this run does not verify against its recorded hashes or ledger chain.",
+      "reasoning": "Recomputing the hashes from the stored files gave a different value than the one recorded, so the evidence may have been changed after it was committed.",
+      "action_prerequisites": "Keep a copy of the evidence store as it is now before anything else is done with it, and find out who can write to it.",
+      "verification": "isedraf verify reports no problem for a new run; the earlier run stays as it is.",
+      "verify_next": "Run isedraf verify and find out who could write to the evidence store since the run.",
+      "limits_impact": "Results from evidence that does not verify are not to be relied on. ISEDRAF evidence is not protected against a local root adversary.",
+      "suggested_role": "ISEDRAF_OPERATOR",
+      "commands": ["VERIFY"]
+    },
+    "EVALUATION_DOES_NOT_VERIFY": {
+      "problem": "The stored evaluation of this run does not verify, so its results and comparison are not shown.",
+      "reasoning": "The evaluation's stored objects do not match the hashes recorded for them.",
+      "action_prerequisites": "Keep a copy of the evaluation as it is now; evaluations are regenerable from the snapshot by running the evaluation again.",
+      "verification": "A new evaluation of the same snapshot verifies and is shown in a new report.",
+      "verify_next": "Run isedraf verify, keep a copy of the evaluation, then evaluate the run again.",
+      "limits_impact": "No result of the stored evaluation is shown or counted.",
+      "suggested_role": "ISEDRAF_OPERATOR",
+      "commands": ["VERIFY"]
+    }
+  },
+  "outcomes": {
+    "PERMISSION_DENIED": {
+      "reasoning": "The identity that ran the audit was refused read access to this source, so its content was not observed.",
+      "action_prerequisites": "Collect the source through the supported Full Audit by an authorised administrator; do not widen the permissions of the source to make it readable.",
+      "verification": "A Full Audit run lists the source as read, or names a different reason.",
+      "verify_next": "Run a Full Audit as an authorised administrator and read this source's status there.",
+      "limits_impact": "Nothing in this source was observed; absence of a record in it is not established."
+    },
+    "NOT_SUPPORTED": {
+      "reasoning": "This version of ISEDRAF does not collect this source or level on any route, so nothing was attempted.",
+      "action_prerequisites": "If the information matters, obtain it outside ISEDRAF with the read-only commands shown and keep it with the report as separate evidence.",
+      "verification": "Not applicable within this version: the limitation stays until a version collects it.",
+      "verify_next": "Read this source on the host with the read-only commands shown.",
+      "limits_impact": "Nothing is reported about this level; it is never read as recording being absent."
+    },
+    "NOT_FOUND": {
+      "reasoning": "The source does not exist on this host, so there was nothing in it to observe.",
+      "action_prerequisites": "Decide whether the host is expected to have this source; a missing file can be intended.",
+      "verification": "A later run shows the source read, if it is created, or the same outcome.",
+      "verify_next": "Check on the host whether this file or tool is expected to be there.",
+      "limits_impact": "A missing source is reported as missing; what a default would be in its absence is not asserted."
+    },
+    "NOT_REPORTED": {
+      "reasoning": "The section recorded no acquisition coverage for its sources in this run, so which sources it read is not established.",
+      "action_prerequisites": "Read the section's own reason; coverage recording for this section is a property of this ISEDRAF version.",
+      "verification": "A later version or run records coverage for this section.",
+      "verify_next": "Read the section's own reason.",
+      "limits_impact": "The section's facts are shown as collected, but nothing about its source coverage is established."
+    },
+    "PERMISSION_DENIED_FULL_AUDIT": {
+      "reasoning": "The Full Audit engine runs under a reduced account and reads protected sources only through fixed read-only operations. No such operation serves this source, so its content was not observed.",
+      "action_prerequisites": "If this source matters, read it on the host as an authorised administrator and keep the result with the report as separate evidence; do not widen its permissions.",
+      "verification": "The limitation stays until a version of ISEDRAF has a fixed operation for this source.",
+      "verify_next": "Read this source on the host as an authorised administrator.",
+      "limits_impact": "Nothing in this source was observed; absence of a record in it is not established."
+    },
+    "IO_ERROR": {
+      "reasoning": "The source or tool is present, and reading or running it did not complete. The recorded reason says what is known; the cause is not established.",
+      "action_prerequisites": "Read or run the same source on the host and see whether it fails there too.",
+      "verification": "A later run lists the source as read, or names a different reason.",
+      "verify_next": "Run or read this source on the host and compare what happens with the recorded reason.",
+      "limits_impact": "A failure of the read says nothing about the setting itself."
+    },
+    "TRUNCATED": {
+      "reasoning": "The source is larger than the fixed limit of the collector, so only its first part was read.",
+      "action_prerequisites": "Find out why the source is that large; the limit protects the host and is not raised for one source.",
+      "verification": "A later run reads the whole source once it is within the limit.",
+      "verify_next": "Check the size of this source on the host.",
+      "limits_impact": "What lies after the limit was not observed; absence of a record there is not established."
+    }
+  },
+  "sections": {
+    "inventory": {"problem": "Host and platform inventory: operating system, kernel, hardware, storage, network and time as the host reports them.",
+      "related": ["/etc/os-release", "/proc", "/sys"], "commands": ["ADDRESSES", "MOUNT_TABLE"],
+      "verify_next": "Read the reason of each inventory area named above, then read the missing value on the host with a read-only command.", "suggested_role": "SYSTEM_ADMINISTRATOR"},
+    "time": {"problem": "Time synchronization: whether the clock that orders recorded events is synchronized, and by which mechanism.",
+      "related": ["timedatectl", "systemd-timesyncd, chronyd or ntpd"], "commands": ["TIME_STATUS"],
+      "verify_next": "Ask the time service itself, on the host, whether it is synchronized and with which source.", "suggested_role": "SYSTEM_ADMINISTRATOR"},
+    "auditsys": {"problem": "Linux audit subsystem: the declared configuration under /etc/audit and, in later versions, what the kernel holds and records.",
+      "related": ["/etc/audit", "auditd.service"], "commands": ["AUDIT_DIRECTORY", "AUDITD_SERVICE", "AUDIT_KERNEL_STATUS", "AUDIT_KERNEL_RULES"],
+      "verify_next": "Look at the kernel audit status and the loaded rules on the host.", "suggested_role": "SECURITY_OFFICER"},
+    "accounts": {"problem": "Local accounts and groups: who can log in, with which UID, and how their passwords are stored and aged.",
+      "related": ["/etc/passwd", "/etc/group", "/etc/shadow"], "commands": ["SHADOW_PERMISSIONS", "FULL_AUDIT"],
+      "verify_next": "Check who may read the local shadow file, and whether this run was a Full Audit.", "suggested_role": "IDENTITY_ADMINISTRATOR"},
+    "nss": {"problem": "Name service configuration: which sources besides the local files define accounts and groups.",
+      "related": ["/etc/nsswitch.conf"], "commands": ["NSSWITCH_IDENTITY"],
+      "verify_next": "Read the passwd, group and shadow lines of nsswitch.conf.", "suggested_role": "IDENTITY_ADMINISTRATOR"},
+    "hostname": {"problem": "Host name: the declared and the active name of the host.",
+      "related": ["/etc/hostname"], "commands": ["HOSTNAME_STATUS"],
+      "verify_next": "Compare the declared host name with the active one.", "suggested_role": "SYSTEM_ADMINISTRATOR"},
+    "mounts": {"problem": "Mounts: declared and active file systems and their protection options.",
+      "related": ["/etc/fstab", "/proc/1/mountinfo"], "commands": ["MOUNT_TABLE", "PID1_MOUNTS"],
+      "verify_next": "Compare the active mounts of the host with the entries of fstab.", "suggested_role": "SYSTEM_ADMINISTRATOR"},
+    "ssh": {"problem": "SSH server configuration: the declared configuration files of the SSH daemon and their includes.",
+      "related": ["/etc/ssh/sshd_config", "/etc/ssh/sshd_config.d", "sshd.service"], "commands": ["SSHD_FILES", "SSHD_EFFECTIVE", "FULL_AUDIT"],
+      "verify_next": "Check the effective SSH daemon configuration on the host, and whether this run was a Full Audit.", "suggested_role": "SYSTEM_ADMINISTRATOR"},
+    "pam": {"problem": "PAM: the authentication stacks each service declares.",
+      "related": ["/etc/pam.d"], "commands": ["PAM_NULLOK"],
+      "verify_next": "Read the PAM file named in the reason.", "suggested_role": "SYSTEM_ADMINISTRATOR"},
+    "sudo": {"problem": "sudo: the local policy that lets accounts run commands as another user, usually root.",
+      "related": ["/etc/sudoers", "/etc/sudoers.d"], "commands": ["SUDOERS_FILES", "SUDOERS_SYNTAX", "FULL_AUDIT"],
+      "verify_next": "Check the sudo policy files and their syntax, and whether this run was a Full Audit.", "suggested_role": "SECURITY_OFFICER"},
+    "authorizedkeys": {"problem": "SSH authorized keys: the public keys that let someone log in to an account without its password.",
+      "related": ["AuthorizedKeysFile declaration", "~/.ssh/authorized_keys of each account"], "commands": ["AUTHORIZED_KEYS_DECLARATION", "FULL_AUDIT"],
+      "verify_next": "Find out which key files the SSH daemon reads, and look at the files of the accounts that can log in.", "suggested_role": "IDENTITY_ADMINISTRATOR"},
+    "loginpolicy": {"problem": "Login policy: password hashing, quality, lockout and session limits as the local files declare them.",
+      "related": ["/etc/login.defs", "/etc/security/pwquality.conf", "/etc/security/faillock.conf", "/etc/security/limits.conf"], "commands": ["LOGIN_DEFS_ENCRYPT", "PWQUALITY_FILE"],
+      "verify_next": "Read the login policy file named in the reason.", "suggested_role": "SECURITY_OFFICER"}
+  },
+  "criteria": {
+    "ISE-ACCOUNT-001": {"sections": ["accounts", "nss"],
+      "problem": "An account other than root may have UID 0 in the local passwd file. Every name with UID 0 acts with full control of the host, and its actions are recorded as UID 0.",
+      "related": ["/etc/passwd"], "commands": ["EXPLAIN_ISE_ACCOUNT_001", "PASSWD_UID0", "NSSWITCH_IDENTITY"],
+      "prerequisites": "Find out which process, service or person uses each additional UID 0 entry before changing it.",
+      "verify_next": "List every local account with UID 0 and find out what each name other than root is used for.",
+      "suggested_role": "IDENTITY_ADMINISTRATOR"},
+    "ISE-ACCOUNT-002": {"sections": ["accounts", "nss", "pam"],
+      "problem": "A local account may have an empty password field in the shadow file. Whether such an account can log in without a password depends on the PAM stack.",
+      "related": ["/etc/shadow", "/etc/pam.d"], "commands": ["EXPLAIN_ISE_ACCOUNT_002", "SHADOW_PERMISSIONS", "PAM_NULLOK", "FULL_AUDIT"],
+      "prerequisites": "Identify the owner of each affected account and whether a service depends on it.",
+      "verify_next": "Check whether each named account is still needed, and whether a PAM line with nullok would let it log in without a password.",
+      "suggested_role": "IDENTITY_ADMINISTRATOR"},
+    "ISE-ACCOUNT-003": {"sections": ["accounts", "nss"],
+      "problem": "Several names in the local passwd file may share one UID, so file ownership and recorded actions cannot be told apart between them.",
+      "related": ["/etc/passwd"], "commands": ["EXPLAIN_ISE_ACCOUNT_003", "PASSWD_DUPLICATE_UID"],
+      "prerequisites": "Find the files each name owns before giving any of them a different UID.",
+      "verify_next": "List the names that share each UID and check which files and services each of them uses.",
+      "suggested_role": "IDENTITY_ADMINISTRATOR"},
+    "ISE-ACCOUNT-004": {"sections": ["accounts", "nss"],
+      "problem": "A local password may be stored with the legacy MD5 scheme, which is fast to guess offline.",
+      "related": ["/etc/shadow", "/etc/login.defs"], "commands": ["EXPLAIN_ISE_ACCOUNT_004", "SHADOW_PERMISSIONS", "LOGIN_DEFS_ENCRYPT", "FULL_AUDIT"],
+      "prerequisites": "Confirm the hashing method new passwords get before asking account owners to change their passwords.",
+      "verify_next": "Check which hashing method new passwords get today, then find out when each named account last changed its password.",
+      "suggested_role": "IDENTITY_ADMINISTRATOR"},
+    "ISE-ACCOUNT-005": {"sections": ["accounts", "nss"],
+      "problem": "Several names in the local group file may share one GID, so group ownership cannot be told apart between them.",
+      "related": ["/etc/group"], "commands": ["EXPLAIN_ISE_ACCOUNT_005", "GROUP_DUPLICATE_GID"],
+      "prerequisites": "Find the files each group owns before giving any of them a different GID.",
+      "verify_next": "List the group names that share each GID and check which files each of them owns.",
+      "suggested_role": "IDENTITY_ADMINISTRATOR"},
+    "ISE-ACCOUNT-006": {"sections": ["accounts", "nss"],
+      "problem": "A local account's minimum password age may be above its maximum, so the account cannot change its password within the period in which it must.",
+      "related": ["/etc/shadow"], "commands": ["EXPLAIN_ISE_ACCOUNT_006", "SHADOW_PERMISSIONS", "FULL_AUDIT"],
+      "prerequisites": "Find out which ageing policy is intended for the account before changing its ageing fields.",
+      "verify_next": "Compare the minimum and maximum password age of each named account with the ageing policy you intend.",
+      "suggested_role": "IDENTITY_ADMINISTRATOR"},
+    "ISE-AUTH-001": {"sections": ["loginpolicy"],
+      "problem": "The password hashing method login.defs declares may be MD5 or DES, which tools that read it then use for new passwords.",
+      "related": ["/etc/login.defs", "/etc/pam.d"], "commands": ["EXPLAIN_ISE_AUTH_001", "LOGIN_DEFS_ENCRYPT"],
+      "prerequisites": "Check which hashing options pam_unix uses, because PAM, not login.defs, sets the method for most password changes.",
+      "verify_next": "Check the method login.defs declares and, separately, the hashing option of pam_unix, which decides for most password changes.",
+      "suggested_role": "SECURITY_OFFICER"},
+    "ISE-PRIV-001": {"sections": ["sudo"],
+      "problem": "The local sudo policy may let an account run every command as root without authenticating.",
+      "related": ["/etc/sudoers", "/etc/sudoers.d"], "commands": ["EXPLAIN_ISE_PRIV_001", "SUDOERS_FILES", "SUDOERS_SYNTAX", "FULL_AUDIT"],
+      "prerequisites": "Find out which automation depends on the rule before narrowing it, and keep a root console open while sudo policy is changed.",
+      "verify_next": "Open the named sudo rule and find out which person or automation uses it.",
+      "suggested_role": "SECURITY_OFFICER"},
+    "ISE-PRIV-002": {"sections": ["sudo"],
+      "problem": "A sudo Defaults line may switch authentication off for the accounts it applies to.",
+      "related": ["/etc/sudoers", "/etc/sudoers.d"], "commands": ["EXPLAIN_ISE_PRIV_002", "SUDOERS_FILES", "SUDOERS_SYNTAX", "FULL_AUDIT"],
+      "prerequisites": "Find out which automation depends on the Defaults line before removing it, and keep a root console open while sudo policy is changed.",
+      "verify_next": "Open the named Defaults line and find out which rules and automation it affects.",
+      "suggested_role": "SECURITY_OFFICER"},
+    "ISE-SSH-001": {"sections": ["ssh"],
+      "problem": "The SSH daemon's effective global configuration may accept accounts with empty passwords (PermitEmptyPasswords).",
+      "related": ["/etc/ssh/sshd_config", "/etc/ssh/sshd_config.d", "sshd.service"], "commands": ["EXPLAIN_ISE_SSH_001", "SSHD_EFFECTIVE", "FULL_AUDIT"],
+      "prerequisites": "Keep a second session or console open and test the configuration with sshd -t before any reload.",
+      "verify_next": "Check the effective value with sshd -T, then find the file and line that sets it.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"},
+    "ISE-SSH-002": {"sections": ["ssh"],
+      "problem": "The SSH daemon's effective global configuration may skip its ownership and permission checks of user files (StrictModes).",
+      "related": ["/etc/ssh/sshd_config", "/etc/ssh/sshd_config.d", "sshd.service"], "commands": ["EXPLAIN_ISE_SSH_002", "SSHD_EFFECTIVE", "FULL_AUDIT"],
+      "prerequisites": "Check that no account relies on loose permissions of its home or key files, and keep a second session open before any reload.",
+      "verify_next": "Check the effective value with sshd -T, then check the ownership and mode of home directories and key files.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"},
+    "ISE-SSH-003": {"sections": ["ssh"],
+      "problem": "The SSH daemon's effective global configuration may allow root to log in directly (PermitRootLogin).",
+      "related": ["/etc/ssh/sshd_config", "/etc/ssh/sshd_config.d", "sshd.service"], "commands": ["EXPLAIN_ISE_SSH_003", "SSHD_EFFECTIVE", "FULL_AUDIT"],
+      "prerequisites": "Make sure administrators have another way in, such as a named account with sudo or a console, before restricting root login.",
+      "verify_next": "Check the effective value with sshd -T, then find out who logs in as root and by which method.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"},
+    "ISE-SSH-004": {"sections": ["ssh"],
+      "problem": "The SSH daemon's effective global configuration may accept host-based authentication, which trusts other hosts' identity for user logins.",
+      "related": ["/etc/ssh/sshd_config", "/etc/ssh/sshd_config.d", "sshd.service"], "commands": ["EXPLAIN_ISE_SSH_004", "SSHD_EFFECTIVE", "FULL_AUDIT"],
+      "prerequisites": "Find out whether any cluster or batch system relies on host-based authentication before switching it off.",
+      "verify_next": "Check the effective value with sshd -T, then look for host trust files and for software that relies on them.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"},
+    "ISE-SSH-005": {"sections": ["ssh"],
+      "problem": "The SSH daemon's effective global configuration may honour users' .rhosts and .shosts files in host-based authentication (IgnoreRhosts).",
+      "related": ["/etc/ssh/sshd_config", "/etc/ssh/sshd_config.d", "sshd.service"], "commands": ["EXPLAIN_ISE_SSH_005", "SSHD_EFFECTIVE", "FULL_AUDIT"],
+      "prerequisites": "Find out whether any user relies on such trust files before changing the setting.",
+      "verify_next": "Check the effective value with sshd -T, then look for .rhosts and .shosts files in home directories.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"},
+    "ISE-STORAGE-001": {"sections": ["mounts"],
+      "problem": "/dev/shm may be mounted without nosuid in the host's mount table, so a set-user-ID program placed there could run with its owner's rights.",
+      "related": ["/dev/shm", "/etc/fstab", "/proc/1/mountinfo"], "commands": ["EXPLAIN_ISE_STORAGE_001", "SHM_MOUNT", "PID1_MOUNTS", "FULL_AUDIT"],
+      "prerequisites": "Check whether any application needs set-user-ID programs in shared memory, and plan the change for a maintenance window.",
+      "verify_next": "Check the options of /dev/shm that are in effect now, then find what mounts it (fstab or a systemd unit).",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"},
+    "ISE-STORAGE-002": {"sections": ["mounts"],
+      "problem": "/dev/shm may be mounted without nodev in the host's mount table, so a device file placed there would be honoured.",
+      "related": ["/dev/shm", "/etc/fstab", "/proc/1/mountinfo"], "commands": ["EXPLAIN_ISE_STORAGE_002", "SHM_MOUNT", "PID1_MOUNTS", "FULL_AUDIT"],
+      "prerequisites": "Check whether any application creates device files in shared memory, and plan the change for a maintenance window.",
+      "verify_next": "Check the options of /dev/shm that are in effect now, then find what mounts it (fstab or a systemd unit).",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"},
+    "ISE-LOG-001": {"sections": ["auditsys"],
+      "problem": "The kernel reports that auditing is off, so audit rules produce no record.",
+      "related": ["auditd.service", "/proc/cmdline"], "commands": ["EXPLAIN_ISE_LOG_001", "AUDIT_KERNEL_STATUS", "AUDITD_SERVICE", "FULL_AUDIT"],
+      "prerequisites": "Decide which events this host has to record and how much disk space the log may use before auditing is turned on.",
+      "verify_next": "Check the kernel audit status now, and look for audit=0 on the kernel command line.",
+      "suggested_role": "SECURITY_OFFICER"},
+    "ISE-LOG-002": {"sections": ["auditsys"],
+      "problem": "The audit rules declared on disk and the rules loaded in the kernel are not the same.",
+      "related": ["/etc/audit/audit.rules", "/etc/audit/rules.d"], "commands": ["EXPLAIN_ISE_LOG_002", "AUDIT_KERNEL_RULES", "AUDIT_DIRECTORY", "FULL_AUDIT"],
+      "prerequisites": "Find out which side is intended before loading rules; when the configuration is locked, plan a reboot.",
+      "verify_next": "Compare the loaded rules with the rule files on disk, and find out which side is intended.",
+      "suggested_role": "SECURITY_OFFICER"},
+    "ISE-LOG-003": {"sections": ["auditsys"],
+      "problem": "The kernel is set to say nothing when it cannot deliver an audit record.",
+      "related": ["/etc/audit/rules.d"], "commands": ["EXPLAIN_ISE_LOG_003", "AUDIT_KERNEL_STATUS", "FULL_AUDIT"],
+      "prerequisites": "Decide with the service owner whether a message is enough or the system has to stop; stopping affects availability.",
+      "verify_next": "Check the failure mode the kernel holds now, then find the rule line that sets it.",
+      "suggested_role": "SECURITY_OFFICER"},
+    "ISE-LOG-004": {"sections": ["auditsys"],
+      "problem": "Audit records are not received by a running audit daemon that writes a local log.",
+      "related": ["/etc/audit/auditd.conf", "auditd.service"], "commands": ["EXPLAIN_ISE_LOG_004", "AUDIT_KERNEL_STATUS", "AUDITD_SERVICE", "FULL_AUDIT"],
+      "prerequisites": "Check whether this host sends its records elsewhere by design, and reserve disk space for the log.",
+      "verify_next": "Check whether the audit daemon runs and whether its configuration writes a local log.",
+      "suggested_role": "SECURITY_OFFICER"},
+    "ISE-LOG-005": {"sections": ["auditsys"],
+      "problem": "The kernel counted audit records that it could not deliver.",
+      "related": ["/etc/audit/rules.d"], "commands": ["EXPLAIN_ISE_LOG_005", "AUDIT_KERNEL_STATUS", "FULL_AUDIT"],
+      "prerequisites": "Find the cause first, for example a small backlog limit or a slow log disk; a counter reset hides the evidence.",
+      "verify_next": "Check the counter again, and look at the backlog limit and the speed of the log disk.",
+      "suggested_role": "SECURITY_OFFICER"},
+    "ISE-SSH-006": {
+      "sections": [
+        "ssh"
+      ],
+      "problem": "A user may be able to set environment variables for an SSH session (PermitUserEnvironment).",
+      "related": [
+        "/etc/ssh/sshd_config",
+        "/etc/ssh/sshd_config.d",
+        "sshd.service"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_SSH_006",
+        "SSHD_EFFECTIVE",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Find out which users rely on variables set in their SSH files.",
+      "verify_next": "Check which accounts are limited to one command or a restricted shell: the setting matters most for them.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"
+    },
+    "ISE-SSH-007": {
+      "sections": [
+        "ssh"
+      ],
+      "problem": "A connection that never logs in may be kept open without a time limit (LoginGraceTime).",
+      "related": [
+        "/etc/ssh/sshd_config",
+        "/etc/ssh/sshd_config.d",
+        "sshd.service"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_SSH_007",
+        "SSHD_EFFECTIVE",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Find out whether the value 0 was set on purpose to work around a fault in an older version.",
+      "verify_next": "Check the installed version of the SSH server and who set the value.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"
+    },
+    "ISE-SSH-008": {
+      "sections": [
+        "ssh"
+      ],
+      "problem": "The SSH daemon may not write its messages about logins (LogLevel).",
+      "related": [
+        "/etc/ssh/sshd_config",
+        "/etc/ssh/sshd_config.d",
+        "sshd.service"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_SSH_008",
+        "SSHD_EFFECTIVE",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Make sure the log has room for the extra messages.",
+      "verify_next": "Look in the system log for the last login messages of the SSH daemon and note the period without them.",
+      "suggested_role": "SECURITY_OFFICER"
+    },
+    "ISE-SSH-009": {
+      "sections": [
+        "ssh"
+      ],
+      "problem": "Accounts may be reachable over SSH by guessing a password (PasswordAuthentication).",
+      "related": [
+        "/etc/ssh/sshd_config",
+        "/etc/ssh/sshd_config.d",
+        "sshd.service"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_SSH_009",
+        "SSHD_EFFECTIVE",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Make sure every person who needs access has a working key before password login is turned off.",
+      "verify_next": "Check from which networks the SSH port can be reached and who still logs in with a password.",
+      "suggested_role": "SECURITY_OFFICER"
+    },
+    "ISE-SSH-010": {
+      "sections": [
+        "ssh"
+      ],
+      "problem": "The SSH daemon may offer ciphers with known weaknesses.",
+      "related": [
+        "/etc/ssh/sshd_config",
+        "/etc/ssh/sshd_config.d",
+        "sshd.service"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_SSH_010",
+        "SSHD_EFFECTIVE",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Find out whether an old client still needs one of the listed ciphers.",
+      "verify_next": "Find where the Ciphers list is set: in the SSH files or in a system-wide cryptographic policy.",
+      "suggested_role": "SECURITY_OFFICER"
+    },
+    "ISE-SSH-011": {
+      "sections": [
+        "ssh"
+      ],
+      "problem": "The SSH daemon may offer message authentication built on MD5 or shortened tags.",
+      "related": [
+        "/etc/ssh/sshd_config",
+        "/etc/ssh/sshd_config.d",
+        "sshd.service"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_SSH_011",
+        "SSHD_EFFECTIVE",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Find out whether an old client still needs one of the listed algorithms.",
+      "verify_next": "Find where the MACs list is set: in the SSH files or in a system-wide cryptographic policy.",
+      "suggested_role": "SECURITY_OFFICER"
+    },
+    "ISE-SSH-012": {
+      "sections": [
+        "ssh"
+      ],
+      "problem": "The SSH daemon may offer a key exchange that a strong attacker can break.",
+      "related": [
+        "/etc/ssh/sshd_config",
+        "/etc/ssh/sshd_config.d",
+        "sshd.service"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_SSH_012",
+        "SSHD_EFFECTIVE",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Find out whether an old client still needs one of the listed algorithms.",
+      "verify_next": "Find where the KexAlgorithms list is set: in the SSH files or in a system-wide cryptographic policy.",
+      "suggested_role": "SECURITY_OFFICER"
+    },
+    "ISE-AUTH-002": {
+      "sections": [
+        "pam",
+        "loginpolicy"
+      ],
+      "problem": "The PAM stack that SSH logins use may not lock an account after repeated failed logins.",
+      "related": [
+        "/etc/pam.d/sshd",
+        "/etc/security/faillock.conf"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_AUTH_002",
+        "PAM_LOCKOUT"
+      ],
+      "prerequisites": "Decide whether lockout is wanted at all: it can also be used to keep people out. Keep a root session open while PAM files change.",
+      "verify_next": "Check whether password login over SSH is possible at all, and whether another tool limits guessing.",
+      "suggested_role": "IDENTITY_ADMINISTRATOR"
+    },
+    "ISE-AUTH-003": {
+      "sections": [
+        "pam",
+        "loginpolicy"
+      ],
+      "problem": "Nothing in the PAM stack may check the strength of a new password.",
+      "related": [
+        "/etc/pam.d/passwd",
+        "/etc/security/pwquality.conf"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_AUTH_003",
+        "PAM_QUALITY",
+        "PWQUALITY_FILE"
+      ],
+      "prerequisites": "Find out whether local passwords are used on this host or a directory service checks them.",
+      "verify_next": "List the accounts that have a local password, then read the password lines of the PAM files.",
+      "suggested_role": "IDENTITY_ADMINISTRATOR"
+    },
+    "ISE-AUTH-004": {
+      "sections": [
+        "loginpolicy"
+      ],
+      "problem": "The default mask for new files may leave them writable by other users.",
+      "related": [
+        "/etc/login.defs",
+        "/etc/profile"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_AUTH_004",
+        "LOGIN_DEFS_UMASK"
+      ],
+      "prerequisites": "Check whether each user has a private group and whether shared directories rely on group write permission.",
+      "verify_next": "Compare the declared mask with the one a new login session has, which the umask command prints.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"
+    },
+    "ISE-PRIV-003": {
+      "sections": [
+        "sudo"
+      ],
+      "problem": "A sudo rule may grant every command and only appear to exclude some.",
+      "related": [
+        "/etc/sudoers",
+        "/etc/sudoers.d"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_PRIV_003",
+        "SUDOERS_FILES",
+        "SUDOERS_SYNTAX",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Ask what the person needs to run, so that the rule can list those commands instead.",
+      "verify_next": "Read the rule at the file and line shown and treat the user as able to run every command.",
+      "suggested_role": "SECURITY_OFFICER"
+    },
+    "ISE-PRIV-004": {
+      "sections": [
+        "sudo"
+      ],
+      "problem": "Commands run through sudo may share the terminal of the user who started them.",
+      "related": [
+        "/etc/sudoers",
+        "/etc/sudoers.d"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_PRIV_004",
+        "SUDOERS_FILES",
+        "SUDOERS_SYNTAX",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Check that no unattended job depends on sudo without a terminal.",
+      "verify_next": "Find the version of sudo and read in its manual what use_pty is when it is not set.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"
+    },
+    "ISE-STORAGE-003": {
+      "sections": [
+        "mounts"
+      ],
+      "problem": "/tmp may be mounted without nosuid, so a set-user-ID program there would run with its owner's privileges.",
+      "related": [
+        "/etc/fstab",
+        "tmp.mount"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_STORAGE_003",
+        "TMP_MOUNT",
+        "PID1_MOUNTS",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Check that no installed software relies on such files there.",
+      "verify_next": "Check the options of /tmp in the host's mount table and find where they are declared.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"
+    },
+    "ISE-STORAGE-004": {
+      "sections": [
+        "mounts"
+      ],
+      "problem": "/tmp may be mounted without nodev, so a device file there would give access to the device.",
+      "related": [
+        "/etc/fstab",
+        "tmp.mount"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_STORAGE_004",
+        "TMP_MOUNT",
+        "PID1_MOUNTS",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Check that no installed software relies on such files there.",
+      "verify_next": "Check the options of /tmp in the host's mount table and find where they are declared.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"
+    },
+    "ISE-STORAGE-005": {
+      "sections": [
+        "mounts"
+      ],
+      "problem": "/var/tmp may be mounted without nosuid, so a set-user-ID program there would run with its owner's privileges.",
+      "related": [
+        "/etc/fstab",
+        "/var/tmp"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_STORAGE_005",
+        "VAR_TMP_MOUNT",
+        "PID1_MOUNTS",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Check that no installed software relies on such files there.",
+      "verify_next": "Check the options of /var/tmp in the host's mount table and find where they are declared.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"
+    },
+    "ISE-STORAGE-006": {
+      "sections": [
+        "mounts"
+      ],
+      "problem": "/var/tmp may be mounted without nodev, so a device file there would give access to the device.",
+      "related": [
+        "/etc/fstab",
+        "/var/tmp"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_STORAGE_006",
+        "VAR_TMP_MOUNT",
+        "PID1_MOUNTS",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Check that no installed software relies on such files there.",
+      "verify_next": "Check the options of /var/tmp in the host's mount table and find where they are declared.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"
+    },
+    "ISE-ACCOUNT-007": {
+      "sections": [
+        "accounts",
+        "nss"
+      ],
+      "problem": "A local account may have a primary group number that no local group carries.",
+      "related": [
+        "/etc/passwd",
+        "/etc/group"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_ACCOUNT_007",
+        "GROUP_FILES_CHECK",
+        "NSSWITCH_IDENTITY"
+      ],
+      "prerequisites": "Find out whether a directory service supplies the group before creating or changing one.",
+      "verify_next": "Look the group number up with the system's own name service, then list the files that carry it.",
+      "suggested_role": "IDENTITY_ADMINISTRATOR"
+    },
+    "ISE-ACCOUNT-008": {
+      "sections": [
+        "accounts",
+        "nss"
+      ],
+      "problem": "A local group may list a member that is not a local account.",
+      "related": [
+        "/etc/group",
+        "/etc/passwd"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_ACCOUNT_008",
+        "GROUP_FILES_CHECK",
+        "NSSWITCH_IDENTITY"
+      ],
+      "prerequisites": "Find out whether a directory service supplies the name before taking it out of the group.",
+      "verify_next": "Look each listed name up with the system's own name service and check which access the group gives.",
+      "suggested_role": "IDENTITY_ADMINISTRATOR"
+    },
+    "ISE-TIME-001": {
+      "sections": [
+        "time"
+      ],
+      "problem": "The clock of this host may not follow a time source.",
+      "related": [
+        "chronyd.service",
+        "systemd-timesyncd.service"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_TIME_001",
+        "TIME_STATUS"
+      ],
+      "prerequisites": "Find out which time service this host is meant to use and which servers it can reach.",
+      "verify_next": "Ask again some minutes after a start, then check that the configured time servers can be reached.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"
+    },
+    "ISE-LOG-006": {
+      "sections": [
+        "auditsys"
+      ],
+      "problem": "The audit trail may stop when the log disk is full.",
+      "related": [
+        "/etc/audit/auditd.conf",
+        "auditd.service"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_LOG_006",
+        "AUDITD_DISK_FULL",
+        "AUDITD_SERVICE",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Decide whether this host should stop, or lose its oldest records, when the log disk is full.",
+      "verify_next": "Read disk_full_action in the daemon's configuration and check how much space the log's file system has left.",
+      "suggested_role": "SECURITY_OFFICER"
+    }
+  }
+}

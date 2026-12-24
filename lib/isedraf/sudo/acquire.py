@@ -36,7 +36,7 @@
 """Sudoers acquisition: include graph, file metadata, declared policy records."""
 import os
 
-from .. import coverage, fixedop, hostio, hostpath, textbytes
+from .. import coverage, hostio, hostpath, textbytes
 from ..shared import bounded, filemeta, include_graph, result
 from ..supervisor import frame, protocol
 from . import model, sources
@@ -105,13 +105,13 @@ class SudoersIncludes(include_graph.Adapter):
             self.root, os.path.join(os.path.dirname(parent), target))
 
     def directives(self, text, path):
-        for number, raw in enumerate(text.splitlines(), start=1):
-            line = raw.strip()
+        for number, raw in enumerate(textbytes.lines(text), start=1):
+            line = raw.strip(textbytes.BLANKS)
             if line.startswith("#includedir") or line.startswith("@includedir"):
-                target = line.split(None, 1)[1].strip() if " " in line else ""
+                target = (textbytes.words(line, 1, textbytes.BLANKS) + [""])[1]
                 yield number, line, self._directory(target, path), bool(target)
             elif line.startswith("#include") or line.startswith("@include"):
-                target = line.split(None, 1)[1].strip() if " " in line else ""
+                target = (textbytes.words(line, 1, textbytes.BLANKS) + [""])[1]
                 yield number, line, ([self._rebase(target, path)]
                                      if target else []), bool(target)
 
@@ -194,7 +194,7 @@ class SudoersIncludes(include_graph.Adapter):
             return []
         eligible = []
         for entry in self.tree["entries"]:
-            name = os.fsdecode(entry["name"])
+            name = hostio.name_text(entry["name"])
             path = os.path.join(directory, name)
             decodable = not textbytes.has_surrogates(name)
             self.observed_entries.append({"path": path if decodable else None,
@@ -234,7 +234,7 @@ class _FromFrame(object):
     def __init__(self, tree):
         self.items = {SURFACE_ROOT: tree["root"]}
         for entry in tree["entries"]:
-            self.items[os.path.join(SURFACE_DIRECTORY, os.fsdecode(entry["name"]))] = entry
+            self.items[os.path.join(SURFACE_DIRECTORY, hostio.name_text(entry["name"]))] = entry
         self.listed = tree["listing"]["acquisition_outcome"] == frame.READ_OK
         self.outside = []
 

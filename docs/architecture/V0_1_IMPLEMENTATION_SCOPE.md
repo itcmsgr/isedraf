@@ -275,6 +275,11 @@ product contract, not console polish, and is implemented in the prototype.
 section hashes and delta. An unclassified field is a schema and CI failure. `collection_status` and
 `confidence` are `PROVENANCE`; `effective_sudo_assessment` is `DERIVED`.
 
+**Amended for v0.9 by D-140.** The field classes of the `mounts`, `authorizedkeys` and `time` sections
+are the tables of `lib/isedraf/baseline/parts.py` (`FSTAB`, `MOUNTINFO`, `AUTHORIZED_KEY`,
+`TIME_DIRECTIVE`). All four serve the comparison of two runs; `FSTAB` also classifies the tracked part
+`mounts.declared`. No state hash of a snapshot and no baseline approved before v0.9 depends on them.
+
 **SCOPE-046 (D-102) SHALL** Annotation alone is insufficient, because it cannot catch a **mis**-annotation.
 The **empirical invariant** is release-blocking: N idle runs on an unchanged host produce byte-identical
 canonical section state and byte-identical section hashes, asserted **per section**, naming any field that
@@ -364,6 +369,23 @@ untracking. Its `profile_hash`, one `BL-000001` and the `DELTA-007` section stat
 vectors (`NORM-039`) in `test-vectors/v04/v1/`, computed by a reference that does not import the engine;
 the classification tables are the one input read from the domain models.
 
+**Amended for v0.9 by D-140.** The release ships a second profile in the same object shape, used for
+new approvals only:
+
+```json
+{"optional_sections":["auditsys.declared","mounts.declared","sudo"],"profile_id":"v0.9-default-1",
+"profile_version":1,"required_sections":["accounts","host_identity","loginpolicy","pam","ssh"],
+"tracked_sections":["accounts","host_identity","loginpolicy","pam","ssh"]}
+```
+
+The object's `tracked_sections` is the minimum every baseline under it tracks; `BASE-027` adds the
+optional parts the approved snapshot holds. A dotted name is one part of a section, with its own
+collection status and state (`DELTA-007` as amended). `v0.4-default-1` stays packaged and unchanged. A
+baseline approved under it keeps that profile, its four sections and its meaning, and is never re-read
+under another profile. There is still no `--profile`, no profile editor and no untracking. The golden
+vectors of the new `profile_hash`, one revision under it and the new state objects ship with the code
+that admits it (`NORM-039`).
+
 **SCOPE-074 (owner directive, U-06) SHALL** The W1 baseline revision is the minimal form:
 
 ```text
@@ -401,7 +423,8 @@ A release-blocking test SHALL NOT rest on a `SHOULD`. Assigned to W4.
 **SCOPE-062 (R-15, NEW) SHALL** Acceptance test 11 reads: no writes outside `/var/lib/isedraf` **except**
 journald-mediated log records (required by `EXEC-005`) and systemd transient-unit runtime state under
 `/run/systemd`. The diff is filtered to that allowlist, which is justified in the test. As previously
-written the test was false by construction against the architecture's own requirements.
+written the test was false by construction against the architecture's own requirements. The run log of
+`STORE-025` (`D-141`) lies inside the state root and is not an exception to this rule.
 
 **SCOPE-063 (R-17, NEW) SHALL** `EVID-013`'s composite anchors carry an explicit table: each anchor, its
 weight, its stability class, and thresholds producing exactly one of `SAME_HOST`,

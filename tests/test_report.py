@@ -34,9 +34,9 @@ ROOT = pathlib.Path(
     subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
 sys.path.insert(0, str(ROOT / "lib"))
 
-from isedraf import canonical, cli, inventory, report, stateroot      # noqa: E402
+from isedraf import canonical, cli, report      # noqa: E402
 from isedraf.inventory import model as inventory_model                # noqa: E402
-from isedraf.report import artifact, model as report_model, profile, render  # noqa: E402
+from isedraf.report import artifact, profile, render  # noqa: E402
 
 PROFILE = {
     "prepared_by": "A. Reviewer", "role": "Infrastructure Security Engineer",

@@ -47,7 +47,7 @@ def root_forms(outer):
     """The invocations outer.main admits under root: `audit` and the three route constants."""
     import inspect
     source = inspect.getsource(outer.main)
-    forms = (set(outer.REPORT_INVOCATIONS) | set(outer.LIST_INVOCATIONS)
+    forms = (set(outer.REPORT_FORMS) | set(outer.LIST_INVOCATIONS)
              | {outer.EVALUATE_INVOCATION, outer.BASELINE_INVOCATION})
     if 'list(argv) != ["audit"]' in source:
         forms.add(("audit",))
@@ -166,6 +166,11 @@ def check_help(table, user_route, root_route, outer_source, refusal, launcher_te
         if first < 0 or (0 <= at < first):
             problems.append("outer.main does not answer the help forms before %s" % later)
     for form in [f for r in table.COMMANDS for f in r["sudo_forms"]]:
+        if "--since" in form or "--sanitized" in form:       # one line names each (D-140)
+            for word in set(form) & {"--since", "--sanitized"}:
+                if word + " " not in refusal:
+                    problems.append("the root refusal does not name %s" % word)
+            continue
         if form[-1].startswith("--"):
             continue
         if "sudo isedraf %s " % " ".join(form) not in refusal:
@@ -192,7 +197,7 @@ def _parser_selects(cli):
 
 # D-129 D1: every isedraf command shown in a shell block of the operator documents is a form the
 # command table implements (parsed by the real parser, an admitted root form, or a help form).
-DOCS = ("README.md", "docs/GETTING_STARTED.md", "docs/REPORT_GUIDE.md", "docs/EVIDENCE_MODEL.md",
+DOCS = ("README.md", "docs/INSTALL.md", "docs/GETTING_STARTED.md", "docs/REPORT_GUIDE.md", "docs/EVIDENCE_MODEL.md",
         "docs/AUDITOR_GUIDE.md", "docs/SECURITY_AND_LIMITATIONS.md")
 
 

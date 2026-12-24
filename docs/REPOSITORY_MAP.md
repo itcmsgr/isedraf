@@ -40,6 +40,7 @@ accepts the omission only there, and checks every other file in both trees (IQ-0
 
 | Path | Generator |
 |---|---|
+| `llms.txt`, `AI.txt` (project facts for AI tools, the same bytes) | `scripts/docs/ai_context.py` from `scripts/docs/ai_context.in` |
 | `docs/CURRENT_STATE.md` | `scripts/docs/current_state.py` *(PLANNED — not yet created)* |
 | `docs/development/requirements-trace.md` *(PLANNED — not yet created)* | `scripts/docs/requirements_trace.py` |
 | `docs/reference/CLI.md` *(PLANNED — not yet created)* | `scripts/docs/cli_reference.py` |

@@ -205,12 +205,12 @@ def contradictions():
 
 def counted():
     """Facts counted from the repository, never asserted."""
-    def count(cmd):
+    def lines(rel, wanted):
         try:
-            return int(subprocess.check_output(cmd, cwd=str(ROOT), shell=True,
-                                               text=True).strip())
-        except (subprocess.CalledProcessError, ValueError):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+        except OSError:
             return None
+        return sum(1 for line in text.splitlines() if wanted(line))
     gates = json.loads((ROOT / "scripts" / "ci" / "gate_coverage.json").read_text())
     return {
         "gates": len(gates["gates"]),
@@ -218,17 +218,18 @@ def counted():
         # indented inside a next_requires guard, so the page published 194 while the
         # harness executed 195. An undercount is a smaller lie than an overcount and
         # still a lie.
-        "injections": count(
-            "grep -cE '^[[:space:]]*inject ' scripts/ci/falsifiable.sh"),
-        "vector_cases": count("ls -d test-vectors/w1a/v1/*/ | wc -l"),
+        "injections": lines(
+            "scripts/ci/falsifiable.sh", lambda line: line.lstrip().startswith("inject ")),
+        "vector_cases": sum(
+            1 for p in (ROOT / "test-vectors" / "w1a" / "v1").glob("*") if p.is_dir()),
         # The PUBLISHED freeze set, deliberately - this page describes the published
         # project, and counting the engineering set would make the same page generate
         # two different numbers in two checkouts of the same commit. The full set is
         # one artifact larger; the extra one is internal and is listed in
         # docs/architecture/INTERNAL_RECORDS.md.
-        "frozen_artifacts": count(
-            "grep -c . docs/architecture/freeze/W1A_CORE_PUBLIC.sha256"),
-        "test_files": count("ls tests/test_*.py | wc -l"),
+        "frozen_artifacts": lines(
+            "docs/architecture/freeze/W1A_CORE_PUBLIC.sha256", bool),
+        "test_files": len(list((ROOT / "tests").glob("test_*.py"))),
     }
 
 

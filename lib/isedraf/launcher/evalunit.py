@@ -23,7 +23,6 @@
 # meta:binaries="setpriv,python3"
 # =============================================================================
 """AUTH-033: the root side of system-store evaluation."""
-import json
 import os
 import shutil
 import signal
@@ -32,6 +31,7 @@ import subprocess
 import sys
 
 from isedraf import ENGINE_VERSION, canonical, catalog, ids, ledger, stateroot, summary
+from isedraf import strictjson
 from isedraf.evaluate import record
 from isedraf.exitcodes import (OK, RUN_IN_PROGRESS, STATE_ROOT_UNUSABLE, USAGE_OR_ENGINE)
 from isedraf.launcher import engine, reportunit, store
@@ -87,7 +87,7 @@ def expected_identity(items, catalog_bytes, engine_version=ENGINE_VERSION):
     except (reportunit.Refused, reportunit.NoCommittedRun) as exc:
         raise Refused(str(exc))
     try:
-        envelope = json.loads(by_name["snapshots/%s/manifest.json" % sid].decode("utf-8"))
+        envelope = strictjson.loads(by_name["snapshots/%s/manifest.json" % sid], expect=None)
         manifest_hash = envelope["manifest_hash"]
         created_at = envelope["manifest_core"]["created_at"]
     except (ValueError, KeyError, TypeError, IndexError):
@@ -129,7 +129,7 @@ def check_answer(data, sid, the_key, evl_id, state_root_class=None):
     objects = {}
     for name, raw in out.items():
         try:
-            obj = json.loads(raw.decode("utf-8"))
+            obj = strictjson.loads(raw, expect=None)
         except (ValueError, UnicodeDecodeError):
             raise Refused("%s is not JSON" % name)
         if not isinstance(obj, dict) or canonical.canonical_bytes(obj) != raw:

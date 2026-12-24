@@ -119,6 +119,8 @@ class Completion(unittest.TestCase):
     def test_path_options_complete_paths_and_consume_their_value(self):
         open(os.path.join(self.home, "profile.json"), "w").close()
         self.assertIn("profile.json", self.complete("report", "--profile", "pro"))
+        self.assertIn("--from-json", self.complete("report", "--xlsx", "--"))
+        self.assertIn("profile.json", self.complete("report", "--xlsx", "--from-json", "pro"))
         self.assertEqual(self.complete("audit", "--root", ".lo"), [".local"])
         self.assertEqual(sorted(self.complete("report", "--profile", "x.json", "--h")),
                          ["--help", "--html"])

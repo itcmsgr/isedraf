@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "kind": "REFERENCE_ONLY",
+  "framework": "NIST-800-53",
+  "name": "NIST SP 800-53",
+  "version": "Revision 5, Release 5.2.0",
+  "source": "NIST SP 800-53 Revision 5, Security and Privacy Controls for Information Systems and Organizations",
+  "source_url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+  "mapping_version": "0.2 (draft)",
+  "mapping_date": "2026-12-23",
+  "review_status": "PROPOSED",
+  "scope": "twelve selected control and enhancement identifiers",
+  "out_of_scope": "every other control, enhancement, baseline and parameter",
+  "rights": {
+    "provenance": "Each identifier was found, and found not withdrawn, in NIST's own machine-readable catalog of Release 5.2.0 on 2026-12-22.",
+    "terms": "NIST states that works of its employees have no copyright protection within the United States, and grants a worldwide, royalty-free right to reprint works where it may hold foreign rights. The page was read through an automated summary on 2026-12-22.",
+    "unverified": [
+      "Whether NIST asks for a credit line when only identifiers are used."
+    ]
+  },
+  "notice": [
+    "NIST has not reviewed, certified or endorsed ISEDRAF or this mapping. The relationships are ISEDRAF's own and are not a NIST crosswalk."
+  ],
+  "items": [
+    {
+      "item": "AC-2",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-001",
+        "ISE-ACCOUNT-003",
+        "ISE-ACCOUNT-005",
+        "ISE-ACCOUNT-007",
+        "ISE-ACCOUNT-008"
+      ],
+      "areas": [
+        "accounts"
+      ],
+      "rationale": "Read together, the local account files show whether a user or group number is shared, whether a second name holds UID 0, whether the number of a primary group has no local group, and whether a group lists a name that is no local account. Accounts and groups from a directory service, and the person behind an account, are not observed.",
+      "confidence_note": "High. Identifier checked in the official catalog.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "AC-6",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-001",
+        "ISE-PRIV-001",
+        "ISE-PRIV-002",
+        "ISE-PRIV-003"
+      ],
+      "areas": [
+        "sudo"
+      ],
+      "rationale": "UID 0 held by root alone, and no declared sudo rule or default that gives root authority without authentication, are local signs of controlled administrator rights. A rule that grants every command except named ones is looked for too, because its user can step around the exception. Whether each right is needed or approved is not observed.",
+      "confidence_note": "High. Identifier checked in the official catalog.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "AC-17",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-SSH-001",
+        "ISE-SSH-003",
+        "ISE-SSH-004",
+        "ISE-SSH-005",
+        "ISE-SSH-006",
+        "ISE-SSH-009",
+        "ISE-SSH-010",
+        "ISE-SSH-011",
+        "ISE-SSH-012"
+      ],
+      "areas": [
+        "authorizedkeys",
+        "ssh"
+      ],
+      "rationale": "The global SSH settings show whether empty passwords, password login, direct root login and host-based trust are accepted, whether users may set variables for a session, and whether weak algorithms are offered. Values set for some connections, the algorithms a session used, second factors and other login services are not evaluated.",
+      "confidence_note": "High. Identifier checked in the official catalog.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "IA-2",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-001",
+        "ISE-ACCOUNT-003",
+        "ISE-SSH-001"
+      ],
+      "areas": [
+        "accounts",
+        "pam"
+      ],
+      "rationale": "A user number held by one name lets local activity be tied to one account, and the SSH setting shows whether an empty password is accepted. Who uses an account, and second factors, are not observed.",
+      "confidence_note": "High. Identifier checked in the official catalog.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "IA-4",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-003",
+        "ISE-ACCOUNT-005",
+        "ISE-ACCOUNT-007",
+        "ISE-ACCOUNT-008"
+      ],
+      "areas": [
+        "accounts"
+      ],
+      "rationale": "The criteria find user and group numbers that belong to more than one local name, primary group numbers without a local group, and names in a group that are no local account. The next holder of such a number or name would receive its access. How a number is assigned or used again over time is not observed.",
+      "confidence_note": "High. Identifier checked in the official catalog.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "IA-5",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-002",
+        "ISE-ACCOUNT-004",
+        "ISE-AUTH-001",
+        "ISE-AUTH-003"
+      ],
+      "areas": [
+        "authorizedkeys",
+        "loginpolicy",
+        "pam"
+      ],
+      "rationale": "The state of the stored local password fields and the declared hashing method show whether a field is empty or uses a legacy scheme. One criterion asks whether the stack that changes a password names a password quality module; whether the module works, and its limits, are not evaluated. Password length, reuse and issue are not evaluated.",
+      "confidence_note": "High. Identifier checked in the official catalog.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "IA-5(1)",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-002",
+        "ISE-ACCOUNT-004",
+        "ISE-AUTH-001",
+        "ISE-AUTH-003"
+      ],
+      "areas": [
+        "loginpolicy",
+        "pam"
+      ],
+      "rationale": "The state of the stored local password fields and the declared hashing method show whether a field is empty or uses a legacy scheme. One criterion asks whether the stack that changes a password names a password quality module; whether the module works, and its limits, are not evaluated. Password length, reuse and issue are not evaluated.",
+      "confidence_note": "High. Identifier checked in the official catalog.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "IA-11",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-PRIV-001",
+        "ISE-PRIV-002"
+      ],
+      "areas": [
+        "sudo"
+      ],
+      "rationale": "The criteria find sudo rules and defaults that remove authentication before a command runs as root. How long an earlier authentication stays valid is not evaluated.",
+      "confidence_note": "High for the identifier, medium for the relationship.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "CM-6",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-STORAGE-001",
+        "ISE-STORAGE-002",
+        "ISE-STORAGE-003",
+        "ISE-STORAGE-004",
+        "ISE-STORAGE-005",
+        "ISE-STORAGE-006",
+        "ISE-SSH-002",
+        "ISE-SSH-003",
+        "ISE-SSH-006",
+        "ISE-SSH-007",
+        "ISE-SSH-010",
+        "ISE-SSH-011",
+        "ISE-SSH-012",
+        "ISE-AUTH-004",
+        "ISE-PRIV-004"
+      ],
+      "areas": [
+        "loginpolicy",
+        "mounts",
+        "ssh",
+        "sudo"
+      ],
+      "rationale": "Mount options of /dev/shm, /tmp and /var/tmp and some global SSH settings are read as they are in effect. The default file mode mask and one sudo setting are read as declared. They are a small sample of the settings of a host, and no organization standard is known to the tool. A temporary directory that is not a mount of its own gives NOT_APPLICABLE.",
+      "confidence_note": "High. Identifier checked in the official catalog.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "AU-5",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-LOG-003",
+        "ISE-LOG-005",
+        "ISE-LOG-006"
+      ],
+      "areas": [
+        "auditsys"
+      ],
+      "rationale": "The failure mode shows what the kernel does when it cannot deliver a record, the counter shows whether it reports lost records, and the declared daemon configuration says what happens when the disk of the log is full. The actions for low space and for a disk error are not evaluated, and alerts to people are not observed. These criteria need a Full Audit.",
+      "confidence_note": "High. Identifier checked in the official catalog.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "AU-12",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-LOG-001",
+        "ISE-LOG-002",
+        "ISE-LOG-004",
+        "ISE-SSH-008"
+      ],
+      "areas": [
+        "auditsys",
+        "ssh"
+      ],
+      "rationale": "Kernel auditing, the loaded rules, a running audit daemon with a local log, and an SSH log level that keeps login messages are conditions for records to be written. They do not show that an event was recorded or kept. These criteria need a Full Audit.",
+      "confidence_note": "High. Identifier checked in the official catalog.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "SC-45",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-TIME-001"
+      ],
+      "areas": [
+        "time"
+      ],
+      "rationale": "The criterion asks whether the kernel and the time service both reported a synchronized clock at the time of the run. The time is not compared with another clock, and which time source is approved is not known to the tool. In a Full Audit on a host with chrony the result is usually NOT_EVALUATED.",
+      "confidence_note": "High. Identifier checked in the official catalog.",
+      "review_status": "PROPOSED"
+    }
+  ]
+}

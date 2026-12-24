@@ -1,9 +1,746 @@
 {
   "assessment": null,
   "audit_sections": null,
+  "audit_visibility": {
+    "blind_spots": [],
+    "coverage_recorded_ref": "evidence_limitations.recorded",
+    "incomplete_areas": [],
+    "levels": [
+      {
+        "level": "DECLARED",
+        "reason": "AUDIT_SUBSYSTEM_NOT_COLLECTED: this run holds no audit-subsystem section, so nothing about what this host records is established",
+        "ref": null,
+        "status": "NOT_TESTED"
+      },
+      {
+        "level": "ACTIVE",
+        "reason": "AUDIT_SUBSYSTEM_NOT_COLLECTED: this run holds no audit-subsystem section, so nothing about what this host records is established",
+        "ref": null,
+        "status": "NOT_TESTED"
+      },
+      {
+        "level": "OBSERVED",
+        "reason": "AUDIT_SUBSYSTEM_NOT_COLLECTED: this run holds no audit-subsystem section, so nothing about what this host records is established",
+        "ref": null,
+        "status": "NOT_TESTED"
+      },
+      {
+        "level": "OPERATIONAL_HEALTH",
+        "reason": "AUDIT_SUBSYSTEM_NOT_COLLECTED: this run holds no audit-subsystem section, so nothing about what this host records is established",
+        "ref": null,
+        "status": "NOT_TESTED"
+      }
+    ],
+    "needs_full_audit": [],
+    "reason": "AUDIT_SUBSYSTEM_NOT_COLLECTED: this run holds no audit-subsystem section, so nothing about what this host records is established",
+    "reason_ref": null,
+    "section_ref": null,
+    "status": "NOT_TESTED",
+    "time_ref": null
+  },
   "baseline_comparison": {
     "reason": "the run has not been evaluated, so no comparison was recorded; run `isedraf evaluate` (a report never compares)",
     "status": "NOT_EVALUATED"
+  },
+  "baseline_coverage": {
+    "about": "NEW_APPROVAL",
+    "excluded_because": {
+      "derived": "computed from fields that are compared, so a change would be reported twice",
+      "observation": "changes by itself, or says how a value was written; it is shown and not compared",
+      "provenance": "says where and how a value was read, not what it is"
+    },
+    "profile_id": "v0.9-default-1",
+    "rows": [
+      {
+        "area": "host_identity",
+        "baseline": "TRACKED",
+        "between_runs": "COMPARED",
+        "collected_now": "COLLECTED",
+        "compared_fields": [],
+        "excluded_fields": {
+          "derived": [],
+          "observation": [],
+          "provenance": []
+        },
+        "left_out": null,
+        "part": "host_identity",
+        "reason": "v0.9-default-1 requires it. It decides whether two runs are of one host."
+      },
+      {
+        "area": "inventory",
+        "baseline": "NO_STATE_TO_COMPARE",
+        "between_runs": "NOT_COMPARED",
+        "collected_now": null,
+        "compared_fields": [],
+        "excluded_fields": {
+          "derived": [],
+          "observation": [],
+          "provenance": []
+        },
+        "left_out": null,
+        "part": "inventory",
+        "reason": "The server inventory holds observations (sizes, use, uptime, leases), and none of its fields is classified as state."
+      },
+      {
+        "area": "accounts",
+        "baseline": "TRACKED",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "home",
+          "name",
+          "name_bytes_hex",
+          "nss_source",
+          "primary_gid",
+          "shell",
+          "uid"
+        ],
+        "excluded_fields": {
+          "derived": [
+            "directive.anomalies",
+            "directive.malformed",
+            "name_non_ascii",
+            "passwd_anomalies"
+          ],
+          "observation": [
+            "directive.ageing_values",
+            "directive.field_count",
+            "directive.kind",
+            "directive.name",
+            "directive.name_bytes_hex",
+            "directive.name_length",
+            "directive.override_fields",
+            "directive.override_shape",
+            "directive.password_field_state",
+            "directive.target",
+            "gecos",
+            "name_length",
+            "uninterpreted_compat_syntax"
+          ],
+          "provenance": [
+            "compat_directive_topology",
+            "compat_directive_topology_digest",
+            "directive.line",
+            "name_encoding",
+            "nss_compat_context",
+            "nss_file_effectiveness",
+            "passwd_line",
+            "shadow_record"
+          ]
+        },
+        "left_out": null,
+        "part": "accounts.passwd",
+        "reason": "v0.9-default-1 requires it."
+      },
+      {
+        "area": "accounts",
+        "baseline": "TRACKED",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "group.explicit_members",
+          "group.gid",
+          "group.name",
+          "group.name_bytes_hex",
+          "group.nss_source"
+        ],
+        "excluded_fields": {
+          "derived": [
+            "group.group_anomalies",
+            "group.name_non_ascii"
+          ],
+          "observation": [
+            "group.member_count",
+            "group.name_length"
+          ],
+          "provenance": [
+            "group.group_line",
+            "group.name_encoding"
+          ]
+        },
+        "left_out": null,
+        "part": "accounts.groups",
+        "reason": "v0.9-default-1 requires it."
+      },
+      {
+        "area": "accounts",
+        "baseline": "TRACKED",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "name",
+          "name_bytes_hex",
+          "shadow.expire_days",
+          "shadow.inactive_days",
+          "shadow.last_change_days",
+          "shadow.max_days",
+          "shadow.min_days",
+          "shadow.password_state.content",
+          "shadow.password_state.hash_scheme",
+          "shadow.password_state.lock_prefix",
+          "shadow.warn_days"
+        ],
+        "excluded_fields": {
+          "derived": [],
+          "observation": [],
+          "provenance": [
+            "shadow.expire_days_source",
+            "shadow.inactive_days_source",
+            "shadow.last_change_days_source",
+            "shadow.max_days_source",
+            "shadow.min_days_source",
+            "shadow.shadow_line",
+            "shadow.warn_days_source"
+          ]
+        },
+        "left_out": null,
+        "part": "accounts.shadow",
+        "reason": "v0.9-default-1 requires it."
+      },
+      {
+        "area": "nss",
+        "baseline": "NO_STATE_TO_COMPARE",
+        "between_runs": "NOT_COMPARED",
+        "collected_now": null,
+        "compared_fields": [],
+        "excluded_fields": {
+          "derived": [],
+          "observation": [],
+          "provenance": []
+        },
+        "left_out": null,
+        "part": "nss",
+        "reason": "Name service evidence says where identities may come from, and none of its fields is classified as state."
+      },
+      {
+        "area": "hostname",
+        "baseline": "OUTSIDE_THE_PROFILE",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "declared.value",
+          "declared.value_bytes_hex"
+        ],
+        "excluded_fields": {
+          "derived": [
+            "declared.anomalies",
+            "relation",
+            "relation_reason"
+          ],
+          "observation": [
+            "declared.lines",
+            "declared.lines_bytes_hex",
+            "declared.state",
+            "declared.trailing_newline"
+          ],
+          "provenance": [
+            "declared.reason",
+            "declared.source",
+            "declared.status"
+          ]
+        },
+        "left_out": null,
+        "part": "hostname.declared",
+        "reason": "v0.9-default-1 does not name it. A comparison of two runs covers it."
+      },
+      {
+        "area": "hostname",
+        "baseline": "OUTSIDE_THE_PROFILE",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "active.value",
+          "active.value_bytes_hex"
+        ],
+        "excluded_fields": {
+          "derived": [
+            "relation",
+            "relation_reason"
+          ],
+          "observation": [],
+          "provenance": [
+            "active.reason",
+            "active.source",
+            "active.status"
+          ]
+        },
+        "left_out": null,
+        "part": "hostname.active",
+        "reason": "v0.9-default-1 does not name it. A comparison of two runs covers it."
+      },
+      {
+        "area": "mounts",
+        "baseline": "OPTIONAL",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "dump",
+          "fstype",
+          "kind",
+          "options",
+          "pass",
+          "source_spec",
+          "target",
+          "target_bytes_hex"
+        ],
+        "excluded_fields": {
+          "derived": [
+            "source_spec_tag",
+            "source_spec_value"
+          ],
+          "observation": [
+            "dump_declared",
+            "dump_raw",
+            "field_count",
+            "options_raw",
+            "pass_declared",
+            "pass_raw",
+            "target_escaped"
+          ],
+          "provenance": [
+            "ordinal",
+            "parse_status",
+            "source_line",
+            "source_path",
+            "target_encoding"
+          ]
+        },
+        "left_out": null,
+        "part": "mounts.declared",
+        "reason": "An approval tracks it when the approved run collected it completely."
+      },
+      {
+        "area": "mounts",
+        "baseline": "OUTSIDE_THE_PROFILE",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "fstype",
+          "kind",
+          "mount_options",
+          "mount_point",
+          "mount_point_bytes_hex",
+          "mount_source",
+          "mount_source_bytes_hex",
+          "root",
+          "root_bytes_hex"
+        ],
+        "excluded_fields": {
+          "derived": [],
+          "observation": [
+            "major",
+            "major_minor",
+            "minor",
+            "mount_id",
+            "mount_id_raw",
+            "mount_options_raw",
+            "optional_fields",
+            "parent_mount_id",
+            "parent_mount_id_raw",
+            "raw_line_bytes_hex",
+            "super_options",
+            "super_options_raw",
+            "unknown_optional_fields"
+          ],
+          "provenance": [
+            "mount_point_encoding",
+            "mount_source_encoding",
+            "ordinal",
+            "parse_status",
+            "root_encoding",
+            "source_line",
+            "source_path"
+          ]
+        },
+        "left_out": "Automounts and what they mounted, namespace handles, and mounts below session, credential and container directories are left out and counted.",
+        "part": "mounts.active",
+        "reason": "v0.9-default-1 does not name it. D-140 leaves it out because it is not available in every Full Audit. A comparison of two runs covers it."
+      },
+      {
+        "area": "ssh",
+        "baseline": "TRACKED",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "criteria",
+          "keyword",
+          "keyword_raw",
+          "kind",
+          "match_criteria",
+          "match_index",
+          "occurrence",
+          "raw_digest",
+          "scope",
+          "value"
+        ],
+        "excluded_fields": {
+          "derived": [],
+          "observation": [],
+          "provenance": [
+            "ordinal",
+            "reason",
+            "source_line",
+            "source_path"
+          ]
+        },
+        "left_out": null,
+        "part": "ssh.declared",
+        "reason": "v0.9-default-1 requires it."
+      },
+      {
+        "area": "ssh",
+        "baseline": "TRACKED",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "criteria",
+          "keyword",
+          "keyword_raw",
+          "kind",
+          "match_criteria",
+          "match_index",
+          "occurrence",
+          "raw_digest",
+          "scope",
+          "value"
+        ],
+        "excluded_fields": {
+          "derived": [],
+          "observation": [],
+          "provenance": [
+            "ordinal",
+            "reason",
+            "source_line",
+            "source_path"
+          ]
+        },
+        "left_out": null,
+        "part": "ssh.effective",
+        "reason": "v0.9-default-1 requires it."
+      },
+      {
+        "area": "pam",
+        "baseline": "TRACKED",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "arguments",
+          "control",
+          "control_actions",
+          "edge",
+          "kind",
+          "module",
+          "raw_digest",
+          "service",
+          "silent_if_missing",
+          "target_service",
+          "type"
+        ],
+        "excluded_fields": {
+          "derived": [],
+          "observation": [],
+          "provenance": [
+            "depth",
+            "ordinal",
+            "reason",
+            "source_line",
+            "source_path"
+          ]
+        },
+        "left_out": null,
+        "part": "pam",
+        "reason": "v0.9-default-1 requires it."
+      },
+      {
+        "area": "sudo",
+        "baseline": "OPTIONAL",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "alias_type",
+          "commands",
+          "host",
+          "kind",
+          "members",
+          "name",
+          "options",
+          "principals",
+          "raw_digest",
+          "runas_groups",
+          "runas_users",
+          "scope",
+          "scope_type"
+        ],
+        "excluded_fields": {
+          "derived": [],
+          "observation": [],
+          "provenance": [
+            "continued",
+            "ordinal",
+            "reason",
+            "source_line",
+            "source_path"
+          ]
+        },
+        "left_out": null,
+        "part": "sudo",
+        "reason": "An approval tracks it when the approved run collected it completely."
+      },
+      {
+        "area": "loginpolicy",
+        "baseline": "TRACKED",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "domain",
+          "domain_negated",
+          "item",
+          "key",
+          "key_raw",
+          "limit_type",
+          "raw_digest",
+          "value"
+        ],
+        "excluded_fields": {
+          "derived": [
+            "anomalies",
+            "duplicate_of",
+            "empty",
+            "malformed"
+          ],
+          "observation": [],
+          "provenance": [
+            "continued",
+            "family",
+            "grammar_digest",
+            "ordinal",
+            "retention",
+            "section",
+            "source_line",
+            "source_path"
+          ]
+        },
+        "left_out": null,
+        "part": "loginpolicy",
+        "reason": "v0.9-default-1 requires it."
+      },
+      {
+        "area": "authorizedkeys",
+        "baseline": "OUTSIDE_THE_PROFILE",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "account_ref.name",
+          "account_ref.name_bytes_hex",
+          "account_ref.uid",
+          "blob_type",
+          "key_fingerprint",
+          "key_type",
+          "kind",
+          "options"
+        ],
+        "excluded_fields": {
+          "derived": [
+            "blob_type_agreement",
+            "duplicate_of",
+            "structure"
+          ],
+          "observation": [
+            "comment_present"
+          ],
+          "provenance": [
+            "account_ref.nss_source",
+            "account_ref.passwd_line",
+            "account_ref.source",
+            "candidate_resolution",
+            "comment_retention",
+            "declaration_applicability",
+            "declaration_match_criteria",
+            "declaration_match_index",
+            "declaration_scope",
+            "effective_source",
+            "key_bits_source",
+            "key_digest_algorithm",
+            "ordinal",
+            "parse_status",
+            "source_line",
+            "source_path"
+          ]
+        },
+        "left_out": null,
+        "part": "authorizedkeys",
+        "reason": "v0.9-default-1 does not name it. A comparison of two runs covers it."
+      },
+      {
+        "area": "time",
+        "baseline": "OUTSIDE_THE_PROFILE",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "directive",
+          "value"
+        ],
+        "excluded_fields": {
+          "derived": [],
+          "observation": [],
+          "provenance": [
+            "at"
+          ]
+        },
+        "left_out": null,
+        "part": "time.declared",
+        "reason": "v0.9-default-1 does not name it. D-140 leaves it out because it is not available in every Full Audit. A comparison of two runs covers it."
+      },
+      {
+        "area": "auditsys",
+        "baseline": "OPTIONAL",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "daemon.key",
+          "daemon.occurrence",
+          "daemon.value",
+          "file.load_position",
+          "file.path",
+          "file.role",
+          "rule.action",
+          "rule.control",
+          "rule.fields",
+          "rule.file",
+          "rule.keys",
+          "rule.kind",
+          "rule.list",
+          "rule.normalized",
+          "rule.operation",
+          "rule.parse_status",
+          "rule.permissions",
+          "rule.position",
+          "rule.set",
+          "rule.syscalls",
+          "rule.value",
+          "rule.watch_path"
+        ],
+        "excluded_fields": {
+          "derived": [
+            "daemon.recognized",
+            "rule.exclusion",
+            "rule.parse_note"
+          ],
+          "observation": [
+            "file.sha256",
+            "file.size",
+            "rule.raw"
+          ],
+          "provenance": [
+            "daemon.line",
+            "file.access_outcome",
+            "file.reason",
+            "file.status",
+            "rule.line"
+          ]
+        },
+        "left_out": null,
+        "part": "auditsys.declared",
+        "reason": "An approval tracks it when the approved run collected it completely."
+      },
+      {
+        "area": "auditsys",
+        "baseline": "OUTSIDE_THE_PROFILE",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "kernel.backlog_limit",
+          "kernel.backlog_wait_time",
+          "kernel.enabled",
+          "kernel.failure",
+          "kernel.loginuid_immutable",
+          "kernel.rate_limit"
+        ],
+        "excluded_fields": {
+          "derived": [],
+          "observation": [],
+          "provenance": []
+        },
+        "left_out": null,
+        "part": "auditsys.kernel_settings",
+        "reason": "v0.9-default-1 does not name it. D-140 leaves it out because it is not available in every Full Audit. A comparison of two runs covers it."
+      },
+      {
+        "area": "auditsys",
+        "baseline": "OUTSIDE_THE_PROFILE",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "loaded.action",
+          "loaded.control",
+          "loaded.fields",
+          "loaded.keys",
+          "loaded.kind",
+          "loaded.list",
+          "loaded.normalized",
+          "loaded.operation",
+          "loaded.parse_status",
+          "loaded.permissions",
+          "loaded.position",
+          "loaded.syscalls",
+          "loaded.value",
+          "loaded.watch_path"
+        ],
+        "excluded_fields": {
+          "derived": [
+            "loaded.exclusion",
+            "loaded.parse_note"
+          ],
+          "observation": [
+            "loaded.raw"
+          ],
+          "provenance": []
+        },
+        "left_out": null,
+        "part": "auditsys.loaded_rules",
+        "reason": "v0.9-default-1 does not name it. D-140 leaves it out because it is not available in every Full Audit. A comparison of two runs covers it."
+      },
+      {
+        "area": "auditsys",
+        "baseline": "OUTSIDE_THE_PROFILE",
+        "between_runs": "COMPARED",
+        "collected_now": null,
+        "compared_fields": [
+          "service.active_state",
+          "service.load_state",
+          "service.sub_state",
+          "service.unit_file_state"
+        ],
+        "excluded_fields": {
+          "derived": [],
+          "observation": [],
+          "provenance": []
+        },
+        "left_out": null,
+        "part": "auditsys.service",
+        "reason": "v0.9-default-1 does not name it. D-140 leaves it out because it is not available in every Full Audit. A comparison of two runs covers it."
+      },
+      {
+        "area": "auditsys",
+        "baseline": "NO_STATE_TO_COMPARE",
+        "between_runs": "NOT_COMPARED",
+        "collected_now": null,
+        "compared_fields": [],
+        "excluded_fields": {
+          "derived": [],
+          "observation": [],
+          "provenance": []
+        },
+        "left_out": null,
+        "part": "auditsys.observed",
+        "reason": "The records in the audit log are events, not state."
+      }
+    ]
+  },
+  "changes": {
+    "rows": [],
+    "sections": [],
+    "status_ref": "baseline_comparison.status"
   },
   "collection_summary": [
     {
@@ -61,12 +798,504 @@
       "subdomain": "time"
     }
   ],
+  "criteria": {
+    "areas": [],
+    "items": {},
+    "status_ref": "native_results.status"
+  },
+  "evidence": {
+    "areas": [],
+    "network": {
+      "interfaces": [
+        "inventory.subdomains.network.data.interfaces.1"
+      ],
+      "ipv4": [
+        "inventory.subdomains.network.data.ipv4.1"
+      ],
+      "ipv6_stable": [
+        "inventory.subdomains.network.data.ipv6_stable.1"
+      ],
+      "ipv6_volatile": []
+    },
+    "refs": {
+      "collection_summary": "collection_summary",
+      "evidence_limits": "evidence_limits",
+      "identity": "identity_evidence",
+      "inventory": "inventory",
+      "provenance": "provenance"
+    }
+  },
   "evidence_limitations": {
     "items": [],
     "note": "This run carries no evidence-limits record, so its coverage is not established. The absence of a limitation is not evidence that the collection was complete.",
     "recorded": false
   },
   "evidence_limits": null,
+  "figures": {
+    "rules": [
+      {
+        "class": "DERIVED",
+        "kind": "DERIVED",
+        "pattern": "posture/**"
+      },
+      {
+        "class": "DERIVED",
+        "kind": "DERIVED",
+        "pattern": "criteria/**"
+      },
+      {
+        "class": "DERIVED",
+        "kind": "DERIVED",
+        "pattern": "overview/**"
+      },
+      {
+        "class": "DERIVED",
+        "kind": "DERIVED",
+        "pattern": "worklist/**"
+      },
+      {
+        "class": "DERIVED",
+        "kind": "DERIVED",
+        "pattern": "native_results/not_evaluated/**"
+      },
+      {
+        "class": "DERIVED",
+        "kind": "DERIVED",
+        "pattern": "native_results/result_counts/**"
+      },
+      {
+        "class": "DERIVED",
+        "kind": "DERIVED",
+        "pattern": "native_results/finding_counts/**"
+      },
+      {
+        "class": "OBSERVATION",
+        "kind": "OBSERVED",
+        "pattern": "native_results/**"
+      },
+      {
+        "class": "DERIVED",
+        "kind": "DERIVED",
+        "pattern": "evidence_limits/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "inventory/schema_version"
+      },
+      {
+        "class": "OBSERVATION",
+        "kind": "OBSERVED",
+        "pattern": "inventory/**"
+      },
+      {
+        "class": "OBSERVATION",
+        "kind": "OBSERVED",
+        "pattern": "audit_sections/**"
+      },
+      {
+        "class": "OBSERVATION",
+        "kind": "OBSERVED",
+        "pattern": "recording/**"
+      },
+      {
+        "class": "OBSERVATION",
+        "kind": "OBSERVED",
+        "pattern": "observations/**"
+      },
+      {
+        "class": "OBSERVATION",
+        "kind": "OBSERVED",
+        "pattern": "collection_summary/**"
+      },
+      {
+        "class": "STATE",
+        "kind": "OBSERVED",
+        "pattern": "password_max_age/**"
+      },
+      {
+        "class": "STATE",
+        "kind": "OBSERVED",
+        "pattern": "pam_nullok/**"
+      },
+      {
+        "class": "STATE",
+        "kind": "OBSERVED",
+        "pattern": "baseline_comparison/**"
+      },
+      {
+        "class": "STATE",
+        "kind": "OBSERVED",
+        "pattern": "changes/**"
+      },
+      {
+        "class": "STATE",
+        "kind": "OBSERVED",
+        "pattern": "run_comparison/host_changes/**"
+      },
+      {
+        "class": "DERIVED",
+        "kind": "DERIVED",
+        "pattern": "run_comparison/**"
+      },
+      {
+        "class": "DERIVED",
+        "kind": "DERIVED",
+        "pattern": "history/**"
+      },
+      {
+        "class": "PROVENANCE",
+        "kind": "OBSERVED",
+        "pattern": "identity_evidence/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "report_schema_version"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "provenance/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "pages/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "personal_data/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "figures/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "host_profile/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "guidance_commands/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "evidence/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "help_refs/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "scope/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "audit_visibility/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "priorities/**"
+      },
+      {
+        "class": "DERIVED",
+        "kind": "DERIVED",
+        "pattern": "frameworks/packs/*/relationships/**"
+      },
+      {
+        "class": "DERIVED",
+        "kind": "DERIVED",
+        "pattern": "frameworks/counts/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "frameworks/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "report/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "target/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "assessment/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "evidence_limitations/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "nss_scope/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "limitations/**"
+      },
+      {
+        "class": "LAYOUT",
+        "kind": null,
+        "pattern": "acquisition_authority/**"
+      }
+    ],
+    "unknown": "UNKNOWN"
+  },
+  "frameworks": {
+    "commands": [
+      "isedraf explain --frameworks"
+    ],
+    "counts": {
+      "criteria_with_several_references": null,
+      "frameworks": null,
+      "installed": null,
+      "no_native_evidence": null,
+      "overlap_groups": null,
+      "partially_supports": null,
+      "references": null,
+      "supports": null
+    },
+    "gaps": [],
+    "installed": [],
+    "installed_problem": null,
+    "installed_status": "NOT_LISTED",
+    "notice": null,
+    "overlap": {
+      "rows": [],
+      "shared": []
+    },
+    "packs": [],
+    "reason": "no framework view is part of this report; the native results stand on their own and no framework item is shown as covered (D-112)",
+    "status": "NOT_SHOWN"
+  },
+  "guidance_commands": {
+    "commands": {
+      "VERIFY": {
+        "command": "isedraf verify",
+        "explains": "Recomputes the stored hashes and the ledger chain of your evidence store from the stored files and names every difference.",
+        "privilege": "UNPRIVILEGED"
+      }
+    }
+  },
+  "help_refs": {
+    "articles": [
+      "reading-paths",
+      "figure-kinds",
+      "guidance",
+      "commands",
+      "evidence-states",
+      "result-states",
+      "privilege-levels",
+      "audit-levels",
+      "baseline-and-changes",
+      "frameworks",
+      "validity-states",
+      "criterion-articles",
+      "personal-data"
+    ],
+    "items": {
+      "audit_visibility": "audit-levels",
+      "changes": "baseline-and-changes",
+      "criteria": "result-states",
+      "evidence": "evidence-states",
+      "figures": "figure-kinds",
+      "frameworks": "frameworks",
+      "guidance_commands": "commands",
+      "host_profile": "evidence-states",
+      "personal_data": "personal-data",
+      "posture": "result-states",
+      "recording": "audit-levels",
+      "scope": "privilege-levels",
+      "worklist": "validity-states"
+    }
+  },
+  "history": {
+    "reason": "NO_COMMITTED_RUN: the report was not made of a committed run",
+    "runs": [],
+    "shown": 0,
+    "status": "NOT_SHOWN",
+    "total": null
+  },
+  "host_profile": {
+    "categories": [
+      {
+        "category": "SYSTEM",
+        "items": [
+          {
+            "item": "OPERATING_SYSTEM",
+            "ref": "inventory.subdomains.platform.data.pretty_name",
+            "source_ref": "inventory.subdomains.platform.method",
+            "status_ref": "inventory.subdomains.platform.collection_status"
+          },
+          {
+            "item": "KERNEL",
+            "ref": "inventory.subdomains.platform.data.kernel_release",
+            "source_ref": "inventory.subdomains.platform.method",
+            "status_ref": "inventory.subdomains.platform.collection_status"
+          },
+          {
+            "item": "ARCHITECTURE",
+            "ref": "inventory.subdomains.platform.data.architecture",
+            "source_ref": "inventory.subdomains.platform.method",
+            "status_ref": "inventory.subdomains.platform.collection_status"
+          },
+          {
+            "item": "INIT_SYSTEM",
+            "ref": "inventory.subdomains.platform.data.init_system",
+            "source_ref": "inventory.subdomains.platform.method",
+            "status_ref": "inventory.subdomains.platform.collection_status"
+          }
+        ]
+      },
+      {
+        "category": "PROCESSOR_AND_MEMORY",
+        "items": [
+          {
+            "item": "PROCESSOR",
+            "ref": "inventory.subdomains.compute.data.cpu_model",
+            "source_ref": "inventory.subdomains.compute.method",
+            "status_ref": "inventory.subdomains.compute.collection_status"
+          },
+          {
+            "item": "LOGICAL_CPUS",
+            "ref": "inventory.subdomains.compute.data.logical_cpus",
+            "source_ref": "inventory.subdomains.compute.method",
+            "status_ref": "inventory.subdomains.compute.collection_status"
+          },
+          {
+            "item": "MEMORY",
+            "ref": "inventory.subdomains.memory.data.total_bytes",
+            "source_ref": "inventory.subdomains.memory.method",
+            "status_ref": "inventory.subdomains.memory.collection_status"
+          }
+        ]
+      },
+      {
+        "category": "VIRTUALIZATION",
+        "items": [
+          {
+            "item": "VIRTUALIZED",
+            "ref": "inventory.subdomains.machine.data.virtualized",
+            "source_ref": "inventory.subdomains.machine.method",
+            "status_ref": "inventory.subdomains.machine.collection_status"
+          },
+          {
+            "item": "HYPERVISOR",
+            "ref": "inventory.subdomains.machine.data.hypervisor",
+            "source_ref": "inventory.subdomains.machine.method",
+            "status_ref": "inventory.subdomains.machine.collection_status"
+          }
+        ]
+      },
+      {
+        "category": "STORAGE",
+        "items": [
+          {
+            "item": "BLOCK_DEVICE",
+            "ref": "inventory.subdomains.storage.data.devices.0",
+            "source_ref": "inventory.subdomains.storage.method",
+            "status_ref": "inventory.subdomains.storage.collection_status"
+          },
+          {
+            "item": "ROOT_FILESYSTEM",
+            "ref": "inventory.subdomains.storage.data.filesystems.1",
+            "source_ref": "inventory.subdomains.storage.method",
+            "status_ref": "inventory.subdomains.storage.collection_status"
+          },
+          {
+            "item": "ROOT_FILESYSTEM_USE",
+            "ref": "inventory.subdomains.storage.data.utilisation.1",
+            "source_ref": "inventory.subdomains.storage.method",
+            "status_ref": "inventory.subdomains.storage.collection_status"
+          }
+        ]
+      },
+      {
+        "category": "NETWORK",
+        "items": [
+          {
+            "item": "INTERFACE",
+            "ref": "inventory.subdomains.network.data.interfaces.1",
+            "source_ref": "inventory.subdomains.network.method",
+            "status_ref": "inventory.subdomains.network.collection_status"
+          },
+          {
+            "item": "IPV4_ADDRESS",
+            "ref": "inventory.subdomains.network.data.ipv4.1",
+            "source_ref": "inventory.subdomains.network.method",
+            "status_ref": "inventory.subdomains.network.collection_status"
+          },
+          {
+            "item": "DEFAULT_GATEWAY",
+            "ref": "inventory.subdomains.network.data.default_routes.0",
+            "source_ref": "inventory.subdomains.network.method",
+            "status_ref": "inventory.subdomains.network.collection_status"
+          },
+          {
+            "item": "DNS_SERVER",
+            "ref": "inventory.subdomains.dns.data.servers.0",
+            "source_ref": "inventory.subdomains.dns.method",
+            "status_ref": "inventory.subdomains.dns.collection_status"
+          },
+          {
+            "item": "FQDN",
+            "ref": null,
+            "source_ref": "inventory.subdomains.host.method",
+            "status_ref": "inventory.subdomains.host.collection_status"
+          }
+        ]
+      },
+      {
+        "category": "TIME",
+        "items": [
+          {
+            "item": "TIME_SYNCHRONIZED",
+            "ref": "inventory.subdomains.time.data.synchronized",
+            "source_ref": "inventory.subdomains.time.method",
+            "status_ref": "inventory.subdomains.time.collection_status"
+          },
+          {
+            "item": "TIME_PROVIDER",
+            "ref": "inventory.subdomains.time.data.provider",
+            "source_ref": "inventory.subdomains.time.method",
+            "status_ref": "inventory.subdomains.time.collection_status"
+          },
+          {
+            "item": "NTP_ENABLED",
+            "ref": "inventory.subdomains.time.data.ntp_enabled",
+            "source_ref": "inventory.subdomains.time.method",
+            "status_ref": "inventory.subdomains.time.collection_status"
+          },
+          {
+            "item": "TIMEZONE",
+            "ref": "inventory.subdomains.time.data.timezone",
+            "source_ref": "inventory.subdomains.time.method",
+            "status_ref": "inventory.subdomains.time.collection_status"
+          }
+        ]
+      }
+    ]
+  },
   "identity_evidence": {
     "available": true,
     "collection_status": "COLLECTED",
@@ -417,8 +1646,734 @@
     "status": "NOT_SHOWN"
   },
   "nss_scope": null,
+  "observations": [],
+  "overview": {
+    "attention": {
+      "decisions": [
+        "worklist.categories.0",
+        "worklist.categories.1",
+        "worklist.categories.3",
+        "worklist.categories.2"
+      ],
+      "limits": {
+        "areas": [],
+        "audit_levels": [
+          "audit_visibility.levels.0",
+          "audit_visibility.levels.1",
+          "audit_visibility.levels.2",
+          "audit_visibility.levels.3"
+        ],
+        "counts": [
+          "worklist.categories.4",
+          "worklist.categories.5",
+          "worklist.categories.9"
+        ]
+      },
+      "observations": {
+        "count": 0,
+        "items": [],
+        "state": "AVAILABLE"
+      }
+    },
+    "audit_levels": {
+      "collected": 0,
+      "total": 4
+    },
+    "lines": [
+      {
+        "line": "CRITERION_RESULTS",
+        "ref": "posture.results",
+        "state": "NOT_SHOWN"
+      },
+      {
+        "line": "EVIDENCE_COLLECTION",
+        "ref": null,
+        "state": "COMPLETE"
+      },
+      {
+        "line": "AUDIT_VISIBILITY",
+        "ref": "audit_visibility.levels",
+        "state": "NOT_TESTED"
+      },
+      {
+        "line": "EVIDENCE_INTEGRITY",
+        "ref": "posture.verification",
+        "state": "DOES_NOT_VERIFY"
+      },
+      {
+        "line": "APPROVED_BASELINE",
+        "ref": "baseline_comparison",
+        "state": "NOT_EVALUATED"
+      },
+      {
+        "line": "FRAMEWORK_VIEWS",
+        "ref": "frameworks",
+        "state": "NOT_SHOWN"
+      },
+      {
+        "line": "ATTENTION",
+        "ref": "overview.attention",
+        "state": "LISTED"
+      },
+      {
+        "line": "RUN_COMPARISON",
+        "ref": "run_comparison",
+        "state": "NOT_SHOWN"
+      },
+      {
+        "line": "RUN_HISTORY",
+        "ref": "history",
+        "state": "NOT_SHOWN"
+      },
+      {
+        "line": "EVENT_RECORDING",
+        "ref": "recording",
+        "state": "AVAILABLE"
+      }
+    ],
+    "material": {
+      "first_finding": null,
+      "new": null,
+      "unknown": null,
+      "worsened": null
+    }
+  },
+  "pages": {
+    "guidance_levels": {
+      "action_prerequisites": [
+        "ADMINISTRATOR",
+        "AUDITOR"
+      ],
+      "evidence": [
+        "ADMINISTRATOR",
+        "AUDITOR"
+      ],
+      "expected": [
+        "MANAGEMENT",
+        "ADMINISTRATOR",
+        "AUDITOR"
+      ],
+      "investigation": [
+        "ADMINISTRATOR",
+        "AUDITOR"
+      ],
+      "limits_impact": [
+        "MANAGEMENT",
+        "ADMINISTRATOR",
+        "AUDITOR"
+      ],
+      "observation": [
+        "MANAGEMENT",
+        "ADMINISTRATOR",
+        "AUDITOR"
+      ],
+      "problem": [
+        "MANAGEMENT",
+        "ADMINISTRATOR",
+        "AUDITOR"
+      ],
+      "reasoning": [
+        "MANAGEMENT",
+        "ADMINISTRATOR",
+        "AUDITOR"
+      ],
+      "related": [
+        "ADMINISTRATOR",
+        "AUDITOR"
+      ],
+      "since": [
+        "MANAGEMENT",
+        "ADMINISTRATOR",
+        "AUDITOR"
+      ],
+      "suggested_role": [
+        "MANAGEMENT",
+        "ADMINISTRATOR",
+        "AUDITOR"
+      ],
+      "uncertain": [
+        "MANAGEMENT",
+        "ADMINISTRATOR",
+        "AUDITOR"
+      ],
+      "verification": [
+        "ADMINISTRATOR",
+        "AUDITOR"
+      ],
+      "verify_next": [
+        "MANAGEMENT",
+        "ADMINISTRATOR",
+        "AUDITOR"
+      ]
+    },
+    "levels": [
+      "MANAGEMENT",
+      "ADMINISTRATOR",
+      "AUDITOR"
+    ],
+    "model_version": 2,
+    "order": [
+      {
+        "id": "overview",
+        "levels": [
+          "MANAGEMENT",
+          "ADMINISTRATOR",
+          "AUDITOR"
+        ],
+        "number": 1,
+        "sections": [
+          {
+            "id": "at-a-glance"
+          },
+          {
+            "id": "attention"
+          },
+          {
+            "id": "priorities"
+          },
+          {
+            "id": "next-steps"
+          },
+          {
+            "id": "coverage"
+          },
+          {
+            "id": "verification-scope"
+          },
+          {
+            "id": "run-summary",
+            "levels": [
+              "ADMINISTRATOR",
+              "AUDITOR"
+            ]
+          },
+          {
+            "id": "report",
+            "levels": [
+              "ADMINISTRATOR",
+              "AUDITOR"
+            ]
+          },
+          {
+            "id": "target",
+            "levels": [
+              "ADMINISTRATOR",
+              "AUDITOR"
+            ]
+          }
+        ],
+        "title": "Overview"
+      },
+      {
+        "id": "host-profile",
+        "levels": [
+          "ADMINISTRATOR",
+          "AUDITOR"
+        ],
+        "number": 2,
+        "sections": [
+          {
+            "id": "host-profile"
+          },
+          {
+            "fold": true,
+            "id": "platform"
+          },
+          {
+            "fold": true,
+            "id": "compute-and-memory"
+          },
+          {
+            "fold": true,
+            "id": "storage"
+          },
+          {
+            "fold": true,
+            "id": "network"
+          },
+          {
+            "fold": true,
+            "id": "time"
+          },
+          {
+            "fold": true,
+            "id": "collection-completeness"
+          }
+        ],
+        "title": "Host Profile"
+      },
+      {
+        "id": "security-assessment",
+        "levels": [
+          "MANAGEMENT",
+          "ADMINISTRATOR",
+          "AUDITOR"
+        ],
+        "number": 3,
+        "sections": [
+          {
+            "id": "results-by-area"
+          },
+          {
+            "id": "native-criteria",
+            "levels": [
+              "ADMINISTRATOR",
+              "AUDITOR"
+            ]
+          }
+        ],
+        "title": "Security Assessment"
+      },
+      {
+        "id": "audit-visibility",
+        "levels": [
+          "ADMINISTRATOR",
+          "AUDITOR"
+        ],
+        "number": 4,
+        "sections": [
+          {
+            "id": "audit-subsystem"
+          },
+          {
+            "id": "recording"
+          },
+          {
+            "id": "incomplete-areas"
+          },
+          {
+            "id": "evidence-limitations"
+          }
+        ],
+        "title": "Audit & Visibility"
+      },
+      {
+        "id": "baseline-changes",
+        "levels": [
+          "MANAGEMENT",
+          "ADMINISTRATOR",
+          "AUDITOR"
+        ],
+        "number": 5,
+        "sections": [
+          {
+            "id": "baseline-comparison"
+          },
+          {
+            "id": "run-comparison"
+          },
+          {
+            "id": "history"
+          },
+          {
+            "fold": true,
+            "id": "baseline-coverage",
+            "levels": [
+              "ADMINISTRATOR",
+              "AUDITOR"
+            ]
+          }
+        ],
+        "title": "Baseline & Changes"
+      },
+      {
+        "id": "frameworks",
+        "levels": [
+          "AUDITOR"
+        ],
+        "number": 6,
+        "sections": [
+          {
+            "id": "framework-views"
+          }
+        ],
+        "title": "Frameworks"
+      },
+      {
+        "id": "administrator",
+        "levels": [
+          "ADMINISTRATOR",
+          "AUDITOR"
+        ],
+        "number": 7,
+        "sections": [
+          {
+            "id": "worklist"
+          }
+        ],
+        "title": "Administrator"
+      },
+      {
+        "id": "technical-evidence",
+        "levels": [
+          "AUDITOR"
+        ],
+        "number": 8,
+        "sections": [
+          {
+            "id": "evidence"
+          },
+          {
+            "id": "audit-sections"
+          },
+          {
+            "id": "limitations"
+          }
+        ],
+        "title": "Technical & Evidence"
+      },
+      {
+        "id": "knowledge-centre",
+        "levels": [
+          "ADMINISTRATOR",
+          "AUDITOR"
+        ],
+        "number": 9,
+        "sections": [
+          {
+            "id": "kc-reading-paths"
+          },
+          {
+            "id": "kc-figure-kinds"
+          },
+          {
+            "id": "kc-guidance"
+          },
+          {
+            "id": "kc-commands"
+          },
+          {
+            "id": "kc-evidence-states"
+          },
+          {
+            "id": "kc-result-states"
+          },
+          {
+            "id": "kc-privilege-levels"
+          },
+          {
+            "id": "kc-audit-levels"
+          },
+          {
+            "id": "kc-baseline-and-changes"
+          },
+          {
+            "id": "kc-frameworks"
+          },
+          {
+            "id": "kc-validity-states"
+          },
+          {
+            "id": "kc-criterion-articles"
+          },
+          {
+            "id": "kc-personal-data"
+          }
+        ],
+        "title": "Knowledge Centre"
+      }
+    ]
+  },
   "pam_nullok": null,
   "password_max_age": null,
+  "personal_data": {
+    "classes": {
+      "EMAIL": "an e-mail address",
+      "FQDN": "a fully qualified domain name",
+      "FREE_TEXT": "recorded text that can quote any of the classes above",
+      "HOME_PATH": "a path that can contain an account name, such as a home directory",
+      "HOSTNAME": "a host name, declared or reported by the kernel",
+      "HOST_CORRELATOR": "a pseudonymous host identifier that links reports of one host",
+      "NETWORK_ADDRESS": "an IP address, network route or name server",
+      "ORGANIZATION": "the name of an organization",
+      "PERSON_NAME": "the name of a person",
+      "USER_NAME": "a local or directory account name"
+    },
+    "fields": [
+      {
+        "class": "HOSTNAME",
+        "path": "target.hostname"
+      },
+      {
+        "class": "FQDN",
+        "path": "target.fqdn"
+      },
+      {
+        "class": "HOST_CORRELATOR",
+        "path": "target.host_id"
+      },
+      {
+        "class": "PERSON_NAME",
+        "path": "assessment.prepared_by"
+      },
+      {
+        "class": "EMAIL",
+        "path": "assessment.email"
+      },
+      {
+        "class": "ORGANIZATION",
+        "path": "assessment.organization"
+      },
+      {
+        "class": "ORGANIZATION",
+        "path": "assessment.customer"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "assessment.engagement"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "assessment.reference"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "assessment.report_title"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "assessment.notes"
+      },
+      {
+        "class": "ORGANIZATION",
+        "path": "assessment.logo.*"
+      },
+      {
+        "class": "HOST_CORRELATOR",
+        "path": "identity_evidence.host_id"
+      },
+      {
+        "class": "HOME_PATH",
+        "path": "identity_evidence.evidence_root"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "identity_evidence.reason"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "identity_evidence.verification.problems.*"
+      },
+      {
+        "class": "PERSON_NAME",
+        "path": "identity_evidence.import_provenance.transferred_by"
+      },
+      {
+        "class": "HOST_CORRELATOR",
+        "path": "identity_evidence.import_provenance.bundle_digest"
+      },
+      {
+        "class": "HOST_CORRELATOR",
+        "path": "identity_evidence.import_provenance.bundle_run_id"
+      },
+      {
+        "class": "HOSTNAME",
+        "path": "inventory.subdomains.host.data.hostname"
+      },
+      {
+        "class": "FQDN",
+        "path": "inventory.subdomains.host.data.fqdn"
+      },
+      {
+        "class": "NETWORK_ADDRESS",
+        "path": "inventory.subdomains.network.data.**"
+      },
+      {
+        "class": "NETWORK_ADDRESS",
+        "path": "inventory.subdomains.dns.data.**"
+      },
+      {
+        "class": "NETWORK_ADDRESS",
+        "path": "inventory.subdomains.time.data.source"
+      },
+      {
+        "class": "HOME_PATH",
+        "path": "inventory.subdomains.storage.data.filesystems.*.mount_point"
+      },
+      {
+        "class": "HOME_PATH",
+        "path": "inventory.subdomains.storage.data.filesystems.*.source"
+      },
+      {
+        "class": "HOME_PATH",
+        "path": "inventory.subdomains.storage.data.utilisation.*.mount_point"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "inventory.subdomains.*.reason"
+      },
+      {
+        "class": "HOME_PATH",
+        "path": "inventory.subdomains.*.method"
+      },
+      {
+        "class": "HOME_PATH",
+        "path": "collection_summary.*.method"
+      },
+      {
+        "class": "HOME_PATH",
+        "path": "provenance.collection_methods.*"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "collection_summary.*.reason"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "audit_sections.*.reason"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "audit_sections.*.summary.*.1"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "audit_sections.*.dimensions.*.2"
+      },
+      {
+        "class": "HOME_PATH",
+        "path": "evidence_limits.**"
+      },
+      {
+        "class": "HOME_PATH",
+        "path": "evidence_limitations.items.*.source"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "evidence_limitations.items.*.reason"
+      },
+      {
+        "class": "USER_NAME",
+        "path": "native_results.results.*.observations.**"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "observations.**"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "native_results.results.*.reason"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "native_results.results.*.scope"
+      },
+      {
+        "class": "HOST_CORRELATOR",
+        "path": "native_results.changes.**"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "native_results.reason"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "native_results.problems.*"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "baseline_comparison.reason"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "baseline_comparison.changes.*.reason"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "baseline_comparison.not_tracked.*.reason"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "run_comparison.host_changes.*.entity"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "run_comparison.host_changes.*.fields.**"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "run_comparison.coverage_changes.*.old_reason"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "run_comparison.coverage_changes.*.new_reason"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "run_comparison.parts.*.reason"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "run_comparison.results.*.*.evolution.added.*"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "run_comparison.results.*.*.evolution.removed.*"
+      },
+      {
+        "class": "USER_NAME",
+        "path": "password_max_age.rows.*.name"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "password_max_age.accounts_section_reason"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "pam_nullok.pam_section_reason"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "nss_scope.notes.**"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "limitations.*"
+      }
+    ],
+    "schema": 1
+  },
+  "posture": {
+    "areas": null,
+    "changes": {
+      "by_primitive": null,
+      "evaluation_does_not_verify": false,
+      "rows": null,
+      "status_ref": "baseline_comparison.status"
+    },
+    "completeness": {
+      "collected_without_coverage": [],
+      "evidence_limitations": null,
+      "inventory_not_collected": 0,
+      "inventory_subdomains": 9,
+      "limitations": 7,
+      "report_status_ref": "report.status"
+    },
+    "findings": {
+      "count": null,
+      "more": null,
+      "named": []
+    },
+    "results": {
+      "by_result": null,
+      "evaluated": null,
+      "needs_full_audit": null,
+      "problems": null,
+      "status_ref": "native_results.status",
+      "total": null
+    },
+    "verification": {
+      "evaluation_state": "NOT_VERIFIED",
+      "evidence_state": "DOES_NOT_VERIFY",
+      "problems": 1,
+      "verified_ref": "identity_evidence.verification.verified"
+    }
+  },
+  "priorities": {
+    "items": [
+      "worklist.items.evidence"
+    ]
+  },
   "provenance": {
     "collection_methods": {
       "compute": "/proc/cpuinfo",
@@ -431,22 +2386,463 @@
       "storage": "/sys/block + /proc/self/mounts + statvfs(2)",
       "time": "timedatectl show"
     },
-    "engine_version": "0.7.1",
+    "engine_version": "0.9.0",
     "inventory_schema_version": 1,
-    "report_schema_version": 8
+    "report_schema_version": 9
+  },
+  "recording": {
+    "classes": [
+      {
+        "answer": "NOT_TESTED",
+        "answer_text": "not tested",
+        "configuration": {
+          "active": "NOT_TESTED",
+          "active_basis": "the kernel's audit status was not read",
+          "declared": "NOT_TESTED",
+          "loaded": "NOT_TESTED",
+          "running": "NOT_TESTED"
+        },
+        "event_class": "AUTHENTICATION",
+        "limits": [
+          "whether these programs were built to write audit records is not established"
+        ],
+        "observed": {
+          "events": null,
+          "newest": null,
+          "oldest": null,
+          "records": null,
+          "status": "NOT_TESTED"
+        },
+        "persistence": "how the local log is kept is not known: its configuration was not read",
+        "source": "login programs, through the audit system; no audit rule is needed",
+        "title": "Authentication"
+      },
+      {
+        "answer": "NOT_TESTED",
+        "answer_text": "not tested",
+        "configuration": {
+          "active": "NOT_TESTED",
+          "active_basis": "the kernel's audit status was not read",
+          "declared": "NOT_TESTED",
+          "loaded": "NOT_TESTED",
+          "running": "NOT_TESTED"
+        },
+        "event_class": "SSH_SESSION",
+        "limits": [
+          "whether these programs were built to write audit records is not established"
+        ],
+        "observed": {
+          "events": null,
+          "newest": null,
+          "oldest": null,
+          "records": null,
+          "status": "NOT_TESTED"
+        },
+        "persistence": "how the local log is kept is not known: its configuration was not read",
+        "source": "the SSH server, through the audit system; no audit rule is needed",
+        "title": "SSH sessions"
+      },
+      {
+        "answer": "NOT_TESTED",
+        "answer_text": "not tested",
+        "configuration": {
+          "active": "NOT_TESTED",
+          "active_basis": "the kernel's audit status was not read",
+          "declared": "NOT_TESTED",
+          "loaded": "NOT_TESTED",
+          "running": "NOT_TESTED"
+        },
+        "event_class": "PRIVILEGE_USE",
+        "limits": [
+          "programs with a set-user-ID bit that write no record themselves need a rule",
+          "whether these programs were built to write audit records is not established"
+        ],
+        "observed": {
+          "events": null,
+          "newest": null,
+          "oldest": null,
+          "records": null,
+          "status": "NOT_TESTED"
+        },
+        "persistence": "how the local log is kept is not known: its configuration was not read",
+        "source": "sudo, su and similar programs, through the audit system; no audit rule is needed",
+        "title": "sudo and other use of privilege"
+      },
+      {
+        "answer": "NOT_TESTED",
+        "answer_text": "not tested",
+        "configuration": {
+          "active": "NOT_TESTED",
+          "active_basis": "the kernel's audit status was not read",
+          "declared": "NOT_TESTED",
+          "loaded": "NOT_TESTED",
+          "running": "NOT_TESTED"
+        },
+        "event_class": "ACCOUNT_CHANGE",
+        "limits": [
+          "a file that is edited directly leaves such a record only when a rule watches the file",
+          "whether these programs were built to write audit records is not established"
+        ],
+        "observed": {
+          "events": null,
+          "newest": null,
+          "oldest": null,
+          "records": null,
+          "status": "NOT_TESTED"
+        },
+        "persistence": "how the local log is kept is not known: its configuration was not read",
+        "source": "account tools, through the audit system; no audit rule is needed",
+        "title": "Account and group changes"
+      },
+      {
+        "answer": "NOT_TESTED",
+        "answer_text": "not tested",
+        "configuration": {
+          "active": "NOT_TESTED",
+          "active_basis": "the kernel's audit status was not read",
+          "declared": "NOT_TESTED",
+          "loaded": "NOT_TESTED",
+          "running": "NOT_TESTED"
+        },
+        "event_class": "AUDIT_CONFIG_CHANGE",
+        "limits": [
+          "a file that is edited directly leaves such a record only when a rule watches the file"
+        ],
+        "observed": {
+          "events": null,
+          "newest": null,
+          "oldest": null,
+          "records": null,
+          "status": "NOT_TESTED"
+        },
+        "persistence": "how the local log is kept is not known: its configuration was not read",
+        "source": "the kernel and the audit daemon; no audit rule is needed",
+        "title": "Audit configuration changes"
+      },
+      {
+        "answer": "NOT_TESTED",
+        "answer_text": "not tested",
+        "configuration": {
+          "active": "NOT_TESTED",
+          "active_basis": "the kernel's audit status was not read",
+          "declared": "NOT_TESTED",
+          "loaded": "NOT_TESTED",
+          "running": "NOT_TESTED"
+        },
+        "event_class": "TIME_CHANGE",
+        "limits": [
+          "a gradual correction by a time service is not counted in the window"
+        ],
+        "observed": {
+          "events": null,
+          "newest": null,
+          "oldest": null,
+          "records": null,
+          "status": "NOT_TESTED"
+        },
+        "persistence": "how the local log is kept is not known: its configuration was not read",
+        "source": "the kernel, only for the system calls an audit rule names",
+        "title": "Clock changes"
+      },
+      {
+        "answer": "NOT_TESTED",
+        "answer_text": "not tested",
+        "configuration": {
+          "active": "NOT_TESTED",
+          "active_basis": "the kernel's audit status was not read",
+          "declared": "NOT_TESTED",
+          "loaded": "NOT_TESTED",
+          "running": "NOT_TESTED"
+        },
+        "event_class": "MODULE_LOADING",
+        "limits": [],
+        "observed": {
+          "events": null,
+          "newest": null,
+          "oldest": null,
+          "records": null,
+          "status": "NOT_TESTED"
+        },
+        "persistence": "how the local log is kept is not known: its configuration was not read",
+        "source": "the kernel, only for the system calls an audit rule names",
+        "title": "Kernel module loading"
+      },
+      {
+        "answer": "NOT_TESTED",
+        "answer_text": "not tested",
+        "configuration": null,
+        "event_class": "JOURNAL_PERSISTENCE",
+        "limits": [
+          "the journal itself was not read",
+          "a changed setting applies only after the journal service restarts"
+        ],
+        "observed": null,
+        "persistence": "the journal configuration was not read",
+        "source": "the journal configuration and the directory /var/log/journal",
+        "title": "Journal kept across a restart"
+      },
+      {
+        "answer": "NOT_TESTED",
+        "answer_text": "not tested",
+        "configuration": null,
+        "event_class": "TIME_SYNCHRONIZATION",
+        "limits": [
+          "a later loss of synchronization is not seen"
+        ],
+        "observed": null,
+        "persistence": "one reading at the time of the audit",
+        "source": "the time service and the kernel, asked once",
+        "title": "Clock synchronization"
+      }
+    ],
+    "collection_status": "NOT_TESTED",
+    "forwarding": "NOT_ASSESSED: whether records reach another system was not checked.",
+    "health": [
+      {
+        "item": "daemon",
+        "status": "NOT_TESTED",
+        "text": "the service state was not read",
+        "title": "Audit daemon"
+      },
+      {
+        "item": "lost",
+        "status": "NOT_TESTED",
+        "text": "the kernel's audit status was not read",
+        "title": "Records lost"
+      },
+      {
+        "item": "backlog",
+        "status": "NOT_TESTED",
+        "text": "the kernel's audit status was not read",
+        "title": "Records waiting"
+      },
+      {
+        "item": "retention",
+        "status": "NOT_TESTED",
+        "text": "how the local log is kept is not known: its configuration was not read",
+        "title": "Rotation and retention"
+      },
+      {
+        "item": "free_space",
+        "status": "NOT_TESTED",
+        "text": "not measured",
+        "title": "Free space for the log"
+      },
+      {
+        "item": "oldest_record",
+        "status": "NOT_TESTED",
+        "text": "no record time was read",
+        "title": "Oldest record found"
+      }
+    ],
+    "protection": "A local log can be changed by whoever controls the root account of this host.",
+    "reason": "AUDIT_SUBSYSTEM_NOT_COLLECTED: this run holds no audit-subsystem section, so nothing about what this host records is established.",
+    "retention": {
+      "local_log": "NOT_TESTED",
+      "max_log_file_action": null,
+      "max_log_file_mb": null,
+      "num_logs": null,
+      "oldest_record": null,
+      "text": "how the local log is kept is not known: its configuration was not read"
+    },
+    "scope": "What this host records about security-relevant events, from one committed run. The answers say what the configuration establishes and what was seen; they are not results and set no requirement.",
+    "window": {
+      "collection_status": "NOT_TESTED",
+      "examined_bytes": null,
+      "file_access": [],
+      "files": null,
+      "files_read": null,
+      "gaps": 0,
+      "location": "NOT_KNOWN",
+      "log_bytes": null,
+      "malformed_lines": null,
+      "newest_record": null,
+      "oldest_record": null,
+      "reason_ref": null,
+      "records": null,
+      "senders": null,
+      "truncated_last_lines": null,
+      "whole_log": null
+    }
   },
   "report": {
-    "engine_version": "0.7.1",
+    "engine_version": "0.9.0",
     "generated_at": "2026-09-20T17:15:48Z",
     "report_id": "RPT-20260920T171548Z-71072fdd5e6cd97e",
     "status": "COMPLETE"
   },
-  "report_schema_version": 8,
+  "report_identity": {
+    "content_digest": "sha256:1cba864217a6e76ff7dc8e1bbbe79ed16e53c8d0308efaed323b42f9b246303b"
+  },
+  "report_schema_version": 9,
+  "run_comparison": {
+    "counts": null,
+    "coverage_changes": [],
+    "from": null,
+    "host_changes": [],
+    "mappings": {
+      "changes": [],
+      "reason": "MAPPINGS_NOT_GIVEN: no mapping versions were given",
+      "status": "NOT_COMPARED"
+    },
+    "parts": [],
+    "reason": "NO_COMMITTED_RUN: the report was not made of a committed run",
+    "results": {
+      "changes": [],
+      "persistent": [],
+      "reason": "NO_COMMITTED_RUN: the report was not made of a committed run",
+      "status": "NOT_COMPARABLE"
+    },
+    "skipped": [],
+    "status": "NOT_SHOWN",
+    "to": null
+  },
+  "scope": {
+    "collection_method": "DIRECT_HOST_COLLECTION",
+    "development_evidence": true,
+    "privilege_level": "UNPRIVILEGED",
+    "refs": {
+      "collected_at": "identity_evidence.created_at",
+      "evidence_class": "identity_evidence.state_root_class",
+      "host_pseudonym": "target.host_id",
+      "report_status": "report.status",
+      "snapshot": "identity_evidence.snapshot_id"
+    },
+    "route": "development run",
+    "unprivileged": true
+  },
   "target": {
     "fqdn": null,
     "fqdn_source": "NOT_AVAILABLE_LOCALLY",
     "host_id": "sha256:4d3e3c2abb1f71c13a45ba590cda91e3ded6c7ccdc3f28dc63b5ac20f74dcfd1",
     "hostname": "isd-sample"
+  },
+  "worklist": {
+    "categories": [
+      {
+        "category": "VERIFICATION_PROBLEMS",
+        "count": 1,
+        "item_refs": [
+          "worklist.items.evidence"
+        ],
+        "kinds": [
+          "EVIDENCE_DOES_NOT_VERIFY",
+          "EVALUATION_DOES_NOT_VERIFY"
+        ]
+      },
+      {
+        "category": "FAILED_CRITERIA",
+        "count": null,
+        "item_refs": [],
+        "kinds": [
+          "FAIL"
+        ]
+      },
+      {
+        "category": "BASELINE_CHANGES",
+        "count": null,
+        "item_refs": [],
+        "kinds": [
+          "BASELINE_CHANGE"
+        ]
+      },
+      {
+        "category": "MANUAL_REVIEWS",
+        "count": null,
+        "item_refs": [],
+        "kinds": [
+          "MANUAL_REVIEW"
+        ]
+      },
+      {
+        "category": "CRITERIA_NEED_FULL_AUDIT",
+        "count": null,
+        "item_refs": [],
+        "kinds": [
+          "NEEDS_FULL_AUDIT"
+        ]
+      },
+      {
+        "category": "CRITERIA_NOT_EVALUATED",
+        "count": null,
+        "item_refs": [],
+        "kinds": [
+          "NOT_EVALUATED"
+        ]
+      },
+      {
+        "category": "AREAS_NOT_TESTED",
+        "count": null,
+        "item_refs": [],
+        "kinds": [
+          "AREA_NOT_TESTED"
+        ]
+      },
+      {
+        "category": "AREAS_PARTIAL",
+        "count": null,
+        "item_refs": [],
+        "kinds": [
+          "AREA_PARTIAL"
+        ]
+      },
+      {
+        "category": "AREAS_ERROR",
+        "count": null,
+        "item_refs": [],
+        "kinds": [
+          "AREA_ERROR",
+          "AREA_NOT_RECORDED"
+        ]
+      },
+      {
+        "category": "EVIDENCE_LIMITATIONS",
+        "count": null,
+        "item_refs": [],
+        "kinds": [
+          "EVIDENCE_LIMITATION"
+        ]
+      }
+    ],
+    "count": 1,
+    "items": {
+      "evidence": {
+        "beyond_refs": [],
+        "guidance": {
+          "action_prerequisites": [
+            "Keep a copy of the evidence store as it is now before anything else is done with it, and find out who can write to it."
+          ],
+          "investigation": {
+            "commands": [
+              "VERIFY"
+            ],
+            "host_values": []
+          },
+          "limits_impact": "Results from evidence that does not verify are not to be relied on. ISEDRAF evidence is not protected against a local root adversary.",
+          "missing": [],
+          "problem": "The stored evidence of this run does not verify against its recorded hashes or ledger chain.",
+          "reasoning": "Recomputing the hashes from the stored files gave a different value than the one recorded, so the evidence may have been changed after it was committed.",
+          "reasoning_ref": null,
+          "related": [],
+          "sources": [
+            "kind:EVIDENCE_DOES_NOT_VERIFY"
+          ],
+          "status": "AVAILABLE",
+          "suggested_role": "ISEDRAF_OPERATOR",
+          "uncertain": [],
+          "verification": "isedraf verify reports no problem for a new run; the earlier run stays as it is.",
+          "verify_next": "Run isedraf verify and find out who could write to the evidence store since the run."
+        },
+        "guidance_ref": null,
+        "kind": "EVIDENCE_DOES_NOT_VERIFY",
+        "subject_ref": "identity_evidence.verification",
+        "support_refs": [],
+        "validity": "NEEDS_INVESTIGATION"
+      }
+    },
+    "order": [
+      "evidence"
+    ]
   }
 }
 

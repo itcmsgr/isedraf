@@ -190,7 +190,6 @@ class Verify(test_baseline.Store):
         """SIMULATION: a record's bytes written in two parts; verify sees the first part."""
         self.audit()
         seen = {}
-        real = ledger._write_all_checked
 
         def split(fd, data):
             half = len(data) // 2

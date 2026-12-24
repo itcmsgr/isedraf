@@ -27,7 +27,7 @@ import hashlib
 import os
 
 from .. import coverage, hostio, textbytes
-from ..shared import bounded, filemeta, result
+from ..shared import bounded, filemeta, result, text as prose
 from ..shared import keyvalue
 from . import model, sources
 
@@ -58,7 +58,8 @@ def collect(root="/"):
         for path in _paths(root, main, fragment_dir, sources_meta, family):
             outcome = hostio.read_file_lossless(path)
             files.append(filemeta.observe(path).records[0])
-            entry = {"family": family, "path": path}
+            entry = {"family": family, "path": path,
+                     "fixed": path == os.path.join(root, main)}
             if not outcome.ok:
                 # ABSENT and REFUSED are different facts about this host, and an
                 # earlier version collapsed them. A family that is simply not
@@ -72,7 +73,11 @@ def collect(root="/"):
                                    else result.NOT_TESTED)
                 entry["detail"] = outcome.detail
                 entry["access_outcome"] = outcome.detail
-                entry["reason"] = "%s: %s" % (outcome.reason, path)
+                # D7 (v0.8 merge): the text says what happened, not only which path.
+                entry["reason"] = ("%s: %s does not exist." % (outcome.reason, path)
+                                   if outcome.detail == hostio.NOT_FOUND else
+                                   "%s: %s could not be read (%s)."
+                                   % (outcome.reason, path, outcome.detail))
                 sources_meta.append(entry)
                 continue
             any_readable = True
@@ -206,8 +211,8 @@ def _status(sources_meta):
     if not bad:
         return result.COLLECTED, None
     if considered and all(s["status"] == result.ERROR for s in considered):
-        return result.ERROR, " ".join(s["reason"] for s in bad if s.get("reason"))
-    return result.PARTIAL, " ".join(s["reason"] for s in bad if s.get("reason"))
+        return result.ERROR, prose.sentences(s.get("reason") for s in bad)
+    return result.PARTIAL, prose.sentences(s.get("reason") for s in bad)
 
 
 def _provenance(sources_meta, files):
@@ -242,10 +247,15 @@ def _coverage(sources_meta):
         if status not in (result.COLLECTED, result.PARTIAL, result.NOT_TESTED,
                           result.ERROR):
             status = result.NOT_TESTED
+        # OD-V08-9 (owner, 2026-12-22), as IQ-020 D for fstab: a fixed file that does not
+        # exist declares nothing, and that is fully established. Its status stays NOT_TESTED
+        # (SCOPE-022). A fragment that vanished after it was listed is not a fixed file: what
+        # it declared was never seen.
+        absent = outcome == coverage.NOT_FOUND and entry.get("fixed") is True
         out.append(coverage.source(
             "loginpolicy", entry["path"], status, outcome,
             entry.get("operation", coverage.OP_FILE_READ),
             reason=entry.get("reason"),
-            universe=(coverage.UNIVERSE_COMPLETE if status == result.COLLECTED
+            universe=(coverage.UNIVERSE_COMPLETE if status == result.COLLECTED or absent
                       else coverage.UNIVERSE_INCOMPLETE)))
     return out

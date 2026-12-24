@@ -25,7 +25,8 @@
 # meta:binaries=""
 # =============================================================================
 """The command table (D-129, register item H6) and the help rendered from it."""
-from isedraf import ENGINE_VERSION
+from isedraf import ENGINE_VERSION, recordingtext
+from isedraf.offline import forms
 
 PROG = "isedraf"
 # C-01: the canonical short identity (scripts/ci/project_status.json "short"); the public
@@ -48,6 +49,8 @@ EFFECTS = {
                 "and writes nothing",
     "LISTS": "lists what the evidence store holds from its committed metadata; collects, "
              "approves and writes nothing",
+    "IMPORTS": "reads a bundle collected on another host, and commits it as one IMPORTED run",
+    "EXPORTS": "writes one package of a committed run under its own store; sends nothing",
 }
 
 # Completion kinds of an option value or an argument. SNAPSHOT is never completed: completion
@@ -71,7 +74,9 @@ EXIT_MEANINGS = {
     66: "another ISEDRAF run holds the lock; nothing was collected or written",
     67: "the evidence store cannot be used; nothing was collected",
     68: "too little free space for the run; nothing was committed or deleted",
+    69: "the bundle was refused, with the reason named; nothing was written",
     70: "refused under root or sudo; nothing was collected",
+    71: "the export was refused, with the reason named; nothing was written",
     129: "interrupted (SIGHUP) before the commit",
     130: "interrupted (SIGINT) before the commit",
     143: "interrupted (SIGTERM) before the commit",
@@ -97,6 +102,15 @@ def _option(flag, help_text, metavar=None, complete=COMPLETE_NONE):
 def _argument(name, help_text, complete=COMPLETE_NONE, required=True, metavar=None):
     return {"name": name, "help": help_text, "complete": complete, "required": required,
             "metavar": metavar or name.upper()}
+
+
+# The user route's followed commands (isedraf.followed). The root route takes no option.
+_FOLLOWED = (_option("--quiet", "no progress lines; errors and an interruption are still said"),
+             _option("--progress", "progress lines on the error stream also when it is not a "
+                                   "terminal; by default they appear on a terminal only. "
+                                   "Standard output is the same either way"))
+# D-141: the log of a followed run (isedraf.runlog); not evidence.
+_RUN_LOG = "a private run log under <evidence store>/logs/ (not evidence)"
 
 
 COMMANDS = (
@@ -135,11 +149,12 @@ COMMANDS = (
         "privilege": "your normal user: what an unprivileged user may read, the rest recorded "
                      "as NOT_TESTED. `sudo isedraf audit` is Full Audit: root authority, "
                      "the root-only system store",
-        "writes": "one committed run (snapshot and ledger record) in the evidence store",
+        "writes": "one committed run (snapshot and ledger record) in the evidence store, and "
+                  + _RUN_LOG,
         "options": (_option("--root", "filesystem root to collect from (testing)", "DIR",
-                            COMPLETE_DIR),),
+                            COMPLETE_DIR),) + _FOLLOWED,
         "arguments": (),
-        "examples": ("isedraf audit", "sudo isedraf audit"),
+        "examples": ("isedraf audit", "isedraf audit --quiet", "sudo isedraf audit"),
         "exits": {"isedraf audit": (0, 2, 64, 66, 67, 68, 70),
                   "sudo isedraf audit": (0, 2, 64, 66, 67, 68, 70, 129, 130, 143, 255)},
         "sudo_forms": (("audit",),),
@@ -153,9 +168,10 @@ COMMANDS = (
         "privilege": "your normal user, on your store. `sudo isedraf evaluate` evaluates the "
                      "system store's latest Full Audit run",
         "writes": "one evaluation (evaluations/EVL-...); with a baseline in force, the "
-                  "comparison with it",
+                  "comparison with it. Also " + _RUN_LOG,
         "options": (_option("--snapshot", "a committed snapshot ID (default: the latest "
-                                          "committed run)", "SDS-ID", COMPLETE_SNAPSHOT),),
+                                          "committed run)", "SDS-ID", COMPLETE_SNAPSHOT),)
+                   + _FOLLOWED,
         "arguments": (),
         "examples": ("isedraf evaluate", "sudo isedraf evaluate"),
         "exits": {"isedraf evaluate": (0, 5, 64, 66, 67, 70),
@@ -167,16 +183,19 @@ COMMANDS = (
     {
         "path": ("explain",),
         "group": "Evaluate and understand",
-        "summary": "explain one native criterion",
+        "summary": "explain one native criterion, or list the framework packs",
         "effect": "READS_DEFINITIONS",
         "privilege": "your normal user",
         "writes": "nothing",
-        "options": (),
+        "options": (_option("--framework", "explain an item of this installed framework pack "
+                                           "instead of a native criterion", "ID"),
+                    _option("--frameworks", "list the installed framework packs with their kind, "
+                                            "version and review status; takes no criterion")),
         "arguments": (_argument("criterion_id", "a criterion ID, for example ISE-ACCOUNT-001",
                                 COMPLETE_CRITERION),),
-        "examples": ("isedraf explain ISE-ACCOUNT-001",),
+        "examples": ("isedraf explain ISE-ACCOUNT-001", "isedraf explain --frameworks"),
         "exits": {"isedraf explain": (0, 64, 70)},
-        "exit_notes": {0: "the criterion was explained"},
+        "exit_notes": {0: "the criterion was explained, or the packs were listed (none too)"},
         "sudo_forms": (),
         "missing": "Name the criterion to explain.",
     },
@@ -220,13 +239,37 @@ COMMANDS = (
                      "store read-only: runs, the baseline and evaluation identities, from its "
                      "metadata; it opens no evidence and writes nothing",
         "writes": "nothing",
-        "options": (_option("--all", "every entry, not only the newest of each kind"),),
+        "options": (_option("--all", "every entry, not only the newest of each kind"),
+                    _option("--history", "the runs with their collection and result counts, "
+                                         "read from the evidence; not with sudo")),
         "arguments": (),
-        "examples": ("isedraf list", "isedraf list --all", "sudo isedraf list"),
+        "examples": ("isedraf list", "isedraf list --all", "isedraf list --history",
+                     "sudo isedraf list"),
         "exits": {"isedraf list": (0, 64, 67, 70),
                   "sudo isedraf list": (0, 64, 66, 67, 70, 129, 130, 143, 255)},
         "exit_notes": {0: "the store was listed (an empty or absent store too)"},
         "sudo_forms": (("list",), ("list", "--all")),
+        "missing": None,
+    },
+    recordingtext.COMMAND,                      # D-76
+    {
+        "path": ("compare",),
+        "group": "View results",
+        "summary": "compare two committed runs: host changes, coverage changes, result changes",
+        "effect": "LISTS",
+        "privilege": "your normal user, on your store; sudo isedraf compare is refused",
+        "writes": "nothing; it needs no baseline and approves nothing",
+        "options": (_option("--from", "the earlier run; default: the previous comparable run",
+                            metavar="SNAPSHOT", complete=COMPLETE_SNAPSHOT),
+                    _option("--to", "the later run; default: the newest run",
+                            metavar="SNAPSHOT", complete=COMPLETE_SNAPSHOT)),
+        "arguments": (),
+        "examples": ("isedraf compare",),
+        "exits": {"isedraf compare": (0, 64, 67, 70)},
+        "exit_notes": {0: "the comparison was shown, whatever it found",
+                       64: "an unknown run, runs in the wrong order, or a store that does not "
+                           "verify"},
+        "sudo_forms": (),
         "missing": None,
     },
     {
@@ -258,23 +301,52 @@ COMMANDS = (
         "summary": "show the report of the latest committed run",
         "effect": "RENDERS",
         "privilege": "your normal user, on your store. `sudo isedraf report` (also --json, "
-                     "--html) shows the system store's latest Full Audit run; it cannot save. "
+                     "--html or --csv, each alone or followed by --framework all) shows the "
+                     "system store's latest Full Audit run; it cannot save. There, --since "
+                     "names an earlier run of sudo isedraf list --all to compare with, and "
+                     "--sanitized replaces names, addresses and other personal values. "
                      "Export it privately as your user: (umask 077; set -o noclobber; sudo "
                      "isedraf report > ~/isedraf-report.md)",
-        "writes": "nothing; with --save, one file under <evidence store>/reports/",
+        "writes": "no evidence; with --save, one file under <evidence store>/reports/. Without "
+                  "--from-json also " + _RUN_LOG,
         "options": (_option("--json", "the machine-readable report model"),
                     _option("--html", "a static HTML report"),
+                    _option("--csv", "one table for a spreadsheet: the native criteria, or the "
+                                     "framework items with --framework"),
+                    _option("--xlsx", "a workbook of nine sheets for a spreadsheet program; "
+                                      "save it or redirect it, it is not text"),
+                    _option("--from-json", "with --xlsx: convert this saved JSON report, such "
+                                           "as one of sudo isedraf report --json (with "
+                                           "--framework all for the framework items), and open "
+                                           "no store", "FILE", COMPLETE_FILE),
+                    _option("--framework", "add the view of an installed framework pack: its "
+                                           "identifier, several separated by commas, or all",
+                            "ID"),
                     _option("--profile", "an optional assessment profile file (JSON); "
                                          "personal details belong in a file, not on the "
                                          "command line", "FILE", COMPLETE_FILE),
                     _option("--save", "write the report under <evidence store>/reports/ and "
-                                      "print its path")),
+                                      "print its path")) + _FOLLOWED,
         "arguments": (),
-        "examples": ("isedraf report", "isedraf report --html --save", "sudo isedraf report"),
+        "examples": ("isedraf report", "isedraf report --html --save",
+                     "isedraf report --csv --save", "isedraf report --xlsx --save",
+                     "sudo isedraf report"),
         "exits": {"isedraf report": (0, 2, 64, 70),
                   "sudo isedraf report": (0, 2, 64, 66, 67, 70, 129, 130, 143, 255)},
         "exit_notes": {0: "the report was shown; every area of the run was collected"},
-        "sudo_forms": (("report",), ("report", "--json"), ("report", "--html")),
+        "sudo_forms": (("report",), ("report", "--json"), ("report", "--html"),
+                       ("report", "--csv"), ("report", "--html", "--framework", "all"),
+                       ("report", "--csv", "--framework", "all"),
+                       ("report", "--json", "--framework", "all"),
+                       ("report", "--since", "SDS-ID")) + tuple(
+                           ("report", fmt) + packs + more for fmt in ("--json", "--html")
+                           for packs in ((), ("--framework", "all"))
+                           for more in (("--since", "SDS-ID"), ("--sanitized",),
+                                        ("--since", "SDS-ID", "--sanitized"))),
+        # The forms with an earlier run or a sanitized copy, in one line each (D-140).
+        "sudo_usage": ("report --since SDS-ID",
+                       "report --json|--html [--framework all] [--since SDS-ID]\n"
+                       "         [--sanitized]"),
         "missing": None,
     },
     {
@@ -308,7 +380,7 @@ COMMANDS = (
         "sudo_forms": (),
         "missing": None,
     },
-)
+) + forms.RECORDS                                # D-136: the offline route
 
 
 def name(record):
@@ -367,9 +439,17 @@ def _usage(record):
         parts.append("[%s%s]" % (o["flag"], " " + o["metavar"] if o["metavar"] else ""))
     for a in record["arguments"]:
         parts.append(a["metavar"] if a["required"] else "[%s]" % a["metavar"])
-    lines = ["usage: %s" % " ".join(parts)]
+    lines = ["usage: %s" % parts[0]]
+    for part in parts[1:]:                 # an option and its value stay on one line
+        if len(lines[-1]) + 1 + len(part) > WIDTH:
+            lines.append(" " * 9 + part)
+        else:
+            lines[-1] += " " + part
     for form in record["sudo_forms"]:
-        lines.append("       sudo %s %s" % (PROG, " ".join(form)))
+        if "--since" not in form and "--sanitized" not in form:
+            lines.append("       sudo %s %s" % (PROG, " ".join(form)))
+    for text in record.get("sudo_usage", ()):
+        lines.extend(("       sudo %s %s" % (PROG, text)).split("\n"))
     if record.get("root_help"):
         lines.append("       %s | %s --help | %s --version" % (PROG, PROG, PROG))
         lines.append("       sudo %s" % " ".join(parts))

@@ -93,7 +93,9 @@ def decide(data, out, err, state_root_class=None):
                          for r in ledger.snapshot_records(base)).get(obj["snapshot_id"])
         err.write(summary.header("sudo isedraf baseline approve", state_root_class,
                                  obj["snapshot_id"], collected))
-        err.write(summary.approval_text(obj, collected, state_root_class))
+        core, _hash, data_ = evaluate_run.verified_run(base, obj["snapshot_id"])
+        err.write(summary.approval_text(obj, collected, state_root_class,
+                                        revision.not_tracked(obj, core, data_)))
         err.flush()
         out.write(frame.encode(answer_items(action, raw)))
         out.flush()

@@ -18,6 +18,7 @@
 """Where evidence lives, and who is allowed to write it."""
 import fcntl
 import os
+import re
 import stat
 
 PRODUCTION_ROOT = "/var/lib/isedraf"        # STORE-001, the single normative statement
@@ -27,15 +28,21 @@ ENV_STATE_ROOT = "ISEDRAF_STATE_ROOT"
 DEV = "DEV"                                 # PRIV-004's literal spelling, unchanged
 USER_PRODUCTION = "USER_PRODUCTION"         # GA v0.1: the invoking user's own store
 SYSTEM_PRODUCTION = "SYSTEM_PRODUCTION"     # /var/lib/isedraf; Full Audit, SCOPE-072
-STATE_ROOT_CLASSES = (DEV, USER_PRODUCTION, SYSTEM_PRODUCTION)
+# D-136: evidence another host collected and this account imported. One store per collected
+# host, under the importing user's own store; never a baseline, never compared by default.
+IMPORTED = "IMPORTED"
+IMPORTS_DIRECTORY = "imports"
+STATE_ROOT_CLASSES = (DEV, USER_PRODUCTION, SYSTEM_PRODUCTION, IMPORTED)
 
 # AUTH-009, AUTH-018 (D-124): the run mode is fixed by the route, and the route fixes the
 # class. FULL_AUDIT exactly with SYSTEM_PRODUCTION; STANDARD_AUDIT with the other two.
 STANDARD_AUDIT = "STANDARD_AUDIT"
 FULL_AUDIT = "FULL_AUDIT"
-RUN_MODES = (STANDARD_AUDIT, FULL_AUDIT)
+# D-136: neither audit route ran; a script or a person collected on the other host.
+OFFLINE_COLLECTION = "OFFLINE_COLLECTION"
+RUN_MODES = (STANDARD_AUDIT, FULL_AUDIT, OFFLINE_COLLECTION)
 RUN_MODE_OF_CLASS = {DEV: STANDARD_AUDIT, USER_PRODUCTION: STANDARD_AUDIT,
-                     SYSTEM_PRODUCTION: FULL_AUDIT}
+                     SYSTEM_PRODUCTION: FULL_AUDIT, IMPORTED: OFFLINE_COLLECTION}
 
 # STORE-027: filesystems known to lack the local rename/flock/fsync semantics a commit
 # relies on (remote, or FUSE, which is how most network filesystems reach the kernel),
@@ -146,16 +153,7 @@ def check_user_root(root, euid):
 
 def _unescape(field):
     """mountinfo writes space, tab, newline and backslash as a backslash and 3 octal digits."""
-    out, i = [], 0
-    while i < len(field):
-        code = field[i + 1:i + 4]
-        if field[i] == "\\" and len(code) == 3 and code.isdigit():
-            out.append(chr(int(code, 8)))
-            i += 4
-        else:
-            out.append(field[i])
-            i += 1
-    return "".join(out)
+    return re.sub(br"\\([0-3][0-7]{2})", lambda m: bytes((int(m.group(1), 8),)), field)
 
 
 def storage_suitability(path, mountinfo="/proc/self/mountinfo"):
@@ -164,24 +162,26 @@ def storage_suitability(path, mountinfo="/proc/self/mountinfo"):
     The filesystem is the one mounted at the longest mount point containing `path`. A
     known-unsuitable type is refused by name; a type not known to be suitable, or mount
     information that cannot be read, is refused as not established. Fail closed.
+    Both sides are compared as bytes: a mount name need not be UTF-8, and the text of `path`
+    depends on the locale.
     """
     try:
         with open(mountinfo, "rb") as fh:
-            lines = fh.read(1 << 20).decode("utf-8", "replace").splitlines()
+            lines = fh.read(1 << 20).split(b"\n")
     except OSError as exc:
         return False, ("STORAGE_NOT_ESTABLISHED: mount information could not be read (%s), "
                        "so the filesystem of %s is not known" % (exc.strerror, path))
-    target = os.path.normpath(path)
-    best, fstype = "", None
+    target = os.fsencode(os.path.normpath(path))
+    best, fstype = b"", None
     for line in lines:
-        left, sep, right = line.partition(" - ")
-        fields = left.split(" ")
+        left, sep, right = line.partition(b" - ")
+        fields = left.split(b" ")
         if not sep or len(fields) < 5 or not right:
             continue
         mount = _unescape(fields[4])
-        inside = target == mount or target.startswith(mount.rstrip("/") + "/")
+        inside = target == mount or target.startswith(mount.rstrip(b"/") + b"/")
         if inside and len(mount) >= len(best):
-            best, fstype = mount, right.split(" ")[0]
+            best, fstype = mount, right.split(b" ")[0].decode("ascii", "replace")
     if fstype is None:
         return False, "STORAGE_NOT_ESTABLISHED: no mount contains %s" % path
     family = fstype.split(".")[0]
@@ -253,7 +253,9 @@ def write_file(path, data, mode=0o600):
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
                  | os.O_CLOEXEC, mode)
     try:
-        os.write(fd, data)
+        view = memoryview(data)
+        while view:                         # one write() may take only a part of a large file
+            view = view[os.write(fd, view):]
         os.fsync(fd)
     finally:
         os.close(fd)

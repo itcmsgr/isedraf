@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "kind": "REFERENCE_ONLY",
+  "framework": "NIS2-EU",
+  "name": "Directive (EU) 2022/2555 (NIS 2)",
+  "version": "14 December 2022",
+  "source": "Directive (EU) 2022/2555, OJ L 333, 27.12.2022, p. 80",
+  "source_url": "https://eur-lex.europa.eu/eli/dir/2022/2555/oj",
+  "mapping_version": "0.2 (draft)",
+  "mapping_date": "2026-12-23",
+  "review_status": "PROPOSED",
+  "scope": "two selected points of Article 21, paragraph 2",
+  "out_of_scope": "every other point, paragraph and article",
+  "rights": {
+    "provenance": "The points were found in the text served by the Publications Office of the EU (CELEX 32022L2555) on 2026-12-22.",
+    "terms": "Commission Decision 2011/833/EU, articles 2, 4 and 6, read at the Publications Office of the EU on 2026-12-22, allows reuse for commercial or non-commercial purposes, without charge and without an application.",
+    "unverified": [
+      "Later corrections or amendments of the Directive."
+    ]
+  },
+  "notice": [
+    "Only the text published in the Official Journal of the European Union is authentic. The European Union has not reviewed or endorsed ISEDRAF or this mapping.",
+    "The Directive is addressed to Member States. Its national law, not this view, states what an entity must do."
+  ],
+  "items": [
+    {
+      "item": "21(2)(g)",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-002",
+        "ISE-ACCOUNT-004",
+        "ISE-STORAGE-001",
+        "ISE-STORAGE-002",
+        "ISE-STORAGE-003",
+        "ISE-STORAGE-004",
+        "ISE-STORAGE-005",
+        "ISE-STORAGE-006",
+        "ISE-SSH-001",
+        "ISE-SSH-003",
+        "ISE-SSH-009",
+        "ISE-AUTH-002",
+        "ISE-AUTH-003",
+        "ISE-AUTH-004"
+      ],
+      "areas": [
+        "loginpolicy",
+        "mounts",
+        "pam",
+        "ssh"
+      ],
+      "rationale": "Empty or legacy password entries, open SSH defaults, weak mount options and a default mask that lets others change new files are basic weaknesses that one host can show. The declared login stacks show whether a lockout and a password quality module are named, not that they work. Training, updates and other routine practice are not observed.",
+      "confidence_note": "High for the identifier, medium for the relationship.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "21(2)(i)",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-001",
+        "ISE-ACCOUNT-003",
+        "ISE-ACCOUNT-008",
+        "ISE-PRIV-001",
+        "ISE-PRIV-002",
+        "ISE-PRIV-003",
+        "ISE-SSH-003"
+      ],
+      "areas": [
+        "accounts",
+        "sudo"
+      ],
+      "rationale": "UID 0 held by root alone, and no declared sudo rule or default that gives root authority without authentication, are local signs of controlled administrator rights. A rule that grants every command except named ones, and a group that lists a name without a local account, are looked for too. Whether each right is needed or approved is not observed.",
+      "confidence_note": "High for the identifier.",
+      "review_status": "PROPOSED"
+    }
+  ]
+}

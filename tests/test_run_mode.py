@@ -37,6 +37,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "lib"))
 sys.path.insert(0, HERE)
 
 from isedraf import canonical, cli, identity, snapshot, stateroot, verify   # noqa: E402
+from isedraf.supervisor import contracts                                      # noqa: E402
 import test_evidence_limits as fixtures                                       # noqa: E402
 
 # IQ-059: an operation that is registered and not IMPLEMENTED, taken from the registry at run
@@ -164,6 +165,21 @@ class Committed(fixtures.Host):
         self.rewrite_limits(supervised)
         problems = self.auth("AUTH-017")
         self.assertTrue([p for p in problems if "not an IMPLEMENTED operation" in p], problems)
+
+    def test_a_probe_operation_is_admitted_by_its_own_contract_only(self):
+        # Found by a Full Audit on a real host: the verifier knew the supervisor's contracts
+        # only, so every run that had asked the kernel was refused before its commit.
+        for operation_id, contract in sorted(contracts.PROBE_CONTRACTS.items()):
+            def supervised(limits):
+                limits["sources"][0]["acquisition_mode"] = "SUPERVISOR_FIXED_OPERATION"
+                limits["sources"][0]["operation_id"] = operation_id
+            self.rewrite_limits(supervised)
+            for state, refused in ((contracts.PLANNED, True), (contracts.IMPLEMENTED, False)):
+                with self.subTest(operation=operation_id, status=state), \
+                        mock.patch.dict(contract, {"status": state}):
+                    problems = [p for p in self.auth("AUTH-017")
+                                if "not an IMPLEMENTED operation" in p]
+                    self.assertEqual(bool(problems), refused, problems)
 
     def test_an_operation_id_on_a_current_identity_source_is_refused(self):
         def tagged(limits):

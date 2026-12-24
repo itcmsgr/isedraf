@@ -316,6 +316,20 @@ class Collector(unittest.TestCase):
         self.assertIn("HELPER_FAILED", ev["reason"])
         self.assertEqual(ev["answer"], sources.NOT_ESTABLISHED)
 
+    def test_in_the_full_audit_sandbox_a_failing_chronyc_names_the_sandbox(self):
+        """The unit has no IP sockets and its account cannot use the daemon's local socket: the
+        failure is not evidence about the time service, on any SELinux mode."""
+        self.make("run/chrony")
+        with mock.patch.object(acquire.inventory_collectors, "selinux_enforcing", lambda: False):
+            ev, calls = self.collect({("timedatectl", "show"): hostio.Outcome(value=SHOW_SYNCED)},
+                                     sandboxed=True)
+        self.assertIn(("chronyc", "-n", "tracking"), calls)
+        self.assertEqual(ev["collection_status"], "PARTIAL")
+        self.assertIn("HELPER_FAILED: chronyc -n tracking", ev["reason"])
+        self.assertIn("no IP sockets", ev["reason"])
+        self.assertNotIn("service not running", ev["reason"])
+        self.assertEqual(ev["answer"], sources.NOT_ESTABLISHED)
+
     def test_no_mechanism_and_nothing_readable(self):
         ev, _ = self.collect({}, installed=())
         self.assertEqual(ev["mechanism"]["name"], "none")

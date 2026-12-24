@@ -42,9 +42,17 @@ ENVIRONMENT = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"}
 # EXEC-020, AUTH-027: a failed run's staging holds files the engine identity owns, which
 # root cannot remove without a capability the route does not have. They are removed by the
 # same reduced identity, from inside the staging, with the same constant reduction.
-CLEAN_ENTRY = ("import os, shutil\n"
+# It ends itself: root without CAP_KILL cannot stop a process of another identity.
+CLEAN_SECONDS = 100
+CLEAN_ENTRY = ("import os, shutil, signal\n"
+               "signal.alarm(%d)\n" % CLEAN_SECONDS +
                "for name in os.listdir('.'):\n"
                "    if os.path.isdir(name) and not os.path.islink(name):\n"
+               "        os.chmod(name, 0o700)\n"
+               "        for folder, below, _files in os.walk(name):\n"
+               "            for one in [os.path.join(folder, n) for n in below]:\n"
+               "                if not os.path.islink(one):\n"
+               "                    os.chmod(one, 0o700)\n"
                "        shutil.rmtree(name)\n"
                "    else:\n"
                "        os.unlink(name)\n")

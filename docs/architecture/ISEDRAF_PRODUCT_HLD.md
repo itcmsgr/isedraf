@@ -203,7 +203,8 @@ manifest auxiliary binding  snapshot-bundle integrity
 `D-115` binds authoritative auxiliary bundle artifacts — currently
 `method/host_identity.json`, `coverage/evidence_limits.json`, the audit sections and, from
 `0.7.0-dev`, the runtime record `method/runtime.json` (`D-133`) and, from `0.7.1-dev`, the time
-synchronization section `sections/time.json` — through `manifest_core`,
+synchronization section `sections/time.json` and, from `0.8.0-dev`, the audit subsystem
+section `sections/auditsys.json` (`D-135`) — through `manifest_core`,
 `manifest_hash` and the ledger chain. Those artifacts are **not** part of `state_hash`.
 
 `coverage_digest` is *not* the integrity anchor for snapshot membership: a self-digest proves
@@ -246,6 +247,6 @@ Mode A is built in part: identity, inventory, the audit sections, reporting, nat
 contains what, and what is still in engineering, is recorded once in the status registry
 (`scripts/ci/project_status.json`) and rendered in `docs/CURRENT_STATE.md`; this document does not
 repeat it. Release sequence after v0.4 (`D-129`): operator experience (v0.5), native audit coverage
-(v0.6), the audit of ISEDRAF itself with full documentation alignment (v0.7), then one framework per
-release (v0.8, v0.9); the roadmap is its single authority. Mode B and Mode C are **design only**. Zero mappings, zero
+(v0.6), the audit of ISEDRAF itself with full documentation alignment (v0.7), then the
+framework packs (from v0.9.0, `D-65`, `D-136`); the roadmap is its single authority. Mode B and Mode C are **design only**. Zero mappings, zero
 licensed packs, zero provider agreements, zero bundled framework content.

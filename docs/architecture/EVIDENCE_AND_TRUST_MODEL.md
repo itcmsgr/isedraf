@@ -147,7 +147,8 @@ Concurrency and writability are defined, not implied: a bounded
 `flock -w` then fail fast with a dedicated exit code; stale-lock handling defined; read-only subcommands
 take a shared lock or read only committed, ledger-confirmed snapshots. A non-writable or read-only state
 root is detected by preflight with its own reason code before any collection, and "the sandbox unit failed
-to start" is reported distinctly from an engine crash.
+to start" is reported distinctly from an engine crash. The run log of `STORE-025` (`D-141`) is not part of
+this preflight: it takes no lock, and its failure decides nothing.
 
 **PRIV-020 (D-25) SHALL** SELinux and AppArmor are **observed only**. `setenforce`, `semanage`,
 `setsebool`, `semodule`, relabelling and policy installation SHALL NEVER be invoked.
@@ -185,6 +186,11 @@ is reported as `CHANGED_DURING_RUN` **without attributing a cause**. The report 
 *"no persistent difference observed between pre/post snapshots"* — never that no transient mutation
 occurred. **Deferred by D-123:** the audit-rules fingerprint and its `CAP_AUDIT_CONTROL` branch
 (`D-26`) are built when audit evidence enters scope, not in the v0.2 Full Audit release.
+**Narrowed 2026-12-22 (`D-135` item 11):** for the audit observation operations of `D-135`, audit status
+and loaded rules are read **once, before the run**, by the separate audit-control probe unit and not by
+the supervisor. No second reading is made and `CHANGED_DURING_RUN` is not produced. The report states that
+there is one reading and that a change during the run is not detected, and it never states that no
+difference was observed.
 
 **EXEC-005 (D-29, OD-13) SHALL** Run start and end are logged to the journal with a run ID and the
 invoking user. OD-13 records how this interacts with `RestrictAddressFamilies`.

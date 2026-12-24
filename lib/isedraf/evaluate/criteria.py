@@ -33,6 +33,7 @@
 """EVAL-004: one result per criterion, from committed evidence only."""
 import re
 
+from ..shared import text as prose
 from ..status import COLLECTED, ERROR, NOT_TESTED, PARTIAL
 
 STATUSES = (COLLECTED, PARTIAL, NOT_TESTED, ERROR)
@@ -573,7 +574,8 @@ def ise_ssh_001(section, record, digests):
     if cstatus not in STATUSES:
         raise MalformedEvidence("the sshd -T coverage status %r is not a SCOPE-022 status" % (cstatus,))
     if cstatus != COLLECTED:
-        return (NE, "SOURCE_" + cstatus, "sshd -T is %s (%s). " % (cstatus, entry.get("reason"))
+        return (NE, "SOURCE_" + cstatus, "sshd -T is %s (%s). " % (
+            cstatus, prose.clause(entry.get("reason")))
                 + SSH_SCOPE_NOTE, observations, evidence)
     found = [(i, r) for i, r in enumerate(records)
              if r.get("kind") == "RESOLVED_SETTING" and r.get("keyword") == "permitemptypasswords"]
@@ -830,7 +832,7 @@ def ise_ssh_002(section, record, digests):
                                 % (entry_status,))
     if entry_status != COLLECTED:
         return (NE, "SOURCE_" + entry_status, "sshd -T is %s (%s). " % (entry_status,
-                entry.get("reason")) + SSH_SCOPE_NOTE, [], evidence)
+                prose.clause(entry.get("reason"))) + SSH_SCOPE_NOTE, [], evidence)
     settings = [(i, r) for i, r in enumerate(records)
                 if r.get("kind") == "RESOLVED_SETTING" and r.get("keyword") == "strictmodes"]
     for i, _r in settings:
@@ -1094,7 +1096,9 @@ def ise_priv_002(section, record, digests):
             unresolved.append(dict(where, undecided_by="settings in several files: the order "
                                    "between files is not in the evidence"))
             continue
-        last = max(entries, key=lambda e: (e[5] if isinstance(e[5], int) else -1))
+        # max() keeps the first of equals, and one line can hold two settings: the later applies.
+        last = max(enumerate(entries), key=lambda e: (
+            e[1][5] if isinstance(e[1][5], int) else -1, e[0]))[1]
         if last[3]:
             disabled.append(where)
     cited = sorted(set(e[0] for e in settings))
@@ -1418,7 +1422,7 @@ def ise_account_006(section, record, digests):
         bad = [x[1] for x in (low, high) if x[0] == "UNRESOLVED"]
         if bad:
             unresolved.append((i, {"passwd_line": line, "name": name,
-                                   "ageing": "NOT_ESTABLISHED", "detail": "; ".join(bad)}))
+                                   "ageing": "NOT_ESTABLISHED", "detail": prose.join(bad)}))
         elif low[0] == "DAYS" and high[0] == "DAYS":
             compared += 1
             if low[1] > high[1]:
@@ -1456,6 +1460,229 @@ def ise_account_006(section, record, digests):
 # The evaluators this engine implements, keyed by criterion_id, with the pointers each
 # reads and the artifacts it needs. An admitted criterion with no entry stops the
 # evaluation (EVAL-004: every admitted criterion yields exactly one result).
+# --- ISE-LOG-001..005: the Linux audit subsystem (D-135, D-138) ------------------------
+
+ARTIFACT_AUDITSYS = "sections/auditsys.json"
+LOG_001, LOG_002, LOG_003, LOG_004, LOG_005 = ("ISE-LOG-00%d" % n for n in range(1, 6))
+P_ASTATUS = "/evidence/kernel_sources/status/status"
+P_ARULES = "/evidence/kernel_sources/rules/status"
+P_ASETTINGS = "/evidence/kernel_settings"
+P_ACOUNTERS = "/evidence/kernel_counters"
+P_ACOMPARISON = "/evidence/loaded_comparison"
+P_ASERVICE = "/evidence/service"
+P_AANSWERS = "/evidence/answers"
+P_ACONSISTENCY = "/evidence/composite_consistency/result"
+LOCAL_LOG_ANSWER = "AUDIT_DECLARED_LOCAL_LOG_WRITING"
+COMPARISONS = ("SAME", "DIFFERS", "NOT_ESTABLISHED", "NOT_TESTED", "NO_RULES")
+AUDIT_NOTE = ("Kernel state at the time of the run; it does not show that any event was "
+              "recorded.")
+_AUDIT_MANIFEST = ("manifest.json", "/manifest_core/auxiliary_artifacts/sections~1auditsys.json")
+
+
+def _audit_pointers(*pointers):
+    return (_AUDIT_MANIFEST,) + tuple((ARTIFACT_AUDITSYS, p) for p in pointers)
+
+
+LOG_001_POINTERS = _audit_pointers(P_ASTATUS, P_ASETTINGS + "/<i>/enabled")
+LOG_002_POINTERS = _audit_pointers(P_ARULES, P_ACOMPARISON + "/result",
+                                   P_ACOMPARISON + "/declared_only",
+                                   P_ACOMPARISON + "/loaded_only",
+                                   P_ACOMPARISON + "/order_differs", P_ACONSISTENCY)
+LOG_003_POINTERS = _audit_pointers(P_ASTATUS, P_ASETTINGS + "/<i>/failure")
+LOG_004_POINTERS = _audit_pointers(P_ASTATUS, P_ACOUNTERS + "/pid", P_ASERVICE + "/<i>/active_state",
+                                   P_AANSWERS + "/<i>/id", P_AANSWERS + "/<i>/answer")
+LOG_005_POINTERS = _audit_pointers(P_ASTATUS, P_ASETTINGS + "/<i>/enabled", P_ACOUNTERS + "/lost")
+
+
+def _audit_section(section, digests):
+    """(gap, evidence): gap is (reason code, words) when the section cannot be used at all."""
+    if section is None:
+        return ("SECTION_NOT_IN_RUN", "this run was made by a version that did not collect the "
+                "audit subsystem; a new audit is needed"), []
+    if not isinstance(section, dict) or section.get("section") != "auditsys" or \
+            section.get("schema_version") != SECTION_SCHEMA_VERSION:
+        raise MalformedEvidence("sections/auditsys.json is not an auditsys section of schema %d"
+                                % SECTION_SCHEMA_VERSION)
+    status = section.get("collection_status")
+    if status not in STATUSES:
+        raise MalformedEvidence("the auditsys section status %r is not a SCOPE-022 status"
+                                % (status,))
+    evidence = [_pointer(_AUDIT_MANIFEST[0], _AUDIT_MANIFEST[1], digests)]
+    if section.get("evidence") is None:
+        if status == COLLECTED:
+            raise MalformedEvidence("the auditsys section is COLLECTED and holds no evidence")
+        return ("SECTION_" + status, "the auditsys section is %s and holds no evidence" % status), \
+            evidence
+    if "kernel_sources" not in section["evidence"]:
+        return ("LEVEL_NOT_RECORDED", "this run holds the declared audit configuration only"), \
+            evidence
+    return None, evidence
+
+
+def _audit_source(section, digests, pointer, code, words):
+    """(gap, evidence) for one kernel source: a gap unless its status is COLLECTED."""
+    gap, evidence = _audit_section(section, digests)
+    if gap:
+        return gap, evidence
+    status = resolve(section, pointer)
+    if status not in STATUSES:
+        raise MalformedEvidence("the status %r at %s is not a SCOPE-022 status" % (status, pointer))
+    evidence = evidence + [_pointer(ARTIFACT_AUDITSYS, pointer, digests)]
+    if status != COLLECTED:
+        reason = resolve(section, pointer[:-len("status")] + "reason")
+        code_word = (reason or "NO_REASON_RECORDED").split(":")[0]
+        return (code + status, "%s: %s, %s" % (words, status, code_word)), evidence
+    return None, evidence
+
+
+def _audit_number(section, pointer, allowed=None):
+    value = resolve(section, pointer)
+    if not _int(value) or value < 0 or (allowed is not None and value not in allowed):
+        raise MalformedEvidence("%s holds %r, which the kernel status does not define"
+                                % (pointer, value))
+    return value
+
+
+def _audit_kernel(section, digests):
+    return _audit_source(section, digests, P_ASTATUS, "KERNEL_STATUS_",
+                         "the kernel's audit status was not collected")
+
+
+def ise_log_001(section, record, digests):
+    gap, evidence = _audit_kernel(section, digests)
+    if gap:
+        return (NE, gap[0], gap[1] + ". " + AUDIT_NOTE, [], evidence)
+    where = P_ASETTINGS + "/0/enabled"
+    value = _audit_number(section, where, (0, 1, 2))
+    evidence.append(_pointer(ARTIFACT_AUDITSYS, where, digests))
+    seen = [{"enabled": value}]
+    if value == 0:
+        return ("FAIL", "KERNEL_AUDIT_DISABLED", "the kernel reports enabled 0: auditing is off and "
+                "audit rules produce no record. " + AUDIT_NOTE, seen, evidence)
+    return ("PASS", "KERNEL_AUDIT_ENABLED", "the kernel reports enabled %d: auditing is on%s. "
+            % (value, " and its configuration is locked until reboot" if value == 2 else "")
+            + AUDIT_NOTE, seen, evidence)
+
+
+def ise_log_002(section, record, digests):
+    gap, evidence = _audit_source(section, digests, P_ARULES, "LOADED_RULES_",
+                                  "the rules loaded in the kernel were not collected")
+    if gap:
+        return (NE, gap[0], gap[1] + ". " + AUDIT_NOTE, [], evidence)
+    result = resolve(section, P_ACOMPARISON + "/result")
+    declared = resolve(section, P_ACOMPARISON + "/declared_only")
+    loaded = resolve(section, P_ACOMPARISON + "/loaded_only")
+    order = resolve(section, P_ACOMPARISON + "/order_differs")
+    if result not in COMPARISONS or not isinstance(declared, list) or not isinstance(loaded, list) \
+            or not isinstance(order, bool):
+        raise MalformedEvidence("the comparison of declared and loaded rules is not one its model "
+                                "defines")
+    evidence += [_pointer(ARTIFACT_AUDITSYS, P_ACOMPARISON + "/" + f, digests)
+                 for f in ("result", "declared_only", "loaded_only", "order_differs")]
+    seen = [{"comparison": result, "declared_only": declared, "loaded_only": loaded,
+             "order_differs": order}]
+    if result in ("NOT_TESTED", "NOT_ESTABLISHED"):
+        return (NE, "COMPARISON_" + result, "the declared and the loaded rules could not be "
+                "compared with certainty. " + AUDIT_NOTE, seen, evidence)
+    if result == "NO_RULES":
+        return ("NOT_APPLICABLE", "NO_RULES_DECLARED", "no audit rule is declared on disk and none "
+                "is loaded, so there is nothing to compare. " + AUDIT_NOTE, seen, evidence)
+    if result == "DIFFERS":
+        if declared or loaded:
+            words = "%d declared rule(s) are not loaded and %d loaded rule(s) are not declared" % (
+                len(declared), len(loaded))
+        else:
+            words = "the same rules are loaded in another order, and the first match decides"
+        return ("FAIL", "RULES_DIFFER", words + ". " + AUDIT_NOTE, seen, evidence)
+    consistency = resolve(section, P_ACONSISTENCY)
+    evidence.append(_pointer(ARTIFACT_AUDITSYS, P_ACONSISTENCY, digests))
+    if consistency == "DIFFERS":
+        return ("MANUAL_REVIEW", "RULES_DIRECTORY_DIFFERS", "the loaded rules are those of the "
+                "compiled rule file, but the rules directory appears to declare others, which "
+                "would load after the next compilation; a person has to say which are intended. "
+                + AUDIT_NOTE, seen, evidence)
+    return ("PASS", "RULES_LOADED_AS_DECLARED", "the rules loaded in the kernel are the declared "
+            "ones, in the declared order. " + AUDIT_NOTE, seen, evidence)
+
+
+def ise_log_003(section, record, digests):
+    gap, evidence = _audit_kernel(section, digests)
+    if gap:
+        return (NE, gap[0], gap[1] + ". " + AUDIT_NOTE, [], evidence)
+    where = P_ASETTINGS + "/0/failure"
+    value = _audit_number(section, where, (0, 1, 2))
+    evidence.append(_pointer(ARTIFACT_AUDITSYS, where, digests))
+    seen = [{"failure": value}]
+    if value == 0:
+        return ("FAIL", "FAILURE_MODE_SILENT", "the kernel reports failure 0: when it cannot "
+                "deliver an audit record it says nothing. " + AUDIT_NOTE, seen, evidence)
+    return ("PASS", "FAILURE_MODE_NOT_SILENT", "the kernel reports failure %d: when it cannot "
+            "deliver an audit record it %s. " % (value, "writes a message to the kernel log"
+                                                 if value == 1 else "stops the system")
+            + AUDIT_NOTE, seen, evidence)
+
+
+def ise_log_004(section, record, digests):
+    gap, evidence = _audit_kernel(section, digests)
+    if gap:
+        return (NE, gap[0], gap[1] + ". " + AUDIT_NOTE, [], evidence)
+    pid = _audit_number(section, P_ACOUNTERS + "/pid")
+    services, answers = resolve(section, P_ASERVICE), resolve(section, P_AANSWERS)
+    if not isinstance(services, list) or not isinstance(answers, list):
+        raise MalformedEvidence("the audit service state or the declared answers are not lists")
+    evidence.append(_pointer(ARTIFACT_AUDITSYS, P_ACOUNTERS + "/pid", digests))
+    active = None
+    if services:
+        active = resolve(section, P_ASERVICE + "/0/active_state")
+        evidence.append(_pointer(ARTIFACT_AUDITSYS, P_ASERVICE + "/0/active_state", digests))
+    log = [(i, a) for i, a in enumerate(answers) if a.get("id") == LOCAL_LOG_ANSWER]
+    if len(log) != 1:
+        raise MalformedEvidence("the declared answers do not hold %s once" % LOCAL_LOG_ANSWER)
+    evidence += [_pointer(ARTIFACT_AUDITSYS, "%s/%d/%s" % (P_AANSWERS, log[0][0], f), digests)
+                 for f in ("id", "answer")]
+    writes = log[0][1].get("answer")
+    seen = [{"receiving_process": pid, "service_active_state": active, "declared_local_log": writes}]
+    if pid == 0:
+        return ("FAIL", "NO_AUDIT_DAEMON", "no process is registered with the kernel to receive "
+                "audit records. " + AUDIT_NOTE, seen, evidence)
+    if writes == "ANSWER_NO":
+        return ("FAIL", "LOCAL_LOG_NOT_WRITTEN", "a process receives audit records, and the daemon "
+                "configuration says that no local log is written. " + AUDIT_NOTE, seen, evidence)
+    if active is None:
+        return (NE, "SERVICE_STATE_NOT_COLLECTED", "a process receives audit records, and the state "
+                "of the audit daemon's service was not collected. " + AUDIT_NOTE, seen, evidence)
+    if active != "active":
+        return ("MANUAL_REVIEW", "OTHER_RECEIVER", "a process receives audit records, and the audit "
+                "daemon's service is %s; which program it is needs a person. " % active
+                + AUDIT_NOTE, seen, evidence)
+    if writes != "ANSWER_YES":
+        return (NE, "LOCAL_LOG_NOT_ESTABLISHED", "the audit daemon runs, and whether its "
+                "configuration writes a local log is not established. " + AUDIT_NOTE, seen, evidence)
+    return ("PASS", "DAEMON_RUNNING_LOG_CONFIGURED", "the audit daemon's service is active, a "
+            "process receives the kernel's records, and the configuration writes a local log. "
+            + AUDIT_NOTE, seen, evidence)
+
+
+def ise_log_005(section, record, digests):
+    gap, evidence = _audit_kernel(section, digests)
+    if gap:
+        return (NE, gap[0], gap[1] + ". " + AUDIT_NOTE, [], evidence)
+    enabled = _audit_number(section, P_ASETTINGS + "/0/enabled", (0, 1, 2))
+    lost = _audit_number(section, P_ACOUNTERS + "/lost")
+    evidence += [_pointer(ARTIFACT_AUDITSYS, p, digests)
+                 for p in (P_ASETTINGS + "/0/enabled", P_ACOUNTERS + "/lost")]
+    seen = [{"enabled": enabled, "lost": lost}]
+    since = "since the counter was last zero (the start of the system or a reset)"
+    if lost:
+        return ("FAIL", "RECORDS_LOST", "the kernel counts %d lost audit record(s) %s. Which events "
+                "they described is not known." % (lost, since), seen, evidence)
+    if enabled == 0:
+        return (NE, "KERNEL_AUDIT_DISABLED", "auditing is off, so a loss counter of 0 says nothing. "
+                + AUDIT_NOTE, seen, evidence)
+    return ("PASS", "NO_LOSS_INDICATED", "the kernel's counter indicates no lost audit record %s. It "
+            "does not cover an earlier period or a loss after the kernel." % since, seen, evidence)
+
+
 EVALUATORS = {
     ACCOUNT_001: (ise_account_001, ACCOUNT_001_POINTERS, (ARTIFACT_ACCOUNTS,)),
     ACCOUNT_002: (ise_account_002, ACCOUNT_002_POINTERS, (ARTIFACT_ACCOUNTS,)),
@@ -1473,9 +1700,15 @@ EVALUATORS = {
     STORAGE_001: (ise_storage_001, STORAGE_001_POINTERS, (ARTIFACT_MOUNTS,)),
     STORAGE_002: (ise_storage_002, STORAGE_002_POINTERS, (ARTIFACT_MOUNTS,)),
     ACCOUNT_006: (ise_account_006, ACCOUNT_006_POINTERS, (ARTIFACT_ACCOUNTS,)),
+    LOG_001: (ise_log_001, LOG_001_POINTERS, (ARTIFACT_AUDITSYS,)),
+    LOG_002: (ise_log_002, LOG_002_POINTERS, (ARTIFACT_AUDITSYS,)),
+    LOG_003: (ise_log_003, LOG_003_POINTERS, (ARTIFACT_AUDITSYS,)),
+    LOG_004: (ise_log_004, LOG_004_POINTERS, (ARTIFACT_AUDITSYS,)),
+    LOG_005: (ise_log_005, LOG_005_POINTERS, (ARTIFACT_AUDITSYS,)),
 }
 # Which record dimension states a result's scope (EVAL-004): the declared files for the
 # account and login.defs criteria, the resolved configuration for sshd -T.
 SCOPE_DIMENSION = {SSH_001: "resolved", SSH_002: "resolved", SSH_003: "resolved",
                    SSH_004: "resolved", SSH_005: "resolved", STORAGE_001: "active",
-                   STORAGE_002: "active"}
+                   STORAGE_002: "active", LOG_001: "active", LOG_002: "active",
+                   LOG_003: "active", LOG_004: "active", LOG_005: "active"}

@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MPL-2.0
+# SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>
+# The download names of a release: one file per system, no version number in the name.
+# NAME	KIND	SYSTEM
+isedraf-debian12.deb	deb	Debian 12
+isedraf-debian13.deb	deb	Debian 13
+isedraf-ubuntu22.04.deb	deb	Ubuntu 22.04
+isedraf-ubuntu24.04.deb	deb	Ubuntu 24.04
+isedraf-ubuntu26.04.deb	deb	Ubuntu 26.04
+isedraf-el8.rpm	rpm	AlmaLinux 8
+isedraf-el9.rpm	rpm	RHEL 9, Rocky Linux 9, AlmaLinux 9
+isedraf-el10.rpm	rpm	RHEL 10, Rocky Linux 10, AlmaLinux 10
+isedraf-opensuse15.6.rpm	rpm	openSUSE Leap 15.6

@@ -3,6 +3,9 @@ contact_links:
   - name: Security vulnerability — do not open an issue
     url: https://github.com/itcmsgr/isedraf/blob/main/SECURITY.md
     about: "Report privately to contact@itcms.gr. A false PASS, unsafe privileged execution, evidence corruption or incorrect delta logic is security-sensitive."
+  - name: Question or idea to talk about
+    url: https://github.com/itcmsgr/isedraf/discussions
+    about: "Ask how to use ISEDRAF or how to read a report. Remove host names, accounts and other host data first."
   - name: Support, supported platforms and how to redact
     url: https://github.com/itcmsgr/isedraf/blob/main/SUPPORT.md
     about: "What is safe to share, how to redact by hand, and how collection failure differs from product failure."

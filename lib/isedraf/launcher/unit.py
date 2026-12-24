@@ -46,10 +46,10 @@ import signal
 import subprocess
 import sys
 
-from isedraf import ids, ledger, space, stateroot, summary, verify
+from isedraf import ids, ledger, progress, space, stateroot, summary, verify
 from isedraf.exitcodes import (INCOMPLETE, INSUFFICIENT_SPACE, OK, RUN_IN_PROGRESS,
                                STATE_ROOT_UNUSABLE, USAGE_OR_ENGINE)
-from isedraf.launcher import engine, store
+from isedraf.launcher import engine, probe, store
 from isedraf.supervisor import serve
 
 ID = "/usr/bin/id"
@@ -103,7 +103,7 @@ def discard(staging):
         os.chmod(staging, store.STAGING_MODE)
         engine.clean(staging)
         os.rmdir(staging)
-    except OSError as exc:
+    except (OSError, subprocess.SubprocessError) as exc:
         return "staging %s was not removed: %s" % (staging, exc)
     return None
 
@@ -119,7 +119,7 @@ def _stale(root, run_id, err):
             err.write("isedraf: %s\n" % problem)
 
 
-def _serve_engine(staging):
+def _serve_engine(staging, held=None):
     req_r, req_w = os.pipe()
     resp_r, resp_w = os.pipe()
     try:
@@ -128,7 +128,10 @@ def _serve_engine(staging):
         os.close(req_w)
         os.close(resp_r)
     try:
-        serve.serve(req_r, resp_w)
+        if held:
+            serve.answer_requests(req_r, resp_w, probe.held_first(held))
+        else:
+            serve.serve(req_r, resp_w)
     except OSError:
         pass        # the engine ended mid-exchange (a stop, a crash): its exit code decides
     finally:
@@ -168,6 +171,7 @@ def run(run_id, root=None, err=None, out=None):
     if not ids.ID_RE.match(run_id or "") or not run_id.startswith("RUN-"):
         err.write("isedraf: the launcher was given no run identifier\n")
         return USAGE_OR_ENGINE
+    progress.begin("store")
     # STORE-016, STORE-022 (D-129 Q4): the shared preflight, before the store is prepared and
     # before the engine starts. Reads directory metadata only; never deletes anything.
     try:
@@ -184,6 +188,7 @@ def run(run_id, root=None, err=None, out=None):
         err.write(summary.refusal("STATE_ROOT_UNUSABLE: %s" % exc,
                                   "Nothing was collected or written."))
         return STATE_ROOT_UNUSABLE
+    progress.begin("ledger")
     try:
         with stateroot.RunLock(root):
             refused = recover_ledger(root, err)
@@ -199,7 +204,9 @@ def run(run_id, root=None, err=None, out=None):
                           "nothing was committed.\n")
                 return INTERRUPTED
             staging = store.make_staging(root, run_id)
-            code = _serve_engine(staging)
+            progress.end()                  # the engine names its own steps
+            # D-135: what the audit-control probe handed over, answered as it is.
+            code = _serve_engine(staging, probe.receive(run_id))
             try:
                 if _stop:
                     raise _Interrupted()
@@ -208,6 +215,7 @@ def run(run_id, root=None, err=None, out=None):
                     raise store.PromotionRefused("ENGINE_PROCESS_REMAINS: %s" % " ".join(left))
                 if code not in (OK, INCOMPLETE):
                     raise store.PromotionRefused("the engine ended with %d" % code)
+                progress.begin("commit")
                 envelope = store.check_staged(staging, engine_uid(), run_id)
                 signal.pthread_sigmask(signal.SIG_BLOCK, STOP_SIGNALS)
                 try:
@@ -235,6 +243,7 @@ def run(run_id, root=None, err=None, out=None):
                                               "unchanged; nothing is deleted."))
                     return INSUFFICIENT_SPACE
                 return USAGE_OR_ENGINE
+            progress.begin("verify")
             problems = verify.verify_store(root)
     except stateroot.RunInProgress as exc:
         err.write("isedraf: RUN_IN_PROGRESS: %s\n" % exc)
@@ -243,6 +252,7 @@ def run(run_id, root=None, err=None, out=None):
         err.write("isedraf: the store does not verify after the commit: %s\n"
                   % "; ".join(problems))
         return USAGE_OR_ENGINE
+    progress.end()
     # v0.5 P4: the engine reported the run as collected; the commit is the launcher's to state.
     out.write("Committed: %s\n  in the system evidence store (%s).\n"
               % (envelope["manifest_core"]["snapshot_id"], root))
@@ -255,6 +265,7 @@ def main(argv):
     if len(argv) != 1:
         sys.stderr.write("isedraf: the launcher takes exactly one run identifier\n")
         return USAGE_OR_ENGINE
+    progress.start_unit()                   # nothing while its markers are not admitted
     code = run(argv[0])
     # IQ-063: from here the run's outcome is decided. Interpreter shutdown restores the
     # default dispositions, so a stop arriving now would kill the process (seen in the lab

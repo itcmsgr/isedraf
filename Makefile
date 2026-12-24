@@ -6,9 +6,9 @@
 # CI invokes these same targets rather than re-implementing them in YAML, which is
 # what prevents a gate silently degrading into a warning. There is no warning tier.
 
-.PHONY: check check-provider-alignment check-native-catalog check-criteria-verification check-evidence-limits check-privileged-operations check-licensing check-public-claims check-deb-ordering check-reproducible check-sbom check-tests check-python-floor check-architecture check-architecture-artifacts check-packaging check-storage-vocabulary check-native-catalog check-evidence-limits check-privileged-operations check-licensing check-public-claims check-privacy check-docs-truth check-current-state check-sample-report check-headers check-docs check-scope check-shell check-refs check-paths check-index check-freeze check-precommit check-imports check-vectors check-vectors-negative check-vectors-crossversion check-gate-coverage check-falsifiable check-public-ux check-commands check-cli-reference check-completion help
+.PHONY: check check-lint check-secrets check-provider-alignment check-native-catalog check-criteria-verification check-evidence-limits check-privileged-operations check-licensing check-public-claims check-deb-ordering check-reproducible check-sbom check-tests check-python-floor check-architecture check-architecture-artifacts check-packaging check-storage-vocabulary check-native-catalog check-evidence-limits check-privileged-operations check-licensing check-public-claims check-privacy check-docs-truth check-current-state check-sample-report check-headers check-docs check-scope check-shell check-refs check-paths check-index check-freeze check-precommit check-imports check-vectors check-vectors-negative check-vectors-crossversion check-gate-coverage check-falsifiable check-public-ux check-commands check-cli-reference check-completion check-ai-context check-report-gallery help
 
-check: check-scope check-headers check-python-floor check-architecture check-architecture-artifacts check-packaging check-storage-vocabulary check-native-catalog check-criteria-verification check-evidence-limits check-privileged-operations check-licensing check-public-claims check-privacy check-docs-truth check-current-state check-commands check-cli-reference check-completion check-sample-report check-shell check-refs check-paths check-index check-freeze check-governance check-precommit check-imports check-exitcodes check-vectors check-vectors-negative check-vectors-crossversion check-tests check-test-inclusion check-docs check-public-ux check-repo-security check-dco check-export
+check: check-scope check-headers check-python-floor check-architecture check-architecture-artifacts check-packaging check-storage-vocabulary check-native-catalog check-criteria-verification check-evidence-limits check-privileged-operations check-licensing check-public-claims check-privacy check-docs-truth check-current-state check-ai-context check-report-gallery check-commands check-cli-reference check-completion check-sample-report check-shell check-refs check-paths check-index check-freeze check-governance check-precommit check-imports check-exitcodes check-vectors check-vectors-negative check-vectors-crossversion check-tests check-test-inclusion check-docs check-public-ux check-repo-security check-dco check-export
 	@echo "make check: all gates passed"
 
 ## check-scope   D-96: no product implementation before architecture freeze
@@ -33,6 +33,44 @@ check-shell:
 	if [ -n "$$bad" ]; then printf '%s\n' "$$bad" | sed 's/^/        /'; \
 	  echo "  FAIL  early-exit reader in a pipeline: grep -q after | can skip a check under pipefail (IQ-018)"; exit 1; fi
 	@echo "  OK    no early-exit reader in any shell pipeline (IQ-018)"
+
+## check-lint   Python and shell linters; needs ruff and shellcheck, so CI runs it as its own job
+RUFF_ARGS = --isolated --no-cache --target-version py39 --select E9,F --per-file-ignores __init__.py:F401
+check-lint:
+	@echo "--- lint (ruff, shellcheck) ---"
+	@command -v ruff >/dev/null || { echo "  FAIL  ruff not installed"; exit 1; }
+	@command -v shellcheck >/dev/null || { echo "  FAIL  shellcheck not installed"; exit 1; }
+	@ruff check $(RUFF_ARGS) .
+	@git ls-files -z '*.sh' 'git-hooks/*' | xargs -0 shellcheck -S warning
+	@echo "  OK    no lint finding"
+
+## check-secrets  no secret in any commit of the history; needs gitleaks, so CI runs it as its own job
+check-secrets:
+	@echo "--- secrets in the history (gitleaks) ---"
+	@command -v gitleaks >/dev/null || { echo "  FAIL  gitleaks not installed"; exit 1; }
+	@gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 2 \
+	  --log-opts="--all --full-history --diff-merges=first-parent" .
+	@echo "  OK    no secret found"
+
+.PHONY: check-known-vulnerabilities check-fuzz
+## check-known-vulnerabilities  the pinned packages against the OSV database; needs osv-scanner and
+## the network, so CI runs it as its own job
+check-known-vulnerabilities:
+	@echo "--- known vulnerabilities in pinned packages (osv-scanner) ---"
+	@command -v osv-scanner >/dev/null || { echo "  FAIL  osv-scanner not installed"; exit 1; }
+	@d="$$(mktemp -d)"; osv-scanner scan source --format json --all-packages --no-resolve \
+	  --lockfile requirements.txt:.github/lint-requirements.txt > "$$d/osv.json"; rc=$$?; \
+	  python3 -I scripts/ci/scan_result.py osv "$$rc" "$$d/osv.json" .github/lint-requirements.txt; \
+	  rc=$$?; rm -rf "$$d"; exit $$rc
+
+## check-fuzz   the fuzz test of make check for longer: FUZZ_SECONDS, and FUZZ_SEED to repeat a run
+FUZZ_SECONDS = 600
+FUZZ_SEED =
+check-fuzz:
+	@seed="$(FUZZ_SEED)"; seed="$${seed:-$$(date -u +%Y%m%d%H%M%S)}"; \
+	  echo "--- fuzz: seed $$seed, $(FUZZ_SECONDS) seconds ---"; \
+	  ISEDRAF_FUZZ_SEED="$$seed" ISEDRAF_FUZZ_SECONDS="$(FUZZ_SECONDS)" \
+	  python3 -B tests/test_fuzz_smoke.py
 
 ## check-refs    D-105: every cited requirement/decision ID resolves; no amendment cited as authority
 check-refs:
@@ -208,6 +246,16 @@ check-current-state:
 	@echo "--- current state freshness (D-89) ---"
 	@python3 scripts/docs/current_state.py check
 
+## check-ai-context  D-89: llms.txt and AI.txt are generated, the same, and current
+check-ai-context:
+	@echo "--- project facts for AI tools (D-88, D-89) ---"
+	@python3 scripts/docs/ai_context.py check
+
+## check-report-gallery  D-88/D-90: the pictures of the report are real, synthetic and of this version
+check-report-gallery:
+	@echo "--- report gallery (D-88, D-89, D-90, C-01) ---"
+	@python3 scripts/docs/report_gallery.py check
+
 ## check-docs-truth  C-01/C-06/D-88: documentation is an evidence surface
 check-docs-truth:
 	@echo "--- documentation truth (C-01, C-06, D-88) ---"
@@ -371,7 +419,46 @@ check-tests:
 	@out=$$(python3 tests/test_verify_command.py 2>&1); rc=$$?; \
 	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
 	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_locale_independence.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -4; \
+	 else echo "$$out"; exit $$rc; fi
 	@out=$$(python3 tests/test_timesync.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_auditsys.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_auditsys_kernel.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_audit_log_window.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_recording.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_report_model_freeze.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_progress.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_runlog.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_followed.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_criteria_log.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_criteria_v09.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_audit_config_operation.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_audit_probe.py 2>&1); rc=$$?; \
 	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
 	 else echo "$$out"; exit $$rc; fi
 	@out=$$(python3 tests/test_space.py 2>&1); rc=$$?; \
@@ -422,6 +509,33 @@ check-tests:
 	@out=$$(python3 tests/test_report_additions.py 2>&1); rc=$$?; \
 	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
 	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_report_model_v2.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_report_guidance.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_report_logo.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_report_pages.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_report_overview.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_report_scenarios.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_release_samples.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_report_frameworks.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_report_workbook.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
 	@out=$$(python3 tests/test_runtime_provenance.py 2>&1); rc=$$?; \
 	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
 	 else echo "$$out"; exit $$rc; fi
@@ -437,7 +551,13 @@ check-tests:
 	@out=$$(python3 tests/test_baseline_route.py 2>&1); rc=$$?; \
 	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
 	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_baseline_profile.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
 	@out=$$(python3 tests/test_baseline_vectors.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_compare.py 2>&1); rc=$$?; \
 	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
 	 else echo "$$out"; exit $$rc; fi
 	@out=$$(python3 tests/test_criteria_batch1.py 2>&1); rc=$$?; \
@@ -447,6 +567,33 @@ check-tests:
 	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
 	 else echo "$$out"; exit $$rc; fi
 	@out=$$(python3 tests/test_evaluate_route.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_fuzz_smoke.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -4; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_launcher_environment.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_scan_result.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_strictjson.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_offline_collector.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_import_bundle.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_import_store.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_export.py 2>&1); rc=$$?; \
+	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
+	 else echo "$$out"; exit $$rc; fi
+	@out=$$(python3 tests/test_offline_route.py 2>&1); rc=$$?; \
 	 if [ $$rc -eq 0 ]; then echo "$$out" | tail -3; \
 	 else echo "$$out"; exit $$rc; fi
 

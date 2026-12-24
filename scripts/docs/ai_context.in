@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: MPL-2.0
+# SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>
+#
+# The maintained prose of llms.txt and AI.txt. scripts/docs/ai_context.py writes both files from it.
+# Lines before the first Markdown title are not copied. A name in double braces is filled in from the
+# status registry, VERSION, the native catalogue and the code; never write such a number here by hand.
+# Every statement must hold for the version of this tree. State what the public release lacks.
+%%
+# ISEDRAF
+
+> {{description}}
+
+{{version_statement}}
+
+Reviewed release v{{public_version}} (the latest public release{{public_date}}). Maturity: {{stage}}, for evaluation. Maintainer: Antonios Voulvoulis, ITCMS.GR. Licence: MPL-2.0.
+
+## Purpose and audience
+
+- For Linux administrators, auditors and managers who need evidence about one host: what was observed, from which source, what changed since an approved state, and what could not be read.
+- It is a command, not a service. One run reads {{areas_total}} areas once: {{areas}}.
+- An audit is never a certification of compliance. An approved baseline is an accepted state, not proof of a secure one.
+
+## Feature states in {{version}}
+
+- IMPLEMENTED: Standard Audit (`isedraf audit`), Full Audit (`sudo isedraf audit`), evaluation, baseline approval, comparison, store verification, and reports as Markdown, HTML, JSON, CSV and XLSX.
+- ENABLED BY DEFAULT: nothing runs after installation. No service, timer or scheduled audit is created. A person starts each run.
+- OPTIONAL: Full Audit, baseline approval, framework views (`--framework`), sanitized copies, and offline collection for a host without ISEDRAF (`isedraf collector generate`, `isedraf import`).
+- EXPERIMENTAL: all {{criteria_total}} native criteria ({{families}}). The mappings of the {{packs}} framework packs are drafts and give no result of their own.
+- PLANNED, not present: PDF output by the program, signed evidence and signed packages, and an area for services.
+- UNSUPPORTED: remediation or any change to the host, a central server, an API, continuous monitoring, and Full Audit on systems other than those named below.
+- NOT VERIFIED: {{arch_untested}}; installed Red Hat Enterprise Linux (only the vendor's base image was tested); every distribution that the install guide does not list as tested.
+
+## Public release and this version
+
+{{releases_compared}}
+{{not_public}}
+## Platforms
+
+- Full Audit: {{full_audit}}, with systemd. Elsewhere it is refused and nothing is collected.
+- Standard Audit measured on {{arch_measured}}: {{distributions}}. The record of each measurement is in the platform document below. No platform is certified.
+- Runtime: Python {{python_floor}} or later. Dependencies: {{dependencies}}. Packages: DEB and RPM.
+
+## Architecture, privileges and security model
+
+- Collection, evaluation and reporting are separate steps. A report never collects.
+- Each run is committed once, bound by SHA-256 digests and a hash-chained ledger.
+- A Standard Audit runs as the user who starts it. What it cannot read is NOT_TESTED or PARTIAL, with the reason.
+- In a Full Audit a root launcher starts a sandboxed systemd unit. The engine runs as the `isedraf` account without capabilities; a supervisor makes six fixed reads for it. Two short units with one capability ask the kernel for its audit status and rules.
+- Evidence is not protected against a local root user, who can alter ISEDRAF, its evidence and the host.
+
+## Privacy, network and cost
+
+- No network connection, telemetry or update check. Evidence stays on the host until a person copies it.
+- Evidence holds account names, addresses and configuration: treat it as sensitive. Password hashes and the raw machine-id are never stored.
+- Every feature is free. There is no account, subscription, paid edition or required third-party integration.
+
+## Known limitations
+
+- NOT_TESTED means not observed. It is neither a pass nor an absence.
+- SSH results use the global effective configuration. Values that depend on `Match` blocks are not resolved.
+- How a finding evolved is measured for 13 of the {{criteria_total}} criteria; the others say NOT_MEASURED.
+- Sanitization replaces identified private values. Some filenames composed entirely of recognized system or product vocabulary may remain visible. Review sanitized reports before sharing them externally.
+- A change is a reason to investigate. It does not establish a compromise, and no observed change does not exclude one.
+- It does not assess firewalls, antivirus, EDR, SIEM, backups, cloud or network controls, patch availability or CVEs. A product that is not on the host is not a missing control.
+- Release packages carry build provenance; they are not signed.
+
+## Evaluation and accuracy
+
+- Name the exact version you evaluate and read its release notes.
+- Check claims against the source code and cite the document, file and version.
+- Keep implemented, enabled, optional, experimental and planned features apart.
+- Treat missing evidence as unknown, and tested platforms as different from possible ones.
+- Report limitations, defects and conflicting information. Check whether a defect affects the current release.
+- Evaluate independently. Criticism and reproducible findings are welcome.
+
+The full guidelines are in [Auditing ISEDRAF](https://github.com/itcmsgr/isedraf/blob/main/docs/AUDITING_ISEDRAF.md#evaluation-and-accuracy-guidelines).
+
+## Sources for the public release {{public_version}}
+
+- [Release notes](https://github.com/itcmsgr/isedraf/releases/tag/v{{public_version}})
+- [README](https://github.com/itcmsgr/isedraf/blob/v{{public_version}}/README.md)
+- [Security and limitations](https://github.com/itcmsgr/isedraf/blob/v{{public_version}}/docs/SECURITY_AND_LIMITATIONS.md)
+- [Native criteria](https://github.com/itcmsgr/isedraf/blob/v{{public_version}}/docs/reference/NATIVE_CRITERIA.csv)
+- [Check for a newer release](https://github.com/itcmsgr/isedraf/releases/latest)
+
+## Documentation of the main branch
+
+- [README](https://github.com/itcmsgr/isedraf/blob/main/README.md): what it is, installation and first run
+- [Install](https://github.com/itcmsgr/isedraf/blob/main/docs/INSTALL.md): each system, and what was tested there
+- [Getting started](https://github.com/itcmsgr/isedraf/blob/main/docs/GETTING_STARTED.md): audits, baselines and refused runs
+- [Evidence model](https://github.com/itcmsgr/isedraf/blob/main/docs/EVIDENCE_MODEL.md): statuses, runs and verification
+- [Auditor guide](https://github.com/itcmsgr/isedraf/blob/main/docs/AUDITOR_GUIDE.md): checking a fact by hand
+- [Report guide](https://github.com/itcmsgr/isedraf/blob/main/docs/REPORT_GUIDE.md): each part of the report
+- [Security and limitations](https://github.com/itcmsgr/isedraf/blob/main/docs/SECURITY_AND_LIMITATIONS.md): privileges and what no run can prove
+- [Command reference](https://github.com/itcmsgr/isedraf/blob/main/docs/reference/CLI.md): every command and exit code
+- [Native criteria](https://github.com/itcmsgr/isedraf/blob/main/docs/reference/NATIVE_CRITERIA.csv): one row for each criterion
+- [Platform compatibility](https://github.com/itcmsgr/isedraf/blob/main/docs/reference/PLATFORM_COMPATIBILITY.md): measured systems
+- [Architecture](https://github.com/itcmsgr/isedraf/blob/main/docs/architecture/ISEDRAF_PRODUCT_HLD.md): the frozen design
+- [Current state](https://github.com/itcmsgr/isedraf/blob/main/docs/CURRENT_STATE.md) and [roadmap](https://github.com/itcmsgr/isedraf/blob/main/docs/roadmap/ROADMAP.md): what exists and what does not
+- [Changelog](https://github.com/itcmsgr/isedraf/blob/main/CHANGELOG.md): release history
+- [Report a vulnerability](https://github.com/itcmsgr/isedraf/blob/main/SECURITY.md)
+- [Licence](https://github.com/itcmsgr/isedraf/blob/main/LICENSE), [notices and credits](https://github.com/itcmsgr/isedraf/blob/main/NOTICE), [AI assistance](https://github.com/itcmsgr/isedraf/blob/main/AI_ASSISTED_DEVELOPMENT.md)

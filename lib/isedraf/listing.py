@@ -23,17 +23,16 @@
 # meta:binaries=""
 # =============================================================================
 """Read-only listing of one evidence store (v0.5 R1)."""
-import json
 import os
 import stat
 
-from isedraf import ledger
+from isedraf import ledger, strictjson
 
 EVALUATIONS = "evaluations"
 # The directory report --save writes (isedraf.report.REPORTS_DIRECTORY; a test holds them equal).
 # Not imported: this module sits below the presentation layer.
 REPORTS_DIRECTORY = "reports"
-REPORT_EXTENSIONS = (".md", ".json", ".html")
+REPORT_EXTENSIONS = (".md", ".json", ".html", ".xlsx")
 
 
 class Unreadable(Exception):
@@ -44,7 +43,7 @@ def _evaluation(root, name):
     path = os.path.join(root, EVALUATIONS, name, "manifest.json")
     try:
         with open(path, "rb") as fh:
-            manifest = json.loads(fh.read().decode("utf-8"))
+            manifest = strictjson.loads(fh.read(), expect=None)
     except (OSError, ValueError) as exc:
         return {"evaluation_id": name, "problem": "manifest unreadable: %s" % exc}
     if not isinstance(manifest, dict) or manifest.get("evaluation_id") != name:

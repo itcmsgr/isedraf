@@ -28,8 +28,9 @@ import fnmatch
 import os
 import stat
 
-from .. import hostio
+from .. import hostio, textbytes
 from ..inventory import collectors as inventory_collectors
+from ..shared import text as prose
 from ..status import COLLECTED, NOT_TESTED, PARTIAL
 from . import sources
 
@@ -38,6 +39,13 @@ TIMESYNCD_CONFIG = "etc/systemd/timesyncd.conf"
 TIMESYNCD_DROPINS = ("etc/systemd/timesyncd.conf.d", "run/systemd/timesyncd.conf.d",
                      "usr/lib/systemd/timesyncd.conf.d")
 FLAG_FILE = "run/systemd/timesync/synchronized"
+CHRONY_RUNTIME = "run/chrony"
+TIMESYNCD_RUNTIME = "run/systemd/timesync"
+SHOW_QUERY = ("timedatectl", "show")
+STATUS_QUERY = ("timedatectl", "timesync-status")
+TRACKING_QUERY = ("chronyc", "-n", "tracking")
+SOURCES_QUERY = ("chronyc", "-n", "sources")
+OTHER_TOOLS = ("ntpq", "ntpd")
 CONFIG_LIMIT = 65536
 
 READ, NOT_RUN, FAILED, NOT_EXECUTED = "READ", "NOT_RUN", "FAILED", "NOT_EXECUTED"
@@ -50,7 +58,7 @@ def _path(root, rel):
 def _regular(path):
     """True for a regular file reached without following a link."""
     try:
-        return stat.S_ISREG(os.lstat(path).st_mode)
+        return stat.S_ISREG(os.lstat(hostio.os_path(path)).st_mode)
     except OSError:
         return False
 
@@ -60,8 +68,9 @@ def _read(path):
     return outcome.value if outcome.ok else None
 
 
-def _query(runner, argv, live):
-    """(status, text, reason) of one helper."""
+def _query(runner, argv, live, sandboxed=False):
+    """(status, text, reason) of one helper. In the Full Audit sandbox a chronyc that fails is
+    explained by the sandbox, not by the time service."""
     if not live:
         return NOT_RUN, None, "not the live host"
     if hostio.which(argv[0]) is None:
@@ -69,6 +78,9 @@ def _query(runner, argv, live):
     outcome = runner(argv)
     if outcome.ok:
         return READ, outcome.value, None
+    if sandboxed and argv[0] == "chronyc":
+        return FAILED, None, "HELPER_FAILED: %s did not complete; %s" % (
+            " ".join(argv), inventory_collectors.CHRONYC_SANDBOX_REASON)
     return FAILED, None, ("HELPER_FAILED: %s did not complete; possible causes include the "
                           "service not running or a mandatory access control denial"
                           % " ".join(argv))
@@ -80,17 +92,17 @@ def _mechanism(root, live):
     chronyc = hostio.which("chronyc") if live else None
     if chronyc:
         found.append("executable %s" % chronyc)
-    if os.path.isdir(_path(root, "run/chrony")):
+    if os.path.isdir(_path(root, CHRONY_RUNTIME)):
         found.append("runtime directory /run/chrony")
-    if os.path.isdir(_path(root, "run/systemd/timesync")):
+    if os.path.isdir(_path(root, TIMESYNCD_RUNTIME)):
         found.append("runtime directory /run/systemd/timesync")
-    if os.path.isdir(_path(root, "run/chrony")):
+    if os.path.isdir(_path(root, CHRONY_RUNTIME)):
         return sources.CHRONY, found
-    if os.path.isdir(_path(root, "run/systemd/timesync")):
+    if os.path.isdir(_path(root, TIMESYNCD_RUNTIME)):
         return sources.TIMESYNCD, found
     if chronyc:
         return sources.CHRONY, found + ["no runtime directory: chronyd not observed running"]
-    if live and (hostio.which("ntpq") or hostio.which("ntpd")):
+    if live and any(hostio.which(tool) for tool in OTHER_TOOLS):
         return sources.OTHER, found + ["ntpd tools present (not supported by this section)"]
     return sources.NONE, found
 
@@ -113,9 +125,9 @@ def _expand(root, directory, patterns):
     """Regular files in one directory matching the patterns, never following links."""
     full = _path(root, directory.lstrip("/"))
     try:
-        if not stat.S_ISDIR(os.lstat(full).st_mode):
+        if not stat.S_ISDIR(os.lstat(hostio.os_path(full)).st_mode):
             return None
-        names = sorted(os.listdir(full))
+        names = sorted(hostio.list_names(full))
     except OSError:
         return None
     return [os.path.join(directory, n) for n in names
@@ -140,7 +152,7 @@ def _declared_chrony(root):
                 unresolved.append({"directive": directive, "target": argument, "at": where,
                                    "reason": "nested: followed one level only"})
                 continue
-            targets = argument.split()
+            targets = textbytes.words(argument)
             for target in targets:
                 if directive == "include":
                     directory, pattern = os.path.split(target)
@@ -174,7 +186,7 @@ def _declared_timesyncd(root):
         paths.extend(p.lstrip("/") for p in (found or []))
     for rel in paths:
         full = _path(root, rel)
-        if not os.path.lexists(full):
+        if not os.path.lexists(hostio.os_path(full)):
             continue
         text = _read(full) if _regular(full) else None
         files.append({"path": "/" + rel, "read": text is not None})
@@ -194,12 +206,14 @@ def _uptime(root):
 def collect(root="/", sandboxed=False, runner=None, live=None):
     """The `time` section evidence: a JSON-ready dict."""
     runner = runner or hostio.run
-    live = (root == "/") if live is None else live
+    if live is None:
+        # D-136: imported evidence answers the queries from its record; nothing runs here.
+        live = root == "/" or hostio.recorded() is not None
     queries, limitations = {}, []
 
     mechanism, found_by = _mechanism(root, live)
 
-    status, text, reason = _query(runner, ["timedatectl", "show"], live)
+    status, text, reason = _query(runner, list(SHOW_QUERY), live)
     queries["timedatectl show"] = {"status": status, "reason": reason}
     kernel = {"ntp_enabled": None, "synchronized": None, "malformed": []}
     if status == READ:
@@ -211,13 +225,12 @@ def collect(root="/", sandboxed=False, runner=None, live=None):
     chrony = chrony_sources = timesyncd = flag_file = None
     if mechanism == sources.CHRONY:
         blocked = _chrony_mac_blocked(sandboxed) if live else None
-        for argv, key in ((["chronyc", "-n", "tracking"], "tracking"),
-                          (["chronyc", "-n", "sources"], "sources")):
+        for argv, key in ((list(TRACKING_QUERY), "tracking"), (list(SOURCES_QUERY), "sources")):
             label = " ".join(argv)
             if blocked:
                 queries[label] = {"status": NOT_EXECUTED, "reason": blocked}
                 continue
-            status, text, reason = _query(runner, argv, live)
+            status, text, reason = _query(runner, argv, live, sandboxed)
             queries[label] = {"status": status, "reason": reason}
             if status != READ:
                 limitations.append(reason)
@@ -230,7 +243,7 @@ def collect(root="/", sandboxed=False, runner=None, live=None):
         if blocked:
             limitations.append(blocked)
     elif mechanism == sources.TIMESYNCD:
-        status, text, reason = _query(runner, ["timedatectl", "timesync-status"], live)
+        status, text, reason = _query(runner, list(STATUS_QUERY), live)
         queries["timedatectl timesync-status"] = {"status": status, "reason": reason}
         if status == READ:
             timesyncd = sources.parse_timesync_status(text)
@@ -266,7 +279,7 @@ def collect(root="/", sandboxed=False, runner=None, live=None):
                        % len(unresolved))
     return {
         "collection_status": collection_status,
-        "reason": "; ".join(reasons) or None,
+        "reason": prose.join(reasons),
         "answer": the_answer,
         "answer_explanation": explanation,
         "mechanism": {"name": mechanism, "found_by": found_by},

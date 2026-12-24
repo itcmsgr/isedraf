@@ -29,6 +29,7 @@ import os
 import stat
 
 from .. import canonical, coverage, hostio, hostpath
+from ..shared import text as prose
 from . import model, sources
 
 
@@ -62,7 +63,7 @@ def _contained(root, path):
     hostpath owns the arithmetic; the caller resolves. realpath is a CHECK, never identity:
     the recorded path stays lexical. This does not prove race-free acquisition.
     """
-    return hostpath.contains(os.path.realpath(root), os.path.realpath(path))
+    return hostpath.contains(hostio.resolved(root), hostio.resolved(path))
 
 
 def _unsupported_anywhere(records):
@@ -191,7 +192,7 @@ def collect(root="/"):
     if incomplete:
         reason = ("PARTIAL: %d line(s) of /%s could not be fully interpreted and are "
                   "retained verbatim: %s" % (len(incomplete), model.SOURCE,
-                                             "; ".join(a["detail"] for a in incomplete)))
+                                             prose.join(a["detail"] for a in incomplete)))
     topology = _topology(parsed.records)
     declared = {rec["database"] for rec in parsed.records}
     non_files = [{"database": rec["database"], "service": e["service"], "class": e["class"]}

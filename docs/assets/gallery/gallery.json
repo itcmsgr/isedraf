@@ -1,0 +1,88 @@
+{
+ "synthetic": true,
+ "host": "web01.example.test",
+ "version": "0.9.0",
+ "pictures": [
+  {
+   "file": "management-overview.png",
+   "report": "week-2",
+   "reading_level": "management",
+   "report_sha256": "f541379b027f73d5ef3c07f9ed8ec5bf958acd160e5a7fb5bfcac570164dad4b",
+   "sha256": "6d7cb79e44e9ec87e80a5ff31fb7d7d7f8a2b7e43adb006955cbdc697b5d783b",
+   "width": 1360,
+   "height": 900
+  },
+  {
+   "file": "security-assessment.png",
+   "report": "week-2",
+   "reading_level": "auditor",
+   "report_sha256": "f541379b027f73d5ef3c07f9ed8ec5bf958acd160e5a7fb5bfcac570164dad4b",
+   "sha256": "476cc36cd31cd65a12e58703681b19fb9652d55c26e7869866da442175dd6687",
+   "width": 1360,
+   "height": 900
+  },
+  {
+   "file": "administrator-work-list.png",
+   "report": "week-2",
+   "reading_level": "administrator",
+   "report_sha256": "f541379b027f73d5ef3c07f9ed8ec5bf958acd160e5a7fb5bfcac570164dad4b",
+   "sha256": "b7ba8c155ee4bbd70f73f7ff86db6ff3ee7d0cd342c489ff036d575b28ab0ae2",
+   "width": 1360,
+   "height": 900
+  },
+  {
+   "file": "baseline-and-changes.png",
+   "report": "week-2",
+   "reading_level": "administrator",
+   "report_sha256": "f541379b027f73d5ef3c07f9ed8ec5bf958acd160e5a7fb5bfcac570164dad4b",
+   "sha256": "92294639e6a1eb22d934767e7820a39bb32f5f380f470ab68bf43d1640235ba0",
+   "width": 1360,
+   "height": 900
+  },
+  {
+   "file": "what-was-resolved.png",
+   "report": "week-3",
+   "reading_level": "administrator",
+   "report_sha256": "89c99c369d10082f637d6c91805ad352390059d486052d51282b5396514fd7b9",
+   "sha256": "9c636221142c2ba0009230f65ee6b757b10d5191b339e926381bb15d69ab8903",
+   "width": 1360,
+   "height": 900
+  },
+  {
+   "file": "audit-and-visibility.png",
+   "report": "week-4",
+   "reading_level": "auditor",
+   "report_sha256": "ef30b3f39fd359a6691f99e2efdd236d3c53bda11c6290ae54b6215299ae87c9",
+   "sha256": "41970bc5dd3669b0598e73c3683cdc33928568f37cb5264db1707cbc66bbbab7",
+   "width": 1360,
+   "height": 900
+  },
+  {
+   "file": "technical-evidence.png",
+   "report": "week-4",
+   "reading_level": "auditor",
+   "report_sha256": "ef30b3f39fd359a6691f99e2efdd236d3c53bda11c6290ae54b6215299ae87c9",
+   "sha256": "2972e14a6a6fcb76b5496ac00331edf0063b1f4d7bf52ae5e40790813067351a",
+   "width": 1360,
+   "height": 900
+  },
+  {
+   "file": "knowledge-centre.png",
+   "report": "week-4",
+   "reading_level": "auditor",
+   "report_sha256": "ef30b3f39fd359a6691f99e2efdd236d3c53bda11c6290ae54b6215299ae87c9",
+   "sha256": "dd6d54996dd701f4637a4a628088f9824937821437a908d9728b221eb6ec58d0",
+   "width": 1360,
+   "height": 900
+  },
+  {
+   "file": "frameworks-draft.png",
+   "report": "week-4",
+   "reading_level": "auditor",
+   "report_sha256": "ef30b3f39fd359a6691f99e2efdd236d3c53bda11c6290ae54b6215299ae87c9",
+   "sha256": "e49b00dfddb8d8d0cd8c5a466fe7e35a87a1032f053aafddb2be897d98a1013a",
+   "width": 1360,
+   "height": 900
+  }
+ ]
+}

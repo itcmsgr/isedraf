@@ -5,24 +5,33 @@ SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS
 # Framework source registry
 
 Status: IMPLEMENTED
-Implements: D-84, D-90, GOV-001, GOV-002
+Implements: D-84, D-90, D-112, GOV-001, GOV-002
 
 The authority is `scripts/ci/framework_sources.json`. This page explains it; the JSON decides.
 
 ## Current contents
 
-**Zero sources.** No third-party framework source has been reviewed, registered or bundled.
+**Eleven sources, recorded on 2026-12-22** (`D-112`, `OD-08`). A record is not a pack: it says what
+is known about the terms of a source and what the owner decided. `UNVERIFIED` in a record means that
+the point was not established. No record says that a publisher agrees.
 
-That is the accurate state of the project, not a placeholder awaiting content. The gate does not
-treat an empty registry as a pass by omission: it separately proves that no framework content exists
-anywhere in the tree, so "nothing registered" and "nothing present" have to agree.
+| Disposition | Sources |
+|---|---|
+| `BUNDLED_OPEN` | the Annex to Regulation (EU) 2024/2690; ADAE Decision 304/2025 |
+| `REFERENCE_ONLY` | ISO/IEC 27001:2022; ISO/IEC 27002:2022; NIST SP 800-53 Revision 5; Directive (EU) 2022/2555; Greek Law 5160/2024; DISA STIG for RHEL 9 |
+| `UNDER_REVIEW` | NIST CSF 2.0, until the owner has verified the terms of the letter; the CIS Controls 8.1 and the CIS Ubuntu 24.04 benchmark, which are not distributed |
+
+A pack directory without a record is refused, whatever it holds.
 
 ## Deny by default
 
 > Unknown framework licensing state means NOT DISTRIBUTABLE.
 
 The build and the public export **fail closed**. Content not recorded as `BUNDLED_OPEN` does not
-enter the public repository, the export, the packages or the SBOM. No source becomes `BUNDLED_OPEN`
+enter the public repository, the export, the packages or the SBOM, with one exception: an
+identifier-only pack may enter under a source recorded as `REFERENCE_ONLY` once the owner has approved
+that pack by name (`OD-08`). Such a pack holds identifiers, links and ISEDRAF's own wording. It has a
+closed list of fields, and the gate reads the pack and refuses anything else. No source becomes `BUNDLED_OPEN`
 by assumption, by being publicly downloadable, or by being free of charge — only by a recorded
 review with evidence.
 
@@ -31,7 +40,7 @@ review with evidence.
 | Disposition | Meaning |
 |---|---|
 | `BUNDLED_OPEN` | Redistribution and commercial use verified in writing. May ship publicly. |
-| `REFERENCE_ONLY` | May be named and cited. Content is **not** reproduced or bundled. |
+| `REFERENCE_ONLY` | May be named and cited. Content is **not** reproduced or bundled. An identifier-only pack may ship. |
 | `PRIVATE_RESEARCH_ONLY` | Owner may study it privately. Never enters the export, packages, SBOM, fixtures or docs. |
 | `LICENSE_REQUIRED` | Distribution needs a provider agreement that does not yet exist. |
 | `PROHIBITED` | Determined not redistributable under any current model. |
@@ -54,7 +63,7 @@ someone's recollection of a licence page.
 
 ## Where restricted content may not go
 
-A separate distribution surface is required for anything not `BUNDLED_OPEN`. Restricted content must
+A separate distribution surface is required for content that is not `BUNDLED_OPEN`. Restricted content must
 **not** be placed in the public repository, the public DEB, the public RPM or the source tarball and
 then hidden behind a runtime boolean or a licence key. Shipping the bytes and gating the display is
 not a distribution boundary — the bytes were still distributed.

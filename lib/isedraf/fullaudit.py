@@ -29,7 +29,8 @@
 import os
 import sys
 
-from isedraf import audit, fixedop, hostio, identity, ids, snapshot, stateroot, summary
+from isedraf import (audit, fixedop, hostio, identity, ids, progress, snapshot, stateroot,
+                     summary)
 from isedraf.accounts import sources
 from isedraf.cli import ENGINE_VERSION
 from isedraf.exitcodes import INCOMPLETE, OK, USAGE_OR_ENGINE
@@ -99,7 +100,9 @@ def run(out=None, err=None, channel=None):
         err.write("isedraf: the engine is not in a run staging directory\n")
         return USAGE_OR_ENGINE
     sections, run_status = audit.collect("/", channel=channel, sandboxed=True)
+    progress.begin("identity")
     ident = identity.collect(identity.SOURCE_PATH)
+    progress.end()
     created_at, snapshot_id, _run, _event = snapshot.new_ids()
     built = snapshot.build(ident, snapshot_id, run_id, created_at,
                            stateroot.SYSTEM_PRODUCTION, ENGINE_VERSION,
@@ -127,6 +130,7 @@ def run(out=None, err=None, channel=None):
 def main():
     """The launcher's fixed entry. AUTH-020: the supervisor channel is on fds 3 (requests)
     and 4 (answers); closing both when the run ends lets the supervisor's loop finish."""
+    progress.start_unit()                   # nothing while its markers are not admitted
     try:
         return run(channel=fixedop.Channel(3, 4))
     finally:

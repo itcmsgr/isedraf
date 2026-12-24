@@ -35,7 +35,7 @@ LIB = os.path.abspath(os.path.join(HERE, "..", "lib"))
 sys.path.insert(0, LIB)
 
 from isedraf import ENGINE_VERSION, canonical, cli, ledger, stateroot      # noqa: E402
-from isedraf.evaluate import record, run as evaluate_run                  # noqa: E402
+from isedraf.evaluate import run as evaluate_run                  # noqa: E402
 from isedraf.launcher import evalunit, outer, renderer, reportunit, store  # noqa: E402
 from isedraf.supervisor import frame                                      # noqa: E402
 

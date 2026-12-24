@@ -21,7 +21,6 @@
 # =============================================================================
 """The second batch of native criteria (owner ruling 2026-11-04)."""
 import copy
-import io
 import json
 import os
 import pathlib
@@ -29,12 +28,11 @@ import shutil
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "lib"))
 
-from isedraf import audit, catalog, exitcodes                       # noqa: E402
+from isedraf import audit, catalog                       # noqa: E402
 from isedraf.evaluate import criteria                               # noqa: E402
 
 PASSWD = "root:x:0:0:root:/root:/bin/sh\nalice:x:1000:1000::/home/alice:/bin/sh\n"
@@ -337,7 +335,14 @@ class Catalog(unittest.TestCase):
                           "ISE-ACCOUNT-004", "ISE-SSH-001", "ISE-ACCOUNT-005",
                           "ISE-AUTH-001", "ISE-SSH-002", "ISE-PRIV-001", "ISE-PRIV-002",
                           "ISE-SSH-003", "ISE-SSH-004", "ISE-SSH-005", "ISE-STORAGE-001",
-                          "ISE-STORAGE-002", "ISE-ACCOUNT-006"])
+                          "ISE-STORAGE-002", "ISE-ACCOUNT-006", "ISE-LOG-001",
+                          "ISE-LOG-002", "ISE-LOG-003", "ISE-LOG-004", "ISE-LOG-005",
+                          "ISE-SSH-006", "ISE-SSH-007", "ISE-SSH-008", "ISE-SSH-009",
+                          "ISE-SSH-010", "ISE-SSH-011", "ISE-SSH-012", "ISE-AUTH-002",
+                          "ISE-AUTH-003", "ISE-AUTH-004", "ISE-PRIV-003", "ISE-PRIV-004",
+                          "ISE-STORAGE-003", "ISE-STORAGE-004", "ISE-STORAGE-005",
+                          "ISE-STORAGE-006", "ISE-ACCOUNT-007", "ISE-ACCOUNT-008",
+                          "ISE-TIME-001", "ISE-LOG-006"])
         for c in registry["criteria"]:
             _fn, pointers, _needs = criteria.EVALUATORS[c["criterion_id"]]
             self.assertTrue(criteria.pointers_match(c, pointers), c["criterion_id"])

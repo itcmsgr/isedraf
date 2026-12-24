@@ -11,9 +11,17 @@
     "python.org": "upstream Python",
     "itcmsgr": "the owner's public GitHub organization handle",
     "anthropic.com": "same fixture as above",
+    "schemas.openxmlformats.org": "the XML namespace names of the XLSX format, required verbatim in every part of a workbook; names, never fetched",
+    "w3.org": "the SVG and XLink namespace names, required verbatim in docs/assets/isedraf-banner.svg; names, never fetched",
     "debian.org": "the DEP-5 machine-readable copyright format specification URL, required verbatim in packaging/deb/copyright",
     "scorecard.dev": "OpenSSF Scorecard: the README badge and its public results viewer",
     "bestpractices.dev": "OpenSSF Best Practices: the README Baseline badge and the project's public page",
+    "openssh.com": "the vendor suffix of SSH algorithm names such as aes256-gcm and umac-128, exactly as sshd -T prints them (ISE-SSH-010 to ISE-SSH-012); not an address",
+    "libssh.org": "the vendor suffix of the SSH algorithm name curve25519-sha256, exactly as sshd -T prints it (ISE-SSH-012); not an address",
+    "iso.org": "a standards publisher's site, named in two records of scripts/ci/framework_sources.json (D-112, OD-08)",
+    "cisecurity.org": "the publisher's site of the CIS Controls and Benchmarks, named in the source records that keep both out of distribution (OD-08)",
+    "opi.gr": "the Hellenic Copyright Organization, where Law 2121/1993 was read for two source records (OD-08)",
+    "adae.gov.gr": "the Greek authority ADAE, official source of its Decision 304/2025 (D-65, OD-08)",
     "developercertificate.org": "the Developer Certificate of Origin text that CONTRIBUTING.md asks contributors to certify"
   },
   "synthetic_ranges": {
@@ -25,6 +33,10 @@
   },
   "lab_disposable_ranges": {
     "192.168.122.0/24": "libvirt's default NAT network. Not routable, not the owner's estate, and the VMs it describes are destroyed after each campaign"
+  },
+  "framework_item_numbers": {
+    "$comment": "Paragraph numbers of a framework that have the form of an address. Exempt only as the whole value of an \"item\" field of the named pack; anywhere else, the same digits are classified as an address.",
+    "frameworks/ADAE-304-2025/pack.json": {"below": "5.2.10", "last": 5}
   },
   "approved_public_hosts": {
     "9.9.9.9": "Quad9, used as an example resolver in a unit test",

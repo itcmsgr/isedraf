@@ -152,7 +152,7 @@ def parse(text, profile, source=None):
     malformed = 0
 
     for line_number, raw_line, continued in _logical_lines(text, profile, anomalies):
-        stripped = raw_line.strip()
+        stripped = raw_line.strip(textbytes.SPACES)
         if not stripped:
             continue
         if any(stripped.startswith(m) for m in profile.comment_markers):
@@ -211,7 +211,7 @@ def parse(text, profile, source=None):
 
 def _logical_lines(text, profile, anomalies):
     """Yield (line_number, text, continued). Continuations are joined if the profile says so."""
-    physical = text.splitlines()
+    physical = textbytes.lines(text)
     index = 0
     while index < len(physical):
         start = index + 1
@@ -242,15 +242,15 @@ def _strip_inline_comment(line, profile):
         found = line.find(marker)
         if found != -1:
             cut = min(cut, found)
-    return line[:cut].rstrip()
+    return line[:cut].rstrip(textbytes.SPACES)
 
 
 def _split(body, profile):
     """Return (key, value, found). `found` is False when there is no delimiter at all."""
     if profile.whitespace_delimited:
-        parts = body.split(None, 1)
+        parts = textbytes.words(body, 1)
         if len(parts) == 2:
-            return parts[0], parts[1].strip(), True
+            return parts[0], parts[1], True
         # A bare keyword with no value. Whether that is legal is the domain's business;
         # syntactically the delimiter is absent.
         return body, None, False
@@ -262,7 +262,8 @@ def _split(body, profile):
     if best is None:
         return body, None, False
     delimiter, position = best
-    return (body[:position].strip(), body[position + len(delimiter):].strip(), True)
+    return (body[:position].strip(textbytes.SPACES),
+            body[position + len(delimiter):].strip(textbytes.SPACES), True)
 
 
 def _dequote(value, profile):

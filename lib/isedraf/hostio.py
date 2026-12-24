@@ -41,6 +41,79 @@ ENVIRONMENT = {"LC_ALL": "C", "LANG": "C", "PATH": ":".join(SEARCH_DIRS)}
 OUTPUT_LIMIT = 1024 * 1024
 DEFAULT_TIMEOUT = 5
 
+# D-136. While imported evidence is read, every read, query and lstat below is answered from
+# the validated bundle and nothing from the machine that imports it. None in every other run.
+_RECORDED = None
+
+
+def recorded():
+    """The recorded source in force, or None when this process reads its own host."""
+    return _RECORDED
+
+
+class serving(object):
+    """Answer this module from `source` for the length of a `with` block; never nested.
+
+    `source` provides read(path, limit) -> (bytes, None) or (None, Outcome), run(argv),
+    which(name), lstat(path) -> dict or None, covers(directory) and uname()."""
+
+    def __init__(self, source):
+        self._source = source
+
+    def __enter__(self):
+        global _RECORDED
+        if _RECORDED is not None:
+            raise RuntimeError("a recorded source is already in force")
+        _RECORDED = self._source
+        return self._source
+
+    def __exit__(self, *exc):
+        global _RECORDED
+        _RECORDED = None
+        return False
+
+
+class Uname(object):
+    """The two uname(2) fields the inventory records."""
+
+    __slots__ = ("release", "machine")
+
+    def __init__(self, release, machine):
+        self.release = release
+        self.machine = machine
+
+
+def uname():
+    if _RECORDED is not None:
+        return _RECORDED.uname()
+    info = os.uname()
+    return Uname(info.release, info.machine)
+
+
+# A path is bytes to the kernel. Python turns text into those bytes with the encoding of the
+# user's locale, so in a Greek ISO 8859-7 session /home/γιώργος was looked for under a name that
+# does not exist and its key file was recorded as absent. Text read off the host is UTF-8 with
+# surrogateescape here, and these turn it back into exactly the bytes it came from.
+def os_path(path):
+    """The bytes of `path`, the same in every locale."""
+    return path.encode("utf-8", "surrogateescape") if isinstance(path, str) else os.fspath(path)
+
+
+def name_text(name):
+    """The text of a name the kernel or the supervisor gave as bytes; os_path() reverses it."""
+    return name.decode("utf-8", "surrogateescape")
+
+
+def list_names(directory):
+    """os.listdir(), with names that do not depend on the locale. Raises what it raises."""
+    return [name_text(name) for name in os.listdir(os_path(directory))]
+
+
+def resolved(path):
+    """os.path.realpath(), the same in every locale."""
+    return name_text(os.path.realpath(os_path(path)))
+
+
 # Why a read produced nothing, at errno granularity. `reason` keeps the frozen SCOPE-022
 # vocabulary; this says which kind of failure it was, so a caller can tell a refusal from
 # a broken disk. Refusal is a statement about privilege; an I/O error is a statement about
@@ -94,6 +167,8 @@ class Outcome(object):
 
 def which(name):
     """Resolve a binary against the FIXED search path. Returns None if absent."""
+    if _RECORDED is not None:
+        return _RECORDED.which(name)
     if os.path.isabs(name):
         return name if os.path.exists(name) else None
     for directory in SEARCH_DIRS:
@@ -110,10 +185,12 @@ def _read_bytes(path, limit):
     TRUNCATED and no value is returned. Absence, refusal, I/O failure and truncation are
     four different answers, and all four are reported.
     """
+    if _RECORDED is not None:
+        return _RECORDED.read(path, limit)
     try:
         # O_NONBLOCK: opening a FIFO with no writer would otherwise block forever
         # (hardening red team F10). The type is checked before anything is read.
-        fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NONBLOCK)
+        fd = os.open(os_path(path), os.O_RDONLY | os.O_CLOEXEC | os.O_NONBLOCK)
     except OSError as exc:
         if exc.errno == errno.ENOENT:
             return None, Outcome(ok=False, reason="SOURCE_ABSENT", source=path,
@@ -184,15 +261,36 @@ def read_lines(path):
     outcome = read_file(path)
     if not outcome.ok:
         return outcome
-    return Outcome(value=outcome.value.splitlines(), source=path)
+    # At newlines only: str.splitlines() also ends a line at U+2028, U+0085 and others.
+    found = outcome.value.split("\n")
+    if not found[-1]:
+        found.pop()
+    return Outcome(value=found, source=path)
+
+
+# Told a program's name before it runs (ok None) and whether it succeeded after; set by
+# isedraf.progress while a run is followed. This module still depends on nothing.
+observer = None
 
 
 def run(argv, timeout=DEFAULT_TIMEOUT):
+    """_run, with the observer told the program's name and outcome; nothing of its output."""
+    if observer is None:
+        return _run(argv, timeout)
+    observer(argv[0], None)
+    outcome = _run(argv, timeout)
+    observer(argv[0], outcome.ok)
+    return outcome
+
+
+def _run(argv, timeout):
     """Fixed argv, no shell, clean environment, bounded output, closed stdin.
 
     argv[0] is resolved against SEARCH_DIRS, so a collector cannot be redirected by an
     inherited PATH, and a missing tool is NOT_TESTED rather than an exception.
     """
+    if _RECORDED is not None:
+        return _RECORDED.run(argv)
     binary = which(argv[0])
     if binary is None:
         return Outcome(ok=False, reason="NOT_TESTED", source=argv[0])

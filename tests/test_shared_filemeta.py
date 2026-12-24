@@ -21,7 +21,6 @@ import inspect
 import json
 import os
 import shutil
-import stat
 import sys
 import tempfile
 import unittest
@@ -233,7 +232,7 @@ class DigestCoherence(Base):
         def lying_lstat(path):
             # Report the decoy's identity for the real path, simulating a replacement
             # that happened between the two syscalls.
-            return original_lstat(decoy) if path == real else original_lstat(path)
+            return original_lstat(decoy if os.fsencode(path) == os.fsencode(real) else path)
 
         filemeta.os.lstat = lying_lstat
         self.addCleanup(setattr, filemeta.os, "lstat", original_lstat)

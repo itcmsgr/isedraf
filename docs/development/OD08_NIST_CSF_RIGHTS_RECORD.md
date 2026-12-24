@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS
 # OD-08 rights record: NIST CSF 2.0 (draft for the owner)
 
 Status: PLANNING. Prepared by engineering from the publisher's own pages (2026-12-01). The owner approved
-the proposed decisions R-1 to R-5 on 2026-12-01; R-4 is done (section 2); R-3 is with the owner. It is
+the proposed decisions R-1 to R-5 on 2026-12-01; R-4 is done (section 2); R-3 is answered (section 4, 2026-12-20). It is
 not legal advice and draws no legal conclusion; it records what the pages say.
 
 ## 1. Why this record exists
@@ -118,17 +118,25 @@ available free of charge from" its DOI address.
   > criteria and every description are ISEDRAF's own work, not NIST's. NIST has not reviewed, certified
   > or endorsed ISEDRAF, this mapping or any result it reports.
 
-  Any CSF text reproduced later, after R-3, adds NIST's recommended credit: "Reprinted courtesy of the
-  National Institute of Standards and Technology, U.S. Department of Commerce."
+  Any CSF text reproduced later, after R-3, adds the credit line recorded under R-3, which takes the
+  place of the credit the FAQ recommends.
 - **R-3. A written request to NIST** (the CSF team's address from the FAQ). It asks for permission, or
   for confirmation that permission is not needed, to distribute worldwide an MPL-2.0 mapping of CSF 2.0
   identifiers to ISEDRAF's own criteria, with ISEDRAF's own descriptions. The owner sends it, or
   decides it is not needed.
+  **Answered: 2026-12-20 received.** NIST's written permission was received. The original is kept
+  outside the repository and is not reproduced here. The owner verifies its terms against the original
+  before any pack carrying CSF content is distributed. The required credit line, shown on every surface
+  that carries CSF content together with the R-2 text, is:
+
+  > Reprinted courtesy of the National Institute of Standards and Technology (NIST), All rights
+  > reserved, US Secretary of Commerce.
 - **R-4. Verify the two TO VERIFY statements** and the CSF 2.0 front matter from the source documents
   before approval. **Done 2026-12-01** (section 2): one statement confirmed, one corrected; the front
   matter carries no notice.
 - **R-5. Optional, later:** submitting the mapping to NIST's informative-reference catalogue, which
   lists non-NIST mappings without endorsing them.
 
-R-1, R-2 and R-4 are settled. Until R-3 is answered, or the owner records that it is not needed, the
-pack stays an internal draft and is not distributed (OD-08). OD-08 itself is changed only by the owner.
+R-1, R-2 and R-4 are settled; R-3 is answered. Until the owner has verified the terms of the archived
+permission, the pack stays an internal draft and is not distributed (OD-08); OD-08 then closes for NIST
+CSF 2.0 only. OD-08 itself is changed only by the owner.

@@ -57,6 +57,14 @@ def row(vid):
     return copy.deepcopy([r for r in source_rows() if r["verification_id"] == vid][0])
 
 
+def as_measured():
+    """audit.METHODS with the mounts parser the committed rows were measured with (version 1;
+    v0.9 raised it), so that a test sees the effect of its own change only."""
+    methods = copy.deepcopy(audit.METHODS)
+    methods["mounts"]["parser_version"] = "1"
+    return methods
+
+
 class Rows(unittest.TestCase):
 
     def setUp(self):
@@ -121,32 +129,42 @@ class Validity(unittest.TestCase):
     def test_every_committed_row_is_current_unless_its_criterion_changed(self):
         # Back-fill (design section 10): ISE-ACCOUNT-003 was at version 1 in the 0.6.0-rc1
         # build and is at version 2 now, so its four rows from that build need a recheck.
-        # Every other committed row is current.
-        rechecks = []
+        # v0.9 raised the parser version of four sections that committed rows read, so every row
+        # of a criterion that reads one of them needs a recheck too. Every other row is current.
+        rechecks, by_method = [], {}
         for r in source_rows():
-            want = "NEEDS_RECHECK" if (r["criterion_id"], r["criterion_version"]) == \
-                ("ISE-ACCOUNT-003", 1) else "CURRENT"
+            raised = [name for name in ("loginpolicy", "mounts", "ssh", "sudo")
+                      if name in r["sections"]]
+            old = (r["criterion_id"], r["criterion_version"]) == ("ISE-ACCOUNT-003", 1)
+            want = "NEEDS_RECHECK" if old or raised else "CURRENT"
             self.assertEqual(gen.validity(r, self.registry), want, r["verification_id"])
-            if want == "NEEDS_RECHECK":
+            if old:
                 rechecks.append(r["verification_id"])
+            for name in raised:
+                by_method[name] = by_method.get(name, 0) + 1
         self.assertEqual(len(rechecks), 4, rechecks)
+        self.assertEqual(by_method, {"loginpolicy": 13, "mounts": 9, "ssh": 26, "sudo": 8})
 
     def test_a_shadow_access_change_touches_account_006_only(self):
         changed = copy.deepcopy(contracts.CONTRACTS)
         changed["read_shadow_v1"]["timeout_seconds"] += 1
-        with mock.patch.object(contracts, "CONTRACTS", changed):
+        with mock.patch.object(contracts, "CONTRACTS", changed), \
+                mock.patch.object(audit, "METHODS", as_measured()):
             self.assertEqual(gen.validity(row("VER-0001"), self.registry), "NEEDS_RECHECK")
             self.assertEqual(gen.validity(row("VER-0003"), self.registry), "CURRENT")
 
     def test_a_pam_parser_change_touches_neither(self):
-        methods = copy.deepcopy(audit.METHODS)
+        methods = as_measured()
         methods["pam"]["parser_version"] = "99"
         with mock.patch.object(audit, "METHODS", methods):
             for vid in ("VER-0001", "VER-0003", "VER-0005"):
                 self.assertEqual(gen.validity(row(vid), self.registry), "CURRENT", vid)
 
     def test_a_mounts_parser_change_touches_the_storage_rows(self):
-        methods = copy.deepcopy(audit.METHODS)
+        methods = as_measured()
+        with mock.patch.object(audit, "METHODS", methods):
+            for vid in ("VER-0001", "VER-0003", "VER-0005"):
+                self.assertEqual(gen.validity(row(vid), self.registry), "CURRENT", vid)
         methods["mounts"]["parser_version"] = "2"
         with mock.patch.object(audit, "METHODS", methods):
             self.assertEqual(gen.validity(row("VER-0003"), self.registry), "NEEDS_RECHECK")

@@ -5,7 +5,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>
 #
 # Purpose: The evaluation record: its derived identity, and a read-only, verifying reader.
-# Implements: SNAP-012, SNAP-013, EVAL-005, EVAL-006, BASE-007, D-128
+# Implements: SNAP-012, SNAP-013, EVAL-005, EVAL-006, BASE-007, BASE-021, D-128, D-140
 #
 # EVAL-006: an evaluation's identity is derived from the SNAP-012 key, so the same
 # snapshot, engine and catalog name the same directory, and a reader can find the one
@@ -24,16 +24,15 @@
 # =============================================================================
 """EVAL-005/006: the evaluation record and its identity."""
 import hashlib
-import json
 import os
 import re
 
-from .. import canonical
+from .. import canonical, strictjson
 from ..baseline import profile as baseline_profile
 
 SCHEMA_VERSION = 1
 ARTIFACTS = ("results.json", "findings.json", "changes.json")
-EVL_RE = re.compile(r"^EVL-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{16}$")
+EVL_RE = re.compile(r"^EVL-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{16}\Z")
 
 
 def digest(data):
@@ -54,13 +53,21 @@ def baseline_key(record_core):
     """(baseline_revision, profile) of the EVAL-006 key for the baseline_approved record in
     force, or (None, None) without one. D-127/D-128: the ONE derivation every reader and
     writer of an evaluation uses - the revision from the ledger record, the profile from the
-    packaged profile - so the report, the user route and the system route cannot compute
-    different identities for the same evaluation."""
+    packaged profile that record was approved under - so the report, the user route and the
+    system route cannot compute different identities for the same evaluation.
+
+    D-140: never from the release default, so a baseline of an earlier version keeps the
+    identity of its evaluations. The profile is None when this version ships no profile that
+    gives the record's revision hash; such a baseline does not verify (BASE-011, exit 5)."""
     if record_core is None:
         return None, None
-    packaged = baseline_profile.default()
-    return ({"revision_id": record_core.get("baseline_revision"),
-             "artifact_digest": record_core.get("artifact_digest")},
+    revision = {"revision_id": record_core.get("baseline_revision"),
+                "artifact_digest": record_core.get("artifact_digest")}
+    packaged = baseline_profile.approved_under(record_core.get("manifest_hash"),
+                                               record_core.get("revision_hash"))
+    if packaged is None:
+        return revision, None
+    return (revision,
             {"profile_id": packaged["profile_id"],
              "profile_version": packaged["profile_version"],
              "profile_hash": baseline_profile.profile_hash(packaged)})
@@ -90,7 +97,7 @@ def load(root, evaluation_id_):
     try:
         with open(os.path.join(base, "manifest.json"), "rb") as fh:
             raw = fh.read()
-        manifest = json.loads(raw.decode("utf-8"))
+        manifest = strictjson.loads(raw, expect=None)
     except (OSError, ValueError) as exc:
         return {}, {}, ["%s: the evaluation manifest cannot be read: %s" % (evaluation_id_, exc)]
     if canonical.canonical_bytes(manifest) != raw:
@@ -109,7 +116,7 @@ def load(root, evaluation_id_):
             problems.append("%s: %s does not match its manifest digest" % (evaluation_id_, name))
             continue
         try:
-            objects[name] = json.loads(data.decode("utf-8"))
+            objects[name] = strictjson.loads(data, expect=None)
         except ValueError:
             problems.append("%s: %s is not JSON" % (evaluation_id_, name))
     return manifest, objects, problems

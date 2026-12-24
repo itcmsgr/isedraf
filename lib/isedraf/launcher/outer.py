@@ -44,6 +44,17 @@
 # which is why the stop is SIGUSR2 - also the unit's KillSignal=, so a `systemctl stop` or the
 # RuntimeMaxSec timeout behaves the same: unhandled, it ends as 255, never as an audit code.)
 #
+# Progress (isedraf.progress): for audit, evaluate and report the outer entry names its own steps
+# on the caller's stderr when that is a terminal, and ends with one result line; the unit's
+# bytes are copied as before, except the audit unit's own step markers, which are taken out and
+# shown as text (D-141 part C). The same steps go to one private log in the system store's logs/,
+# the only entry of the store this program writes (D-141 part D, AUTH-026).
+#
+# D-135: before the audit unit, the outer entry runs the audit-control probe's own units
+# (isedraf.launcher.probe) for the queries that are admitted, and removes the one root-only
+# file under /run that hands their output over. These are the kernel's audit status and
+# its loaded rules. The audit unit's command and properties are the same either way.
+#
 # meta:type="library"
 # meta:owner="Antonios Voulvoulis / ITCMS"
 # meta:stability="EXPERIMENTAL"
@@ -60,8 +71,10 @@ import stat
 import subprocess
 import sys
 
-from isedraf import commands, ids, summary
+from isedraf import commands, ids, progress, runlog, stateroot, summary
 from isedraf.exitcodes import INCOMPLETE, OK, PRIVILEGE_REFUSED, USAGE_OR_ENGINE
+from isedraf.launcher import reportforms
+from isedraf.supervisor import contracts
 
 SYSTEMD_RUN = "/usr/bin/systemd-run"
 SYSTEMCTL = "/usr/bin/systemctl"
@@ -81,7 +94,12 @@ SUPPORTED = {("debian", "12"), ("ubuntu", "24.04"), ("rocky", "9"), ("almalinux"
 # the same lines when the installed package is missing; the command gate holds them equal.
 REFUSAL = ("Under sudo or root, ISEDRAF runs only:\n"
            "  sudo isedraf audit              Full Audit\n"
-           "  sudo isedraf report             its report (also --json or --html)\n"
+           "  sudo isedraf report             its report (also --json, --html or --csv)\n"
+           "  sudo isedraf report --html --framework all   with the framework packs\n"
+           "  sudo isedraf report --csv --framework all    their items as one table\n"
+           "  sudo isedraf report --json --framework all   as JSON, for a workbook\n"
+           "  sudo isedraf report --since SDS-ID   compared with that earlier run\n"
+           "  sudo isedraf report --html --sanitized   names replaced (also --json)\n"
            "  sudo isedraf evaluate           its evaluation\n"
            "  sudo isedraf baseline approve   its baseline\n"
            "  sudo isedraf list               what the system store holds (also --all)\n"
@@ -97,8 +115,9 @@ SUDO_SESSION = ("this session was started through sudo for a non-root account\n"
                 "(SCOPE-071). Log in as that account directly - for example\n"
                 "su - <account> - and run isedraf there.")
 # AUTH-032: the read-only report route - the invocations it admits and the format each names.
-REPORT_INVOCATIONS = {("report",): "markdown", ("report", "--json"): "json",
-                      ("report", "--html"): "html"}
+# D-65: `--framework` takes only the literal `all`. D-140: `--since` takes one run identifier, which
+# the unit looks up in the ledger. No other text of the operator reaches the unit.
+REPORT_INVOCATIONS, REPORT_FORMS = reportforms.INVOCATIONS, reportforms.FORMS
 # AUTH-033: the evaluation route - exactly one invocation, no argument (D-126).
 EVALUATE_INVOCATION = ("evaluate",)
 # AUTH-034: the baseline route - exactly one invocation, no snapshot argument (D-128).
@@ -157,14 +176,13 @@ def unit_argv(run_id):
                                                                   UNIT_ENTRY, run_id]
 
 
-def report_unit_argv(run_id, fmt):
-    """AUTH-032: the read-only report unit. Only the run id and the format vary."""
+def report_unit_argv(run_id, fmt, since=None, sanitized=False):
+    """AUTH-032: the read-only report unit. Only the run id and the words of the form vary."""
     if not ids.ID_RE.match(run_id or "") or not run_id.startswith("RUN-"):
         raise ValueError("not a run identifier: %r" % (run_id,))
-    if fmt not in REPORT_INVOCATIONS.values():
-        raise ValueError("not a report format: %r" % (fmt,))
+    form = reportforms.words(fmt, since, sanitized)
     return _systemd_run("isedraf-report-", run_id, REPORT_PROPERTIES) + [
-        PYTHON, "-IB", "-c", REPORT_ENTRY, run_id, fmt]
+        PYTHON, "-IB", "-c", REPORT_ENTRY, run_id] + form
 
 
 def evaluate_unit_argv(run_id):
@@ -198,10 +216,13 @@ def list_unit_argv(run_id, scope):
 # admitted only three of the five, so an interrupted evaluate or baseline approve crashed).
 UNIT_PREFIXES = ("isedraf-audit-", "isedraf-report-", "isedraf-evaluate-", "isedraf-baseline-",
                  "isedraf-list-")
+# D-135: the audit-control probe's units (isedraf.launcher.probe). Not a route: the outer
+# entry starts them before the audit unit, and only for an admitted query.
+PROBE_PREFIXES = ("isedraf-audit-control-status-", "isedraf-audit-control-rules-")
 
 
 def _systemd_run(prefix, run_id, properties):
-    if prefix not in UNIT_PREFIXES:
+    if prefix not in UNIT_PREFIXES + PROBE_PREFIXES:
         raise ValueError("not an ISEDRAF unit prefix: %r" % (prefix,))
     argv = [SYSTEMD_RUN, "--wait", "--pipe", "--quiet", "--collect", "--unit=" + prefix + run_id]
     for prop in properties:
@@ -256,7 +277,7 @@ def stop_argv(run_id, prefix="isedraf-audit-"):
     """The fixed stop of one run's unit. Only the run id varies, and it is never a path."""
     if not ids.ID_RE.match(run_id or "") or not run_id.startswith("RUN-"):
         raise ValueError("not a run identifier: %r" % (run_id,))
-    if prefix not in UNIT_PREFIXES:
+    if prefix not in UNIT_PREFIXES + PROBE_PREFIXES:
         raise ValueError("not an ISEDRAF unit prefix: %r" % (prefix,))
     return [SYSTEMCTL, "kill", "--kill-whom=all", "--signal=SIGUSR2",
             "%s%s.service" % (prefix, run_id)]
@@ -287,6 +308,7 @@ def relay(argv, env, out_fd, err_fd, stop=None):
             received.append(signum)
 
     def tick():
+        progress.tick()
         if received and not stopped and stop is not None and proc.poll() is None:
             if stop(proc):
                 stopped.append(True)
@@ -294,7 +316,7 @@ def relay(argv, env, out_fd, err_fd, stop=None):
         for signum in STOP_SIGNALS:
             previous[signum] = signal.signal(signum, note)
         failed = _copy(proc, {proc.stdout.fileno(): out_fd, proc.stderr.fileno(): err_fd},
-                       tick)
+                       tick, progress.filters(proc.stdout.fileno(), proc.stderr.fileno()))
         code = proc.wait()
     finally:
         for signum, handler in previous.items():
@@ -315,6 +337,7 @@ def relay(argv, env, out_fd, err_fd, stop=None):
                             "snapshot is complete and the exit code is the audit's.\n"
                             % name).encode())
         return code
+    progress.interrupted(received[0], False if code == INTERRUPTED else None)
     if code == INTERRUPTED:
         _write_all(err_fd, ("isedraf: interrupted by %s; the audit was stopped and nothing was "
                             "committed.\n" % name).encode())
@@ -324,11 +347,12 @@ def relay(argv, env, out_fd, err_fd, stop=None):
     return 128 + received[0]
 
 
-def _copy(proc, routes, tick=None):
+def _copy(proc, routes, tick=None, filters=None):
     """Copy each source pipe to its destination until every pipe ends. A destination that
     fails is recorded and its bytes are discarded from then on, so the source never blocks.
-    `tick` runs between polls."""
-    failed = {}
+    `tick` runs between polls. `filters` (progress.filters) sees a source's bytes first and
+    returns the ones to pass on; it gets b"" once, at the end of that source."""
+    failed, filters = {}, filters or {}
     poller = select.poll()
     for src in routes:
         poller.register(src, select.POLLIN)
@@ -347,15 +371,21 @@ def _copy(proc, routes, tick=None):
         idle = 0
         for src, _mask in events:
             chunk = os.read(src, RELAY_CHUNK)
+            dest = open_fds[src]
             if not chunk:
                 poller.unregister(src)
                 del open_fds[src]
+            if src in filters:
+                chunk = filters[src](chunk)
+            if not chunk:
                 continue
-            dest = open_fds[src]
             if dest not in failed:
                 reason = _write_all(dest, chunk)
                 if reason:
                     failed[dest] = reason
+    for src, dest in open_fds.items():      # a source given up on: what a filter still holds
+        if src in filters and dest not in failed:
+            _write_all(dest, filters[src](b""))
     return failed
 
 
@@ -390,6 +420,29 @@ def answer_help(argv, out_fd=1, err_fd=2):
     return code
 
 
+def _audit(run_id):
+    """The Full Audit unit; before it, the audit-control probe when a query of it is admitted
+    (D-135). No outcome of the probe changes how the audit unit runs or what it returns."""
+    def audit():
+        progress.begin(progress.unit_step("audit"))
+        return relay(unit_argv(run_id), dict(EXEC_ENVIRONMENT), 1, 2,
+                     stop=lambda _proc: stop_unit(run_id))
+    if not contracts.probe_enabled():
+        return audit()
+    progress.begin("probe")
+    from isedraf.launcher import probe      # it uses this module's systemd-run and stop
+    try:
+        received = probe.before(run_id)
+        if received is not None:
+            progress.interrupted(received, False)
+            _write_all(2, ("isedraf: interrupted by %s; the audit was stopped before it started "
+                           "and nothing was committed.\n" % signal.Signals(received).name).encode())
+            return 128 + received
+        return audit()
+    finally:
+        probe.discard(run_id)
+
+
 def main(argv, err=None):
     err = sys.stderr if err is None else err
     helped = answer_help(argv)
@@ -398,10 +451,36 @@ def main(argv, err=None):
     if os.geteuid() != 0:
         refuse(PRIVILEGE_REFUSED, SUDO_SESSION, err)
         return refuse(PRIVILEGE_REFUSED, REFUSAL, err)
-    if (list(argv) != ["audit"] and tuple(argv) not in REPORT_INVOCATIONS
+    if (list(argv) != ["audit"] and reportforms.admitted(argv) is None
                              and tuple(argv) not in LIST_INVOCATIONS
                              and tuple(argv) not in (EVALUATE_INVOCATION, BASELINE_INVOCATION)):
         return refuse(PRIVILEGE_REFUSED, REFUSAL, err)
+    _follow(argv[0])
+    code = None
+    try:
+        code = _admitted(argv, err)
+        return code
+    except KeyboardInterrupt:
+        progress.interrupted(signal.SIGINT)
+        raise
+    finally:
+        progress.finish(code)
+
+
+def _follow(operation):
+    """Start the progress of an admitted audit, evaluate or report; the other routes have none.
+    No option decides it: it is shown when the caller's stderr is a terminal."""
+    if operation in progress.OPERATIONS:
+        progress.start(operation, progress.root_plan(operation, bool(contracts.probe_enabled())),
+                       command="sudo isedraf " + operation, relayed=True,
+                       screen=2 if os.isatty(2) else None,
+                       opener=runlog.system_opener
+                       if runlog.admitted(stateroot.SYSTEM_PRODUCTION) else None)
+
+
+def _admitted(argv, err):
+    """An invocation main admitted: the host's checks, then its unit."""
+    progress.begin("host")
     problem = unsafe_install()
     if problem:
         err.write(summary.explained("ENGINE_UNSAFE_INSTALL", problem, NOTHING_RUN))
@@ -425,8 +504,11 @@ def main(argv, err=None):
                                     "package declares does not exist (AUTH-012)", NOTHING_RUN))
         return PRIVILEGE_REFUSED
     run_id = ids.new_id("RUN", ids.now_utc())
-    if tuple(argv) in REPORT_INVOCATIONS:
-        return relay(report_unit_argv(run_id, REPORT_INVOCATIONS[tuple(argv)]),
+    if list(argv) != ["audit"]:
+        progress.begin("unit")
+    form = reportforms.admitted(argv)
+    if form is not None:
+        return relay(report_unit_argv(run_id, *form),
                      dict(EXEC_ENVIRONMENT), 1, 2,
                      stop=lambda _proc: stop_unit(run_id, "isedraf-report-"))
     if tuple(argv) in LIST_INVOCATIONS:
@@ -439,5 +521,4 @@ def main(argv, err=None):
     if tuple(argv) == EVALUATE_INVOCATION:
         return relay(evaluate_unit_argv(run_id), dict(EXEC_ENVIRONMENT), 1, 2,
                      stop=lambda _proc: stop_unit(run_id, "isedraf-evaluate-"))
-    return relay(unit_argv(run_id), dict(EXEC_ENVIRONMENT), 1, 2,
-                 stop=lambda _proc: stop_unit(run_id))
+    return _audit(run_id)

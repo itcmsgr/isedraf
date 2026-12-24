@@ -56,11 +56,26 @@ _FINAL = 4
 # owner's amendment): one report section per audited domain, bound as an auxiliary
 # artifact - integrity-bound by manifest_core, outside state_hash. Named, not globbed.
 SECTION_NAMES = ("inventory", "nss", "hostname", "accounts", "sudo", "ssh", "pam",
-                 "loginpolicy", "mounts", "authorizedkeys", "time")
+                 "loginpolicy", "mounts", "authorizedkeys", "time", "auditsys")
 # v0.7.x (owner decision 2026-12-01, D-115 extended): sections/time.json, required per audit run
 # from the version that first writes it, like the runtime record; older runs verify without it.
 TIME_SECTION = "sections/time.json"
 TIME_SECTION_REQUIRED_FROM = "0.7.1-dev"
+# v0.8 (owner GO 2026-12-20; D-115 extension pending the owner's amendment): the audit subsystem
+# section, its declared configuration only. Bound like every section, outside state_hash and
+# outside every field that decides baseline comparability; required per audit run from the
+# first version that writes it, and an older run verifies without it.
+AUDITSYS_SECTION = "sections/auditsys.json"
+AUDITSYS_SECTION_REQUIRED_FROM = "0.8.0-dev"
+# D-136. PROVENANCE of an imported run, in manifest_core: bound by manifest_hash and the ledger,
+# never in state_hash. `collected_*_claimed` is what the other host's clock said.
+IMPORT_PROVENANCE = "import_provenance"
+IMPORT_PROVENANCE_SCHEMA = 1
+IMPORT_PROVENANCE_FIELDS = (
+    "schema_version", "evidence_origin", "collection_method", "collector_version",
+    "collector_script", "register_version", "register_digest", "bundle_digest", "bundle_run_id",
+    "host_id_derivation", "collected_as_root", "collection_started_claimed",
+    "collection_finished_claimed", "imported_at", "transferred_by")
 SECTION_ARTIFACTS = tuple("sections/%s.json" % n for n in SECTION_NAMES)
 AUXILIARY_ARTIFACTS = AUXILIARY_ARTIFACTS + SECTION_ARTIFACTS
 
@@ -85,6 +100,14 @@ def time_section_required(engine_version):
     Fail-safe like runtime_required: a version outside the grammar is held to the contract."""
     key = version_key(engine_version)
     return key is None or key >= version_key(TIME_SECTION_REQUIRED_FROM)
+
+
+def auditsys_section_required(engine_version):
+    """Whether an audit run written by `engine_version` must bind sections/auditsys.json.
+
+    Fail-safe like time_section_required: a version outside the grammar is held to it."""
+    key = version_key(engine_version)
+    return key is None or key >= version_key(AUDITSYS_SECTION_REQUIRED_FROM)
 
 
 def runtime_required(engine_version):
@@ -121,7 +144,7 @@ def auxiliary_digest(data):
 
 
 def manifest_core(ident, snapshot_id, run_id, created_at, state_root_class,
-                  engine_version, auxiliary=None, run_mode=None):
+                  engine_version, auxiliary=None, run_mode=None, provenance=None):
     """SNAP-020's field table, with SNAP-023 deciding host_id.
 
     SNAP-023: host_id is the canonical identifier iff COLLECTED and IDENT-005 derived it;
@@ -178,11 +201,17 @@ def manifest_core(ident, snapshot_id, run_id, created_at, state_root_class,
     # which read as "run mode not recorded" and never as FULL_AUDIT.
     if run_mode is not None:
         core["run_mode"] = run_mode
+    # D-136: an IMPORTED run always says where its evidence came from, and no other run may.
+    if (state_root_class == stateroot.IMPORTED) != (provenance is not None):
+        raise ValueError("D-136: import provenance goes with the IMPORTED class and only with it")
+    if provenance is not None:
+        core[IMPORT_PROVENANCE] = provenance
     return core
 
 
 def build(ident, snapshot_id, run_id, created_at, state_root_class, engine_version,
-          coverage_manifest=None, sections=None, run_mode=None, runtime=None):
+          coverage_manifest=None, sections=None, run_mode=None, runtime=None,
+          provenance=None):
     """Everything a snapshot needs, computed before anything touches the store.
 
     The Evidence Limits Manifest (`coverage_manifest`, schema 2, D-122) is PROVENANCE -
@@ -211,7 +240,7 @@ def build(ident, snapshot_id, run_id, created_at, state_root_class, engine_versi
         section_bytes[name] = canonical.canonical_bytes(obj)
         auxiliary["sections/%s.json" % name] = auxiliary_digest(section_bytes[name])
     core = manifest_core(ident, snapshot_id, run_id, created_at, state_root_class,
-                         engine_version, auxiliary, run_mode)
+                         engine_version, auxiliary, run_mode, provenance)
     core_canonical = canonical.canonical_bytes(core)
     manifest_hash = canonical.rendered(
         canonical.hash_frame(canonical.DOMAIN_SNAPSHOT_MANIFEST, core_canonical))

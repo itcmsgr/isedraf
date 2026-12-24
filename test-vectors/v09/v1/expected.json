@@ -1,0 +1,70 @@
+{
+ "baseline": {
+  "manifest_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "revision_hash": "sha256:90c30b635f2feecffed8d923c132edb1ac22ce629611ed01d3878652d520728f"
+ },
+ "profile_canonical": "{\"optional_sections\":[\"auditsys.declared\",\"mounts.declared\",\"sudo\"],\"profile_id\":\"v0.9-default-1\",\"profile_version\":1,\"required_sections\":[\"accounts\",\"host_identity\",\"loginpolicy\",\"pam\",\"ssh\"],\"tracked_sections\":[\"accounts\",\"host_identity\",\"loginpolicy\",\"pam\",\"ssh\"]}\n",
+ "profile_hash": "sha256:6787edae9f01a99e8dba9d2907bc08b9bc8e1ea3bbc2916fbf2c4c4ae1a52188",
+ "sections": [
+  {
+   "case": "sudo",
+   "method_fingerprint": "sha256:4ffce972c4614d1dd0f687e4a864a75c2c4997932b06cb86d8eb351d08b327a2",
+   "state_canonical": "{\"lists\":{\"records\":[{\"kind\":\"DEFAULTS\",\"options\":[{\"name\":\"env_reset\",\"value\":null}],\"scope\":null,\"scope_type\":\"GLOBAL\"},{\"commands\":[\"ALL\"],\"host\":[\"ALL\"],\"kind\":\"USER_SPEC\",\"principals\":[\"root\"],\"runas_groups\":null,\"runas_users\":[\"ALL\"]}]},\"projection_version\":1,\"section\":\"sudo\"}\n",
+   "state_hash": "sha256:360ee3876a1626b49ab104a68c7da1e6de7c34e2d07e4bf8db3b39e89d921772"
+  },
+  {
+   "case": "sudo-line-moved",
+   "method_fingerprint": "sha256:4ffce972c4614d1dd0f687e4a864a75c2c4997932b06cb86d8eb351d08b327a2",
+   "state_canonical": "{\"lists\":{\"records\":[{\"kind\":\"DEFAULTS\",\"options\":[{\"name\":\"env_reset\",\"value\":null}],\"scope\":null,\"scope_type\":\"GLOBAL\"},{\"commands\":[\"ALL\"],\"host\":[\"ALL\"],\"kind\":\"USER_SPEC\",\"principals\":[\"root\"],\"runas_groups\":null,\"runas_users\":[\"ALL\"]}]},\"projection_version\":1,\"section\":\"sudo\"}\n",
+   "state_hash": "sha256:360ee3876a1626b49ab104a68c7da1e6de7c34e2d07e4bf8db3b39e89d921772"
+  },
+  {
+   "case": "sudo-empty",
+   "method_fingerprint": "sha256:4ffce972c4614d1dd0f687e4a864a75c2c4997932b06cb86d8eb351d08b327a2",
+   "state_canonical": "{\"lists\":{\"records\":[]},\"projection_version\":1,\"section\":\"sudo\"}\n",
+   "state_hash": "sha256:fb270c6bde321445e32c629031b75b0d972f704ee032de565cdda4e6d8526428"
+  },
+  {
+   "case": "pam",
+   "method_fingerprint": "sha256:126fa72a7d4f3af18b8a359b8236595e8b565eaf853a7fc6736b12391bfaca42",
+   "state_canonical": "{\"lists\":{\"records\":[{\"arguments\":[\"try_first_pass\"],\"control\":\"required\",\"control_actions\":null,\"kind\":\"STACK\",\"module\":\"pam_unix.so\",\"service\":\"sshd\",\"silent_if_missing\":false,\"type\":\"auth\"},{\"edge\":\"include\",\"kind\":\"INCLUDE\",\"service\":\"sshd\",\"target_service\":\"common-account\",\"type\":\"account\"}]},\"projection_version\":1,\"section\":\"pam\"}\n",
+   "state_hash": "sha256:09842be7ea7ac0dfa054b397ffe2ed5a05d326fd90a70c57ce7ffca86da0bc4e"
+  },
+  {
+   "case": "pam-reordered",
+   "method_fingerprint": "sha256:126fa72a7d4f3af18b8a359b8236595e8b565eaf853a7fc6736b12391bfaca42",
+   "state_canonical": "{\"lists\":{\"records\":[{\"edge\":\"include\",\"kind\":\"INCLUDE\",\"service\":\"sshd\",\"target_service\":\"common-account\",\"type\":\"account\"},{\"arguments\":[\"try_first_pass\"],\"control\":\"required\",\"control_actions\":null,\"kind\":\"STACK\",\"module\":\"pam_unix.so\",\"service\":\"sshd\",\"silent_if_missing\":false,\"type\":\"auth\"}]},\"projection_version\":1,\"section\":\"pam\"}\n",
+   "state_hash": "sha256:f2d733f959f3977bc342caf69cfa851e3c904bd2c6d7ce551d576abe8299b46e"
+  },
+  {
+   "case": "mounts-declared",
+   "method_fingerprint": "sha256:f8c9fe4d72adefee42f38d918a71eaa09ae30d2e4a2cd28206ff035aa79604b7",
+   "state_canonical": "{\"lists\":{\"records\":[{\"dump\":0,\"fstype\":\"ext4\",\"kind\":\"FSTAB_ENTRY\",\"options\":[\"defaults\"],\"pass\":2,\"source_spec\":\"UUID=1111-2222\",\"target\":\"/\",\"target_bytes_hex\":null},{\"dump\":0,\"fstype\":\"ext4\",\"kind\":\"FSTAB_ENTRY\",\"options\":[\"defaults\",\"nodev\"],\"pass\":2,\"source_spec\":\"UUID=1111-2222\",\"target\":\"/home\",\"target_bytes_hex\":null}]},\"part\":\"mounts.declared\",\"parts_version\":1}\n",
+   "state_hash": "sha256:4a3be531b705de43a41169636ffd3394930e258aa25cb776756de4c9ab9a127f"
+  },
+  {
+   "case": "mounts-declared-lines-exchanged",
+   "method_fingerprint": "sha256:f8c9fe4d72adefee42f38d918a71eaa09ae30d2e4a2cd28206ff035aa79604b7",
+   "state_canonical": "{\"lists\":{\"records\":[{\"dump\":0,\"fstype\":\"ext4\",\"kind\":\"FSTAB_ENTRY\",\"options\":[\"defaults\"],\"pass\":2,\"source_spec\":\"UUID=1111-2222\",\"target\":\"/\",\"target_bytes_hex\":null},{\"dump\":0,\"fstype\":\"ext4\",\"kind\":\"FSTAB_ENTRY\",\"options\":[\"defaults\",\"nodev\"],\"pass\":2,\"source_spec\":\"UUID=1111-2222\",\"target\":\"/home\",\"target_bytes_hex\":null}]},\"part\":\"mounts.declared\",\"parts_version\":1}\n",
+   "state_hash": "sha256:4a3be531b705de43a41169636ffd3394930e258aa25cb776756de4c9ab9a127f"
+  },
+  {
+   "case": "auditsys-declared",
+   "method_fingerprint": "sha256:167c144abc924bad694228acbd4ea662d90cb7cf0b951fc100ac213a502ad4d6",
+   "state_canonical": "{\"lists\":{\"daemon_settings\":[{\"daemon.key\":\"log_format\",\"daemon.occurrence\":1,\"daemon.value\":\"RAW\"}],\"files\":[{\"file.load_position\":1,\"file.path\":\"/etc/audit/rules.d/10-base.rules\",\"file.role\":\"RULES\"}],\"rules\":[{\"rule.file\":\"/etc/audit/rules.d/10-base.rules\",\"rule.keys\":[\"identity\"],\"rule.kind\":\"WATCH\",\"rule.operation\":\"ADD\",\"rule.permissions\":[\"w\",\"a\"],\"rule.position\":1,\"rule.set\":\"rules.d\",\"rule.watch_path\":\"/etc/passwd\"},{\"rule.file\":\"/etc/audit/rules.d/10-base.rules\",\"rule.keys\":[\"identity\"],\"rule.kind\":\"WATCH\",\"rule.operation\":\"ADD\",\"rule.permissions\":[\"w\",\"a\"],\"rule.position\":2,\"rule.set\":\"rules.d\",\"rule.watch_path\":\"/etc/group\"}]},\"part\":\"auditsys.declared\",\"parts_version\":1}\n",
+   "state_hash": "sha256:863528cee83ba6536f7909603e94c7a34ee5e615ae6e3ec826b0534a44b993b2"
+  },
+  {
+   "case": "auditsys-declared-comment-added",
+   "method_fingerprint": "sha256:167c144abc924bad694228acbd4ea662d90cb7cf0b951fc100ac213a502ad4d6",
+   "state_canonical": "{\"lists\":{\"daemon_settings\":[{\"daemon.key\":\"log_format\",\"daemon.occurrence\":1,\"daemon.value\":\"RAW\"}],\"files\":[{\"file.load_position\":1,\"file.path\":\"/etc/audit/rules.d/10-base.rules\",\"file.role\":\"RULES\"}],\"rules\":[{\"rule.file\":\"/etc/audit/rules.d/10-base.rules\",\"rule.keys\":[\"identity\"],\"rule.kind\":\"WATCH\",\"rule.operation\":\"ADD\",\"rule.permissions\":[\"w\",\"a\"],\"rule.position\":1,\"rule.set\":\"rules.d\",\"rule.watch_path\":\"/etc/passwd\"},{\"rule.file\":\"/etc/audit/rules.d/10-base.rules\",\"rule.keys\":[\"identity\"],\"rule.kind\":\"WATCH\",\"rule.operation\":\"ADD\",\"rule.permissions\":[\"w\",\"a\"],\"rule.position\":2,\"rule.set\":\"rules.d\",\"rule.watch_path\":\"/etc/group\"}]},\"part\":\"auditsys.declared\",\"parts_version\":1}\n",
+   "state_hash": "sha256:863528cee83ba6536f7909603e94c7a34ee5e615ae6e3ec826b0534a44b993b2"
+  },
+  {
+   "case": "auditsys-declared-rules-reordered",
+   "method_fingerprint": "sha256:167c144abc924bad694228acbd4ea662d90cb7cf0b951fc100ac213a502ad4d6",
+   "state_canonical": "{\"lists\":{\"daemon_settings\":[{\"daemon.key\":\"log_format\",\"daemon.occurrence\":1,\"daemon.value\":\"RAW\"}],\"files\":[{\"file.load_position\":1,\"file.path\":\"/etc/audit/rules.d/10-base.rules\",\"file.role\":\"RULES\"}],\"rules\":[{\"rule.file\":\"/etc/audit/rules.d/10-base.rules\",\"rule.keys\":[\"identity\"],\"rule.kind\":\"WATCH\",\"rule.operation\":\"ADD\",\"rule.permissions\":[\"w\",\"a\"],\"rule.position\":1,\"rule.set\":\"rules.d\",\"rule.watch_path\":\"/etc/group\"},{\"rule.file\":\"/etc/audit/rules.d/10-base.rules\",\"rule.keys\":[\"identity\"],\"rule.kind\":\"WATCH\",\"rule.operation\":\"ADD\",\"rule.permissions\":[\"w\",\"a\"],\"rule.position\":2,\"rule.set\":\"rules.d\",\"rule.watch_path\":\"/etc/passwd\"}]},\"part\":\"auditsys.declared\",\"parts_version\":1}\n",
+   "state_hash": "sha256:2bf2eea99c84268333b6e5280f924212aeb31b82005a2ec03038ab60b9f0fbfb"
+  }
+ ]
+}

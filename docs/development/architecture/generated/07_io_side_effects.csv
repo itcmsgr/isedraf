@@ -1,14 +1,28 @@
 module,file,function,effect,markers,ambiguous
 isedraf.accounts.acquire,lib/isedraf/accounts/acquire.py,acquire,FS_READ,read_file_lossless,no
+isedraf.auditsys.acquire,lib/isedraf/auditsys/acquire.py,_dac_allows,FS_READ,stat,yes
+isedraf.auditsys.acquire,lib/isedraf/auditsys/acquire.py,_examine,FS_READ,lstat stat,no
+isedraf.auditsys.acquire,lib/isedraf/auditsys/acquire.py,_list,FS_READ,lstat stat,no
+isedraf.auditsys.acquire,lib/isedraf/auditsys/acquire.py,_read,FS_READ,lstat read read_file_lossless stat,no
+isedraf.auditsys.acquire,lib/isedraf/auditsys/acquire.py,collect,SUBPROCESS,run,yes
+isedraf.auditsys.acquire,lib/isedraf/auditsys/acquire.py,mac_enforcing,FS_READ,read_file,no
+isedraf.auditsys.acquire,lib/isedraf/auditsys/acquire.py,refused,FS_READ,lstat,no
+isedraf.auditsys.logwindow,lib/isedraf/auditsys/logwindow.py,_classes,SUBPROCESS,call,yes
+isedraf.auditsys.observe,lib/isedraf/auditsys/observe.py,_directory,FS_READ,lstat stat,no
+isedraf.auditsys.observe,lib/isedraf/auditsys/observe.py,free_space,FS_READ,open,no
+isedraf.auditsys.observe,lib/isedraf/auditsys/observe.py,journal_state,FS_READ,lstat read readlink,no
+isedraf.auditsys.observe,lib/isedraf/auditsys/observe.py,log_window,FS_READ,read,yes
 isedraf.authorizedkeys.acquire,lib/isedraf/authorizedkeys/acquire.py,_observe_file,FS_READ,read_file_lossless,no
 isedraf.baseline.approve,lib/isedraf/baseline/approve.py,_stage,FS_WRITE,unlink,no
 isedraf.baseline.approve,lib/isedraf/baseline/approve.py,_write_current,FS_WRITE,rename,no
 isedraf.baseline.approve,lib/isedraf/baseline/approve.py,commit,FS_WRITE,makedirs unlink,no
+isedraf.baseline.coverage,lib/isedraf/baseline/coverage.py,matrix,CLOCK,now,no
 isedraf.baseline.revision,lib/isedraf/baseline/revision.py,_read,FS_READ,open read,no
 isedraf.catalog,lib/isedraf/catalog/__init__.py,load,FS_READ,open read,no
 isedraf.catalog.verification,lib/isedraf/catalog/verification.py,load,FS_READ,open read,no
 isedraf.cli,lib/isedraf/cli.py,__call__,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,_commit_run,FS_WRITE,write,yes
+isedraf.cli,lib/isedraf/cli.py,_explain_item,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,_field,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,_identity_lines,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,_missing,FS_WRITE,write,yes
@@ -18,6 +32,7 @@ isedraf.cli,lib/isedraf/cli.py,_refused,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,_render,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,_render_changes,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,_render_inventory,FS_WRITE,write,yes
+isedraf.cli,lib/isedraf/cli.py,_workbook_from_json,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,close,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,cmd_audit,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,cmd_baseline_approve,FS_WRITE,write,yes
@@ -27,30 +42,68 @@ isedraf.cli,lib/isedraf/cli.py,cmd_help,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,cmd_identity,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,cmd_inventory,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,cmd_list,FS_WRITE,write,yes
+isedraf.cli,lib/isedraf/cli.py,cmd_recording,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,cmd_report,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,cmd_verify,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,main,FS_WRITE,write,yes
+isedraf.cli,lib/isedraf/cli.py,main,SUBPROCESS,run,yes
 isedraf.cli,lib/isedraf/cli.py,show,FS_WRITE,write,yes
 isedraf.cli,lib/isedraf/cli.py,write,FS_WRITE,write,yes
+isedraf.compare.command,lib/isedraf/compare/command.py,_imported_store,SUBPROCESS,run,yes
+isedraf.compare.command,lib/isedraf/compare/command.py,cmd_compare,FS_WRITE,write,yes
+isedraf.compare.command,lib/isedraf/compare/command.py,history,FS_WRITE,write,yes
+isedraf.compare.delta,lib/isedraf/compare/delta.py,compare_list,FS_WRITE,remove,no
+isedraf.compare.evidence,lib/isedraf/compare/evidence.py,_read,FS_READ,open read,no
+isedraf.compare.evidence,lib/isedraf/compare/evidence.py,evaluations,FS_READ,listdir,no
+isedraf.compare.evolution,lib/isedraf/compare/evolution.py,_less,FS_WRITE,remove,no
+isedraf.compare.findings,lib/isedraf/compare/findings.py,_last_known,SUBPROCESS,run,yes
+isedraf.compare.findings,lib/isedraf/compare/findings.py,compare_results,SUBPROCESS,run,yes
+isedraf.compare.runs,lib/isedraf/compare/runs.py,_compare,SUBPROCESS,run,yes
+isedraf.compare.runs,lib/isedraf/compare/runs.py,previous,SUBPROCESS,run,yes
 isedraf.evaluate.criteria,lib/isedraf/evaluate/criteria.py,ise_storage_001,FS_READ,read,yes
 isedraf.evaluate.criteria,lib/isedraf/evaluate/criteria.py,ise_storage_002,FS_READ,read,yes
 isedraf.evaluate.record,lib/isedraf/evaluate/record.py,load,FS_READ,open read,no
 isedraf.evaluate.run,lib/isedraf/evaluate/run.py,_read,FS_READ,open read,no
 isedraf.evaluate.run,lib/isedraf/evaluate/run.py,commit,FS_READ,listdir,no
 isedraf.evaluate.run,lib/isedraf/evaluate/run.py,commit,FS_WRITE,makedirs rename,no
+isedraf.export.package,lib/isedraf/export/package.py,_copies,FS_READ,open read,no
+isedraf.export.package,lib/isedraf/export/package.py,_run,FS_READ,open read,no
+isedraf.export.package,lib/isedraf/export/package.py,export,FS_WRITE,makedirs mkdir rename,no
+isedraf.export.sanitize,lib/isedraf/export/sanitize.py,_own_text,FS_READ,open read,no
 isedraf.fixedop,lib/isedraf/fixedop.py,_read_exact,FS_READ,read,yes
 isedraf.fixedop,lib/isedraf/fixedop.py,request,FS_WRITE,write,yes
 isedraf.fullaudit,lib/isedraf/fullaudit.py,current_reduction_problems,FS_READ,open read read_file,no
 isedraf.fullaudit,lib/isedraf/fullaudit.py,main,SUBPROCESS,run,yes
 isedraf.fullaudit,lib/isedraf/fullaudit.py,run,FS_WRITE,write,yes
 isedraf.hostio,lib/isedraf/hostio.py,_read_bytes,FS_READ,fstat open read stat,no
+isedraf.hostio,lib/isedraf/hostio.py,_run,SUBPROCESS,Popen run,no
+isedraf.hostio,lib/isedraf/hostio.py,list_names,FS_READ,listdir,no
 isedraf.hostio,lib/isedraf/hostio.py,read_lines,FS_READ,read_file,no
-isedraf.hostio,lib/isedraf/hostio.py,run,SUBPROCESS,Popen,no
 isedraf.hostname.acquire,lib/isedraf/hostname/acquire.py,_active,FS_READ,read_file_lossless,no
 isedraf.hostname.acquire,lib/isedraf/hostname/acquire.py,_declared,FS_READ,read_file_lossless,no
 isedraf.hostname.acquire,lib/isedraf/hostname/acquire.py,_not_regular,FS_READ,stat,yes
-isedraf.identity,lib/isedraf/identity.py,read_source,FS_READ,open read,no
+isedraf.identity,lib/isedraf/identity.py,read_source,FS_READ,fstat open read stat,no
 isedraf.ids,lib/isedraf/ids.py,now_utc,CLOCK,now,no
+isedraf.importer.bundle,lib/isedraf/importer/bundle.py,_check_lstat,FS_READ,stat,yes
+isedraf.importer.bundle,lib/isedraf/importer/bundle.py,_check_meaning,FS_READ,stat,yes
+isedraf.importer.bundle,lib/isedraf/importer/bundle.py,_masked_only_where_it_can_be,FS_READ,stat,yes
+isedraf.importer.bundle,lib/isedraf/importer/bundle.py,load,FS_READ,read,yes
+isedraf.importer.bundle,lib/isedraf/importer/bundle.py,read,FS_READ,fstat open read stat,no
+isedraf.importer.replay,lib/isedraf/importer/replay.py,_build,FS_READ,lstat stat,no
+isedraf.importer.replay,lib/isedraf/importer/replay.py,_object,FS_READ,lstat stat,no
+isedraf.importer.replay,lib/isedraf/importer/replay.py,_open,FS_READ,open,no
+isedraf.importer.replay,lib/isedraf/importer/replay.py,close,FS_WRITE,chmod,no
+isedraf.importer.replay,lib/isedraf/importer/replay.py,collect,FS_WRITE,mkdir remove,no
+isedraf.importer.replay,lib/isedraf/importer/replay.py,directory,FS_WRITE,mkdir,no
+isedraf.importer.replay,lib/isedraf/importer/replay.py,place,FS_READ,open stat,no
+isedraf.importer.replay,lib/isedraf/importer/replay.py,place,FS_WRITE,symlink,no
+isedraf.importer.replay,lib/isedraf/importer/replay.py,remove,FS_WRITE,chmod,no
+isedraf.importer.replay,lib/isedraf/importer/replay.py,uname,SUBPROCESS,run,yes
+isedraf.importer.store,lib/isedraf/importer/store.py,_forget,FS_WRITE,rmdir,no
+isedraf.importer.store,lib/isedraf/importer/store.py,_manifest,FS_READ,open read,no
+isedraf.importer.store,lib/isedraf/importer/store.py,find,SUBPROCESS,run,yes
+isedraf.importer.store,lib/isedraf/importer/store.py,import_bundle,FS_WRITE,makedirs,no
+isedraf.importer.store,lib/isedraf/importer/store.py,imported_runs,FS_READ,listdir,no
 isedraf.inventory.collectors,lib/isedraf/inventory/collectors.py,_osrelease,FS_READ,read_file,no
 isedraf.inventory.collectors,lib/isedraf/inventory/collectors.py,_same_filesystem_statvfs,FS_READ,fstat open,no
 isedraf.inventory.collectors,lib/isedraf/inventory/collectors.py,collect_machine,SUBPROCESS,run,yes
@@ -87,16 +140,26 @@ isedraf.launcher.listunit,lib/isedraf/launcher/listunit.py,_names,FS_READ,scandi
 isedraf.launcher.listunit,lib/isedraf/launcher/listunit.py,main,FS_WRITE,write,yes
 isedraf.launcher.listunit,lib/isedraf/launcher/listunit.py,main,SUBPROCESS,run,yes
 isedraf.launcher.listunit,lib/isedraf/launcher/listunit.py,run,FS_WRITE,write,yes
+isedraf.launcher.outer,lib/isedraf/launcher/outer.py,_admitted,FS_READ,open read,no
+isedraf.launcher.outer,lib/isedraf/launcher/outer.py,_admitted,FS_WRITE,write,yes
+isedraf.launcher.outer,lib/isedraf/launcher/outer.py,_admitted,SUBPROCESS,run,yes
 isedraf.launcher.outer,lib/isedraf/launcher/outer.py,_copy,FS_READ,read,yes
 isedraf.launcher.outer,lib/isedraf/launcher/outer.py,_write_all,FS_WRITE,write,yes
-isedraf.launcher.outer,lib/isedraf/launcher/outer.py,main,FS_READ,open read,no
-isedraf.launcher.outer,lib/isedraf/launcher/outer.py,main,FS_WRITE,write,yes
-isedraf.launcher.outer,lib/isedraf/launcher/outer.py,main,SUBPROCESS,run,yes
 isedraf.launcher.outer,lib/isedraf/launcher/outer.py,refuse,FS_WRITE,write,yes
 isedraf.launcher.outer,lib/isedraf/launcher/outer.py,relay,SUBPROCESS,Popen,no
 isedraf.launcher.outer,lib/isedraf/launcher/outer.py,stop_unit,SUBPROCESS,run,yes
 isedraf.launcher.outer,lib/isedraf/launcher/outer.py,unsafe_install,FS_READ,lstat stat,no
+isedraf.launcher.probe,lib/isedraf/launcher/probe.py,_conforms,FS_READ,fstat stat,no
+isedraf.launcher.probe,lib/isedraf/launcher/probe.py,_open_parent,FS_READ,fstat open stat,no
+isedraf.launcher.probe,lib/isedraf/launcher/probe.py,_read,FS_READ,open read,no
+isedraf.launcher.probe,lib/isedraf/launcher/probe.py,_unlink,FS_WRITE,unlink,no
+isedraf.launcher.probe,lib/isedraf/launcher/probe.py,deliver,FS_READ,open,no
+isedraf.launcher.probe,lib/isedraf/launcher/probe.py,deliver,FS_WRITE,write,yes
+isedraf.launcher.renderer,lib/isedraf/launcher/renderer.py,_sanitized,FS_READ,open read,no
+isedraf.launcher.renderer,lib/isedraf/launcher/renderer.py,_sanitized,FS_WRITE,write,yes
 isedraf.launcher.renderer,lib/isedraf/launcher/renderer.py,bound_to_ledger,FS_READ,open read,no
+isedraf.launcher.renderer,lib/isedraf/launcher/renderer.py,earlier_runs,FS_READ,listdir,no
+isedraf.launcher.renderer,lib/isedraf/launcher/renderer.py,earlier_runs,SUBPROCESS,run,yes
 isedraf.launcher.renderer,lib/isedraf/launcher/renderer.py,layout,FS_READ,open,no
 isedraf.launcher.renderer,lib/isedraf/launcher/renderer.py,layout,FS_WRITE,makedirs write,no
 isedraf.launcher.renderer,lib/isedraf/launcher/renderer.py,main,FS_READ,read,yes
@@ -104,9 +167,11 @@ isedraf.launcher.renderer,lib/isedraf/launcher/renderer.py,main,FS_WRITE,write,y
 isedraf.launcher.renderer,lib/isedraf/launcher/renderer.py,render,FS_WRITE,mkdir write,no
 isedraf.launcher.reportunit,lib/isedraf/launcher/reportunit.py,__enter__,FS_READ,open,no
 isedraf.launcher.reportunit,lib/isedraf/launcher/reportunit.py,_directory,FS_READ,lstat stat,no
+isedraf.launcher.reportunit,lib/isedraf/launcher/reportunit.py,_newest_evaluation,FS_READ,listdir,no
 isedraf.launcher.reportunit,lib/isedraf/launcher/reportunit.py,_read,FS_READ,fstat open read stat,no
-isedraf.launcher.reportunit,lib/isedraf/launcher/reportunit.py,acquire_evaluation,FS_READ,listdir,no
+isedraf.launcher.reportunit,lib/isedraf/launcher/reportunit.py,evaluation_items,FS_READ,listdir,no
 isedraf.launcher.reportunit,lib/isedraf/launcher/reportunit.py,feed,FS_WRITE,write,yes
+isedraf.launcher.reportunit,lib/isedraf/launcher/reportunit.py,main,FS_READ,read,yes
 isedraf.launcher.reportunit,lib/isedraf/launcher/reportunit.py,main,FS_WRITE,write,yes
 isedraf.launcher.reportunit,lib/isedraf/launcher/reportunit.py,main,SUBPROCESS,run,yes
 isedraf.launcher.reportunit,lib/isedraf/launcher/reportunit.py,run,FS_WRITE,write,yes
@@ -145,24 +210,73 @@ isedraf.mounts.acquire,lib/isedraf/mounts/acquire.py,collect_active,FS_READ,read
 isedraf.mounts.acquire,lib/isedraf/mounts/acquire.py,collect_declared,FS_READ,read_file_lossless,no
 isedraf.nss.acquire,lib/isedraf/nss/acquire.py,_regular_file,FS_READ,stat,yes
 isedraf.nss.acquire,lib/isedraf/nss/acquire.py,collect,FS_READ,read_file_lossless,no
+isedraf.offline.reduction,lib/isedraf/offline/reduction.py,__init__,FS_READ,open,no
+isedraf.offline.reduction,lib/isedraf/offline/reduction.py,line,FS_READ,open,no
+isedraf.offline.route,lib/isedraf/offline/route.py,_guarded,FS_WRITE,write,yes
+isedraf.offline.route,lib/isedraf/offline/route.py,cmd_collector_generate,FS_WRITE,write,yes
+isedraf.offline.route,lib/isedraf/offline/route.py,cmd_export,FS_WRITE,write,yes
+isedraf.offline.route,lib/isedraf/offline/route.py,cmd_import,FS_WRITE,write,yes
+isedraf.offline.route,lib/isedraf/offline/route.py,cmd_imported_evaluate,FS_WRITE,write,yes
+isedraf.offline.route,lib/isedraf/offline/route.py,cmd_imported_list,FS_WRITE,write,yes
+isedraf.offline.route,lib/isedraf/offline/route.py,cmd_imported_list,SUBPROCESS,run,yes
+isedraf.offline.route,lib/isedraf/offline/route.py,cmd_imported_report,FS_WRITE,write,yes
+isedraf.offline.route,lib/isedraf/offline/route.py,work,FS_WRITE,write,yes
+isedraf.offline.route,lib/isedraf/offline/route.py,work,FS_WRITE,write,yes
+isedraf.offline.route,lib/isedraf/offline/route.py,work,FS_WRITE,write,yes
+isedraf.offline.route,lib/isedraf/offline/route.py,work,FS_WRITE,write,yes
+isedraf.offline.route,lib/isedraf/offline/route.py,work,FS_WRITE,write,yes
+isedraf.offline.route,lib/isedraf/offline/route.py,work,FS_WRITE,write,yes
+isedraf.offline.route,lib/isedraf/offline/route.py,work,SUBPROCESS,run,yes
+isedraf.offline.script,lib/isedraf/offline/script.py,guide,SUBPROCESS,call,yes
+isedraf.offline.script,lib/isedraf/offline/script.py,script,SUBPROCESS,call,yes
 isedraf.pam.acquire,lib/isedraf/pam/acquire.py,at_include_support,FS_READ,read_file_lossless,no
 isedraf.pam.acquire,lib/isedraf/pam/acquire.py,collect,FS_READ,read_file_lossless,no
 isedraf.pam.acquire,lib/isedraf/pam/acquire.py,load,FS_READ,read_file_lossless,no
+isedraf.progress,lib/isedraf/progress.py,__call__,SUBPROCESS,run,yes
+isedraf.progress,lib/isedraf/progress.py,__call__,SUBPROCESS,run,yes
+isedraf.progress,lib/isedraf/progress.py,__enter__,SUBPROCESS,run,yes
+isedraf.progress,lib/isedraf/progress.py,__exit__,SUBPROCESS,run,yes
+isedraf.progress,lib/isedraf/progress.py,__init__,SUBPROCESS,run,yes
+isedraf.progress,lib/isedraf/progress.py,__init__,SUBPROCESS,run,yes
+isedraf.progress,lib/isedraf/progress.py,_on_signal,SUBPROCESS,run,yes
+isedraf.progress,lib/isedraf/progress.py,_write,FS_WRITE,write,yes
+isedraf.progress,lib/isedraf/progress.py,_write_log,FS_WRITE,write,yes
+isedraf.progress,lib/isedraf/progress.py,accept,SUBPROCESS,run,yes
+isedraf.progress,lib/isedraf/progress.py,emit,CLOCK,now,no
+isedraf.progress,lib/isedraf/progress.py,end,CLOCK,now,no
+isedraf.progress,lib/isedraf/progress.py,tick,CLOCK,now,no
+isedraf.recording.rules,lib/isedraf/recording/rules.py,by_system_call,SUBPROCESS,call,yes
 isedraf.report,lib/isedraf/report/__init__.py,write,FS_READ,open,no
 isedraf.report,lib/isedraf/report/__init__.py,write,FS_WRITE,fsync makedirs write,no
+isedraf.report.frameworks,lib/isedraf/report/frameworks.py,installed,FS_READ,listdir,no
+isedraf.report.frameworks,lib/isedraf/report/frameworks.py,load,FS_READ,open read,no
+isedraf.report.guidance,lib/isedraf/report/guidance.py,load,FS_READ,open read,no
+isedraf.report.logo,lib/isedraf/report/logo.py,packaged,FS_READ,read,yes
+isedraf.report.logo,lib/isedraf/report/logo.py,read,FS_READ,fstat open read stat,no
 isedraf.report.model,lib/isedraf/report/model.py,_interpreter,FS_READ,open read,no
 isedraf.report.model,lib/isedraf/report/model.py,committed_run,FS_READ,listdir open read,no
 isedraf.report.model,lib/isedraf/report/model.py,identity_evidence,FS_READ,open read,no
 isedraf.report.model,lib/isedraf/report/model.py,native_results,FS_READ,open read,no
-isedraf.report.profile,lib/isedraf/report/profile.py,load,FS_READ,open read,no
-isedraf.shared.bounded,lib/isedraf/shared/bounded.py,_entry,FS_READ,stat,yes
+isedraf.report.profile,lib/isedraf/report/profile.py,_logo,FS_READ,read,yes
+isedraf.report.profile,lib/isedraf/report/profile.py,_read,FS_READ,fstat open read stat,no
+isedraf.report.render,lib/isedraf/report/render.py,to_csv,SUBPROCESS,run,yes
+isedraf.report.workbook,lib/isedraf/report/workbook.py,_read,FS_READ,fstat open read stat,no
+isedraf.report.workbook,lib/isedraf/report/workbook.py,send,FS_WRITE,write,yes
+isedraf.runlog,lib/isedraf/runlog.py,_checked,FS_READ,fstat stat,no
+isedraf.runlog,lib/isedraf/runlog.py,_open_directory,FS_READ,open,no
+isedraf.runlog,lib/isedraf/runlog.py,_open_directory,FS_WRITE,mkdir,no
+isedraf.runlog,lib/isedraf/runlog.py,_own_logs,FS_READ,listdir stat,no
+isedraf.runlog,lib/isedraf/runlog.py,_prune,FS_WRITE,unlink,no
+isedraf.runlog,lib/isedraf/runlog.py,create,FS_READ,open,no
+isedraf.runlog,lib/isedraf/runlog.py,write,FS_WRITE,write,yes
+isedraf.shared.bounded,lib/isedraf/shared/bounded.py,_entry,FS_READ,lstat stat,no
 isedraf.shared.bounded,lib/isedraf/shared/bounded.py,_type,FS_READ,stat,yes
-isedraf.shared.bounded,lib/isedraf/shared/bounded.py,descend,FS_READ,listdir lstat stat,no
-isedraf.shared.bounded,lib/isedraf/shared/bounded.py,enumerate_paths,FS_READ,listdir lstat stat,no
+isedraf.shared.bounded,lib/isedraf/shared/bounded.py,descend,FS_READ,lstat stat,no
+isedraf.shared.bounded,lib/isedraf/shared/bounded.py,enumerate_paths,FS_READ,lstat stat,no
 isedraf.shared.filemeta,lib/isedraf/shared/filemeta.py,_add_digest,FS_READ,fstat open read stat,no
 isedraf.shared.filemeta,lib/isedraf/shared/filemeta.py,from_lstat,FS_READ,stat,yes
 isedraf.shared.filemeta,lib/isedraf/shared/filemeta.py,observe,FS_READ,lstat readlink stat,no
-isedraf.shared.include_graph,lib/isedraf/shared/include_graph.py,_default_expand,FS_READ,listdir,no
+isedraf.shared.include_graph,lib/isedraf/shared/include_graph.py,_default_expand,FS_READ,lstat,no
 isedraf.shared.include_graph,lib/isedraf/shared/include_graph.py,resolve,FS_READ,read read_file_lossless,no
 isedraf.shared.include_graph,lib/isedraf/shared/include_graph.py,walk,FS_READ,read,yes
 isedraf.snapshot,lib/isedraf/snapshot.py,commit,FS_WRITE,makedirs rename,no
@@ -193,16 +307,20 @@ isedraf.supervisor.frame,lib/isedraf/supervisor/frame.py,item,FS_READ,lstat,no
 isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,_entry_item,FS_READ,stat,yes
 isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,_failure,FS_READ,stat,yes
 isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,_lstat_or_none,FS_READ,stat,yes
+isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,_open_listing,FS_READ,fstat listdir open,no
+isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,_open_member,FS_READ,fstat open stat,no
 isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,_read_bounded,FS_READ,read,yes
 isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,_read_file_item,FS_READ,fstat open stat,no
-isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,_trusted_executable,FS_READ,stat,yes
-isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,fixed_executable,FS_READ,read,yes
-isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,fixed_executable,SUBPROCESS,Popen,no
-isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,read_fixed_tree,FS_READ,fstat listdir open,no
+isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,_unchanged,CLOCK,now,no
+isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,_unchanged,FS_READ,listdir stat,no
+isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,read_fixed_directory,FS_READ,open,no
 isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,read_regular_file,FS_READ,fstat open read stat,no
+isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,run_bounded,FS_READ,read,yes
+isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,run_bounded,SUBPROCESS,Popen,no
+isedraf.supervisor.perform,lib/isedraf/supervisor/perform.py,untrusted_executable,FS_READ,stat,yes
 isedraf.supervisor.serve,lib/isedraf/supervisor/serve.py,_read_request,FS_READ,read,yes
 isedraf.supervisor.serve,lib/isedraf/supervisor/serve.py,_write_all,FS_WRITE,write,yes
-isedraf.timesync.acquire,lib/isedraf/timesync/acquire.py,_expand,FS_READ,listdir lstat stat,no
+isedraf.timesync.acquire,lib/isedraf/timesync/acquire.py,_expand,FS_READ,lstat stat,no
 isedraf.timesync.acquire,lib/isedraf/timesync/acquire.py,_read,FS_READ,read_file,no
 isedraf.timesync.acquire,lib/isedraf/timesync/acquire.py,_regular,FS_READ,lstat stat,no
 isedraf.timesync.acquire,lib/isedraf/timesync/acquire.py,collect,SUBPROCESS,run,yes
@@ -225,6 +343,9 @@ scripts.analysis.io_surface,scripts/analysis/io_surface.py,main,FS_READ,open,no
 scripts.analysis.module_graph,scripts/analysis/module_graph.py,_out_dir,FS_WRITE,makedirs,no
 scripts.analysis.module_graph,scripts/analysis/module_graph.py,main,FS_READ,open,no
 scripts.analysis.module_graph,scripts/analysis/module_graph.py,main,FS_WRITE,write,yes
+scripts.assets.logo_renditions,scripts/assets/logo_renditions.py,build,FS_READ,open read,no
+scripts.assets.logo_renditions,scripts/assets/logo_renditions.py,main,FS_READ,open read,no
+scripts.assets.logo_renditions,scripts/assets/logo_renditions.py,main,FS_WRITE,makedirs write,no
 scripts.ci.check_architecture,scripts/ci/check_architecture.py,check,FS_READ,open read,no
 scripts.ci.check_architecture,scripts/ci/check_architecture.py,files,SUBPROCESS,check_output,no
 scripts.ci.check_architecture,scripts/ci/check_architecture.py,self_test,FS_READ,open,no
@@ -269,6 +390,25 @@ scripts.ci.generate_sbom,scripts/ci/generate_sbom.py,main,SUBPROCESS,check_outpu
 scripts.ci.generate_sbom,scripts/ci/generate_sbom.py,sha256_file,FS_READ,open read,no
 scripts.ci.generate_sbom,scripts/ci/generate_sbom.py,unpack,FS_WRITE,mkdir,no
 scripts.ci.generate_sbom,scripts/ci/generate_sbom.py,unpack,SUBPROCESS,check_output run,no
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,__init__,SUBPROCESS,Popen call,no
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,call,FS_WRITE,write,yes
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,close,SUBPROCESS,call,yes
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,js,SUBPROCESS,call,yes
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,looks,FS_READ,open,no
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,main,FS_READ,open,no
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,main,FS_WRITE,makedirs write,no
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,main,SUBPROCESS,call,yes
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,message,FS_READ,read,yes
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,open,SUBPROCESS,call,yes
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,pdf,FS_READ,open,no
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,pdf,FS_WRITE,write,yes
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,pdf,SUBPROCESS,call,yes
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,shot,FS_READ,open,no
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,shot,FS_WRITE,write,yes
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,shot,SUBPROCESS,call,yes
+scripts.ci.report_browser_check,scripts/ci/report_browser_check.py,transitions,FS_READ,open,no
+scripts.ci.scan_result,scripts/ci/scan_result.py,load,FS_READ,open,no
+scripts.ci.scan_result,scripts/ci/scan_result.py,main,FS_READ,open read,no
 scripts.compat.floor_experiment,scripts/compat/floor_experiment.py,compare_case,FS_READ,listdir open read,no
 scripts.compat.floor_experiment,scripts/compat/floor_experiment.py,compare_case,FS_WRITE,makedirs write,no
 scripts.compat.floor_experiment,scripts/compat/floor_experiment.py,main,FS_READ,listdir,no
@@ -287,13 +427,25 @@ scripts.docs.criteria_pages,scripts/docs/criteria_pages.py,main,FS_WRITE,mkdir,n
 scripts.docs.criteria_verification,scripts/docs/criteria_verification.py,committed_rows,SUBPROCESS,check_output,no
 scripts.docs.criteria_verification,scripts/docs/criteria_verification.py,problems,CLOCK,now,no
 scripts.docs.criteria_verification,scripts/docs/criteria_verification.py,validity,CLOCK,now,no
-scripts.docs.current_state,scripts/docs/current_state.py,count,SUBPROCESS,check_output,no
-scripts.docs.current_state,scripts/docs/current_state.py,counted,SUBPROCESS,check_output,no
 scripts.docs.public_ux,scripts/docs/public_ux.py,_write_tree,FS_WRITE,mkdir,no
 scripts.docs.public_ux,scripts/docs/public_ux.py,self_test,FS_WRITE,mkdtemp,no
+scripts.docs.release_samples,scripts/docs/release_samples.py,builder_names,FS_READ,open read,no
+scripts.docs.release_samples,scripts/docs/release_samples.py,leaks,FS_READ,read,yes
+scripts.docs.release_samples,scripts/docs/release_samples.py,main,FS_READ,open,no
+scripts.docs.release_samples,scripts/docs/release_samples.py,main,FS_WRITE,makedirs write,no
+scripts.docs.report_gallery,scripts/docs/report_gallery.py,capture,FS_READ,open read,no
+scripts.docs.report_gallery,scripts/docs/report_gallery.py,capture,FS_WRITE,mkdir,no
+scripts.docs.report_gallery,scripts/docs/report_gallery.py,capture,SUBPROCESS,call,yes
 scripts.docs.sample_report,scripts/docs/sample_report.py,build,FS_READ,open read,no
 scripts.docs.sample_report,scripts/docs/sample_report.py,main,FS_READ,open read,no
 scripts.docs.sample_report,scripts/docs/sample_report.py,main,FS_WRITE,write,yes
 scripts.vectors.generate,scripts/vectors/generate.py,domain_separation,FS_WRITE,mkdir,no
 scripts.vectors.generate,scripts/vectors/generate.py,main,FS_WRITE,mkdir,no
 scripts.vectors.generate,scripts/vectors/generate.py,serializer_conformance,FS_WRITE,mkdir,no
+scripts.vectors.old_baseline_stores,scripts/vectors/old_baseline_stores.py,engine,SUBPROCESS,call run,yes
+scripts.vectors.old_baseline_stores,scripts/vectors/old_baseline_stores.py,make,FS_READ,listdir open read,no
+scripts.vectors.old_baseline_stores,scripts/vectors/old_baseline_stores.py,make,FS_WRITE,makedirs write,no
+scripts.vectors.old_baseline_stores,scripts/vectors/old_baseline_stores.py,make,SUBPROCESS,run,yes
+scripts.vectors.old_baseline_stores,scripts/vectors/old_baseline_stores.py,read,FS_READ,open read,no
+scripts.vectors.report_v2,scripts/vectors/report_v2.py,main,FS_READ,open read,no
+scripts.vectors.report_v2,scripts/vectors/report_v2.py,main,FS_WRITE,makedirs write,no

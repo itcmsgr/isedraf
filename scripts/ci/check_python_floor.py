@@ -24,7 +24,6 @@
 
 """Syntax is checked by the grammar itself; APIs by a named list with versions."""
 import ast
-import json
 import pathlib
 import re
 import subprocess

@@ -98,7 +98,7 @@ class OnARealStore(slice_.Slice):
                          audit_sections=committed["sections"],
                          audit_digests=committed["digests"],
                          snapshot_id=committed["snapshot_id"])
-        self.assertEqual(m["report_schema_version"], 8)
+        self.assertEqual(m["report_schema_version"], 9)
         self.assertEqual(m["nss_scope"]["notes"]["ISE-ACCOUNT-001"], [OWNER_WORDING])
         md, html = render.to_markdown(m), render.to_html(m)
         self.assertIn("- ISE-ACCOUNT-001 NSS: " + OWNER_WORDING, md)

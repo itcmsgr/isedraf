@@ -21,11 +21,10 @@
 """STORE-024's record and chaining rule; STORE-010 segments; STORE-016 recovery."""
 import errno
 import hashlib
-import json
 import os
 import re
 
-from . import canonical, stateroot
+from . import canonical, stateroot, strictjson
 
 LEDGER_SCHEMA_VERSION = 1
 EVENT_SNAPSHOT_COMMITTED = "snapshot_committed"
@@ -53,7 +52,7 @@ FIELDS = {
 # tail. Recovery keeps that segment byte for byte, seals it, and opens the next segment with a
 # ledger_recovered record (docs/development/V0_5_LEDGER_RECOVERY_DESIGN.md).
 LEDGER_DIRECTORY = "ledger"
-SEGMENT_RE = re.compile(r"^segment-([0-9]{6})\.jsonl$")
+SEGMENT_RE = re.compile(r"^segment-([0-9]{6})\.jsonl\Z")
 SEGMENT_BOUND = 64 * 1024 * 1024        # one segment's bytes, read bounded
 SEGMENTS_BOUND = 10000                  # segments read by one reader
 TAIL_BOUND = 1024 * 1024                # a torn tail is part of ONE record, never more
@@ -113,6 +112,12 @@ def read_segments(root):
     return out
 
 
+def _reason(exc):
+    """" (JSON_DUPLICATE_KEY)" for a strict-reader refusal; empty for anything else."""
+    reason = getattr(exc, "reason", None)
+    return " (%s)" % reason if reason else ""
+
+
 def _tail_hash(data):
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
@@ -138,8 +143,8 @@ def parse(segments):
     for position, name in enumerate(names[1:], start=1):
         first = segments[name].split(b"\n", 1)[0]
         try:
-            core = json.loads(first.decode("utf-8"))["record_core"]
-        except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+            core = strictjson.loads(first, expect=None)["record_core"]
+        except (ValueError, KeyError, TypeError):
             continue
         if isinstance(core, dict) and core.get("event") == EVENT_LEDGER_RECOVERED:
             sealed[names[position - 1]] = core
@@ -163,10 +168,12 @@ def parse(segments):
         for number, line in enumerate(body.split(b"\n")[:-1], start=1):
             where = "%s record %d" % (name, number)
             try:
-                row = json.loads(line.decode("utf-8"))
+                row = strictjson.loads(line, expect=None)
                 core, record_hash = row["record_core"], row["record_hash"]
-            except (ValueError, KeyError, TypeError, UnicodeDecodeError):
-                problems.append("%s: %s is not a ledger record" % (INTEGRITY_FAILURE, where))
+            except (ValueError, KeyError, TypeError) as exc:
+                # NORM-034: a duplicate key, NaN or a float is refused here, by name.
+                problems.append("%s: %s is not a ledger record%s" % (
+                    INTEGRITY_FAILURE, where, _reason(exc)))
                 return rows, None, problems
             if not isinstance(core, dict) or canonical.canonical_bytes(row) != line + b"\n":
                 problems.append("%s: %s is not canonical" % (INTEGRITY_FAILURE, where))

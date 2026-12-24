@@ -293,13 +293,19 @@ def _default_expand(pattern):
     membership. A plain path that exists returns itself, and a plain path that does not
     returns nothing, so the caller can tell "matched nothing" from "is a file".
     """
+    source = _exec.recorded()
+    if source is not None and not source.covers(os.path.dirname(pattern)) \
+            and source.lstat(pattern) is None:
+        # D-136: outside what was collected offline. The target goes to the read, which
+        # records it as not read; an empty answer would say that it does not exist.
+        return [pattern]
     if not _has_glob(pattern):
-        return [pattern] if os.path.lexists(pattern) else []
+        return [pattern] if os.path.lexists(_exec.os_path(pattern)) else []
     directory, name = os.path.split(pattern)
     try:
-        entries = os.listdir(directory or ".")
+        entries = _exec.list_names(directory or ".")
     except OSError:
-        return []
+        return [pattern] if source is not None else []
     import fnmatch
     return [os.path.join(directory, e) for e in entries if fnmatch.fnmatch(e, name)]
 

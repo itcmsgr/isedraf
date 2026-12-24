@@ -225,6 +225,21 @@ class TimeIsNeverSilentlyComplete(unittest.TestCase):
         self.assertIn("possible", block["reason"])
         self.assertIsNone(block["data"]["stratum"])
 
+    def test_in_the_sandbox_the_reason_names_the_sandbox_and_not_the_service(self):
+        block, _calls = self.collect({"timedatectl": hostio.Outcome(value=TIMEDATECTL),
+                                      "chronyc": hostio.Outcome(ok=False, reason="ERROR")},
+                                     sandboxed=True)
+        self.assertEqual(block["collection_status"], "PARTIAL")
+        self.assertTrue(block["reason"].startswith("HELPER_FAILED: "), block["reason"])
+        self.assertIn("no IP sockets", block["reason"])
+        self.assertNotIn("daemon not running", block["reason"])
+
+    def test_the_unit_still_admits_no_ip_socket(self):
+        """The premise of that reason text: were the sandbox changed, the text would be wrong."""
+        from isedraf.launcher import outer
+        self.assertIn("RestrictAddressFamilies=AF_UNIX AF_NETLINK", outer.PROPERTIES)
+        self.assertIn("IPAddressDeny=any", outer.PROPERTIES)
+
     def test_full_audit_on_selinux_does_not_execute_a_transitioning_chronyc(self):
         # Fix 2: known from runtime state, never inferred after a failure.
         block, calls = self.collect({"timedatectl": hostio.Outcome(value=TIMEDATECTL),

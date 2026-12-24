@@ -251,7 +251,6 @@ harness_summary() {
     # when 77 executed and 7 were skipped invites the reader to treat a declared
     # non-applicable case as a negative control that passed. Z-20 exists to stop exactly
     # that conflation, and a summary line is where it would quietly happen.
-    echo "--- falsification: $PASS executed and detected · ${SKIPPED:-0} declared skips"\
-" (subject not present in this checkout) · $FAIL unexpected non-firing ---"
+    echo "--- falsification: $PASS executed and detected · ${SKIPPED:-0} declared skips (subject not present in this checkout) · $FAIL unexpected non-firing ---"
     [ "$FAIL" -eq 0 ]
 }

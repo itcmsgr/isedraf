@@ -21,8 +21,9 @@
 # meta:binaries=""
 # =============================================================================
 """The installed verification matrix: load it, or say why it could not be read."""
-import json
 import os
+
+from .. import strictjson
 
 SCHEMA_VERSION = 1
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "verification.json")
@@ -36,7 +37,7 @@ def load(path=DATA):
     """The matrix as a dict with `matrix_version` and `rows`, or Unreadable(reason)."""
     try:
         with open(path, "rb") as fh:
-            doc = json.loads(fh.read().decode("utf-8"))
+            doc = strictjson.loads(fh.read(), expect=None)
     except FileNotFoundError:
         raise Unreadable("not installed")
     except OSError as exc:

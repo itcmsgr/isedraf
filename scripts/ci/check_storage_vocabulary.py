@@ -32,7 +32,6 @@
 # =============================================================================
 
 """usage: check_storage_vocabulary.py [--self-test]"""
-import json
 import pathlib
 import re
 import subprocess

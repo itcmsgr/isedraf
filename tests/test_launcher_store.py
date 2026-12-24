@@ -22,7 +22,9 @@
 import json
 import os
 import shutil
+import signal
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -32,8 +34,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "lib"))
 sys.path.insert(0, HERE)
 
-from isedraf import identity, ledger, snapshot, stateroot, verify      # noqa: E402
-from isedraf.launcher import store                                     # noqa: E402
+from isedraf import canonical, identity, ledger, snapshot, stateroot, verify  # noqa: E402
+from isedraf.launcher import engine, store, unit                       # noqa: E402
 import test_evidence_limits as fixtures                                # noqa: E402
 
 UID, GID = os.getuid(), os.getgid()
@@ -213,6 +215,68 @@ class StagingAndPromotion(Store):
         _ts, _s, other, _e = snapshot.new_ids()
         with self.assertRaises(store.PromotionRefused):
             store.check_staged(staging, UID, other)
+
+    def rewritten(self, change):
+        """A staging whose manifest was changed and hashed again, as only its writer can."""
+        staging, run_id = self.staged()
+        path = os.path.join(staging, "manifest.json")
+        with open(path, "rb") as fh:
+            envelope = json.loads(fh.read().decode("utf-8"))
+        change(envelope["manifest_core"])
+        envelope["manifest_hash"] = canonical.rendered(canonical.hash_frame(
+            canonical.DOMAIN_SNAPSHOT_MANIFEST,
+            canonical.canonical_bytes(envelope["manifest_core"])))
+        with open(path, "wb") as fh:
+            fh.write(canonical.canonical_bytes(envelope))
+        return staging, run_id
+
+    def test_a_creation_time_of_another_form_is_refused_before_the_commit(self):
+        for value in (None, 7, "", "2026-01-01", "2026-01-01T00:00:00Z\n", "\x1b[2J"):
+            staging, run_id = self.rewritten(lambda core: core.update(created_at=value))
+            with self.assertRaises(store.PromotionRefused, msg=repr(value)):
+                store.check_staged(staging, UID, run_id)
+            self.assertEqual(os.listdir(os.path.join(self.root, "snapshots")), [])
+            shutil.rmtree(self.root)
+
+    def test_a_manifest_of_another_shape_is_refused_in_words(self):
+        for change in (lambda core: core.pop("sections"), lambda core: core.pop("created_at"),
+                       lambda core: core.update(sections=[]),
+                       lambda core: core.update(snapshot_id=7)):
+            staging, run_id = self.rewritten(change)
+            with self.assertRaises(store.PromotionRefused):
+                store.check_staged(staging, UID, run_id)
+            shutil.rmtree(self.root)
+
+    def test_the_clean_up_empties_closed_directories_and_follows_no_link(self):
+        staging, outside = tempfile.mkdtemp(), tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, staging, True)
+        self.addCleanup(shutil.rmtree, outside, True)
+        with open(os.path.join(outside, "kept"), "w"):
+            pass
+        os.chmod(outside, 0o755)
+        os.makedirs(os.path.join(staging, "a", "b", "c"))
+        os.symlink(outside, os.path.join(staging, "a", "link"))
+        os.symlink(outside, os.path.join(staging, "link"))
+        os.chmod(os.path.join(staging, "a", "b"), 0)
+        os.chmod(os.path.join(staging, "a"), 0)
+        subprocess.run([sys.executable, "-IB", "-c", engine.CLEAN_ENTRY], cwd=staging, timeout=60)
+        self.assertEqual(os.listdir(staging), [], "the staging was not emptied")
+        self.assertEqual((os.listdir(outside), mode(outside)), (["kept"], 0o755))
+
+    def test_the_clean_up_ends_itself(self):
+        # Root of the unit has no CAP_KILL: a time-out of its own could only wait.
+        self.assertLess(engine.CLEAN_SECONDS, 120)
+        entry = engine.CLEAN_ENTRY.replace("alarm(%d)" % engine.CLEAN_SECONDS,
+                                           "alarm(1); signal.pause()")
+        done = subprocess.run([sys.executable, "-IB", "-c", entry], timeout=60,
+                              cwd=tempfile.mkdtemp(dir=self.host))
+        self.assertEqual(done.returncode, -signal.SIGALRM)
+
+    def test_a_clean_up_that_does_not_end_is_reported_and_stops_nothing(self):
+        staging, _run_id = self.staged()
+        with mock.patch.object(engine, "clean",
+                               side_effect=subprocess.TimeoutExpired("clean", 120)):
+            self.assertIn("was not removed", unit.discard(staging))
 
     def test_an_existing_snapshot_is_never_replaced(self):
         staging, run_id = self.staged()

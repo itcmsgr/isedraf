@@ -17,6 +17,8 @@ graph LR
     MC --> check_privacy["check-privacy"]
     MC --> check_docs_truth["check-docs-truth"]
     MC --> check_current_state["check-current-state"]
+    MC --> check_ai_context["check-ai-context"]
+    MC --> check_report_gallery["check-report-gallery"]
     MC --> check_commands["check-commands"]
     MC --> check_cli_reference["check-cli-reference"]
     MC --> check_completion["check-completion"]
@@ -41,14 +43,22 @@ graph LR
     MC --> check_dco["check-dco"]
     MC --> check_export["check-export"]
     codeql_yml(["codeql.yml"])
+    dependency_review_yml(["dependency-review.yml"])
+    fuzz_yml(["fuzz.yml"])
+    fuzz_yml --> make_check_fuzz["make check-fuzz"]
     governance_yml(["governance.yml"])
     governance_yml --> make_check["make check"]
     governance_yml --> make_check_dco_pr["make check-dco-pr"]
     governance_yml --> make_check_falsifiable["make check-falsifiable"]
     governance_yml --> make_check_gate_coverage["make check-gate-coverage"]
     governance_yml --> make_check_vectors["make check-vectors"]
+    lint_yml(["lint.yml"])
+    lint_yml --> make_check_lint["make check-lint"]
     release_candidate_yml(["release-candidate.yml"])
     release_candidate_yml --> make_check["make check"]
     release_candidate_yml --> make_check_package_payload["make check-package-payload"]
     scorecard_yml(["scorecard.yml"])
+    security_yml(["security.yml"])
+    security_yml --> make_check_known_vulnerabilities["make check-known-vulnerabilities"]
+    security_yml --> make_check_secrets["make check-secrets"]
 ```

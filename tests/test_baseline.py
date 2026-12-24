@@ -51,6 +51,7 @@ FILES = {
     "etc/security/pwquality.conf": "minlen = 12\n",
     "etc/security/faillock.conf": "deny = 5\n",
     "etc/security/limits.conf": "* hard core 0\n",
+    "etc/pam.d/sshd": "auth required pam_unix.so\naccount required pam_unix.so\n",
 }
 NOT_ROOT = unittest.skipIf(os.geteuid() == 0, "file permissions do not bind root")
 
@@ -449,7 +450,7 @@ class Comparison(Store):
         (m,) = [read_json(os.path.join(base, n, "manifest.json")) for n in os.listdir(base)
                 if read_json(os.path.join(base, n, "manifest.json"))["snapshot_id"] == latest]
         self.assertEqual(m["key"]["baseline_revision"]["revision_id"], "BL-000001")
-        self.assertEqual(m["key"]["profile"]["profile_id"], "v0.4-default-1")
+        self.assertEqual(m["key"]["profile"]["profile_id"], "v0.9-default-1")
 
 
 class Integrity(Store):

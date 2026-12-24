@@ -24,7 +24,8 @@
 import re
 
 from isedraf import ENGINE_VERSION
-from isedraf.status import COLLECTED, ERROR, NOT_TESTED, PARTIAL
+from isedraf.shared import text as prose
+from isedraf.status import COLLECTED, ERROR, NOT_TESTED, PARTIAL, completeness_status
 
 STATUSES = (COLLECTED, PARTIAL, NOT_TESTED, ERROR)
 
@@ -36,6 +37,9 @@ STORE_WORDS = {
             "marked DEV: never production evidence"),
     "SYSTEM_PRODUCTION": ("Full Audit", "the system evidence store",
                           "root-only: a 0700 directory owned by root"),
+    # D-136: never a run of this machine.
+    "IMPORTED": ("Offline collection (IMPORTED)", "a store for imported evidence",
+                 "private to you: a 0700 directory only your account can read"),
 }
 
 # The sections a registered Full Audit fixed operation reads (AUTH-019, AUTH-024; the
@@ -46,6 +50,7 @@ FULL_AUDIT_READS = {
     "accounts": "/etc/shadow",
     "sudo": "the sudo policy files",
     "ssh": "the SSH server configuration and the output of sshd -T",
+    "auditsys": "the audit configuration and a window of the local audit log",
 }
 FULL_AUDIT_PLATFORMS = "Debian 12, Ubuntu 24.04, Rocky Linux 9, AlmaLinux 9"
 WIDTH = 79
@@ -69,9 +74,10 @@ def within_terminal(line):
 def wrap(first, text, indent):
     """`first` then `text` word-wrapped to WIDTH; continuation lines indented by `indent`.
     A word is never split, and a `code span` is one word: identifiers, paths, digests, JSON
-    pointers and commands stay whole (owner rule 2026-11-20)."""
-    lines, current = [], first
-    for word in TOKEN.findall(text):
+    pointers and commands stay whole (owner rule 2026-11-20). A control or direction character
+    is written as its escape first (OUT-013), so that it counts and never acts."""
+    lines, current = [], prose.visible(first)
+    for word in TOKEN.findall(prose.visible(text)):
         if len(current) + 1 + len(word) > WIDTH and current.strip():
             lines.append(current.rstrip())
             current = " " * indent + word
@@ -102,7 +108,7 @@ def _reason_words(reason):
         return "no reason was recorded"
     token, sep, words = reason.partition(": ")
     if sep and token.replace("_", "").isalnum() and token.upper() == token:
-        return "%s (%s)" % (words.rstrip("."), token)
+        return "%s (%s)" % (prose.clause(words), token)
     return reason
 
 
@@ -129,23 +135,29 @@ def audit_summary(sections, names, run_status, store_class, root, identity_colle
     out.append("Coverage of %d areas: %s." % (len(names), ", ".join(
         "%d %s" % (found[s], s) for s in STATUSES)))
     missing = [n for n in names
-               if (sections.get(n) or {}).get("collection_status") != COLLECTED]
-    if missing:
-        out.append("Not fully collected:")
-        hinted = False
-        width = max(len(n) for n in missing)
-        for name in missing:
+               if (sections.get(n) or {}).get("collection_status") != COLLECTED
+               and completeness_status(n, sections.get(n)) != COLLECTED]
+    # OD-V08-AU-11: a coverage section's limits are shown, apart, and do not change the exit.
+    limited = [n for n in names
+               if (sections.get(n) or {}).get("collection_status") != COLLECTED
+               and n not in missing]
+    hinted = False
+    for title, group in (("Not fully collected:", missing), (
+            "Coverage limits (shown, not counted toward the exit code):", limited)):
+        if group:
+            out.append(title)
+        for name in group:
             section = sections.get(name) or {}
-            lead = "  %-*s  %-10s " % (width, name, section.get("collection_status"))
+            lead = "  %-*s  %-10s " % (max(len(n) for n in group), name,
+                                       section.get("collection_status"))
             text = _reason_words(section.get("reason"))
             if name in FULL_AUDIT_READS and store_class != "SYSTEM_PRODUCTION":
                 text = "%s. Full Audit (sudo isedraf audit) reads %s." % (
-                    text.rstrip(". "), FULL_AUDIT_READS[name])
+                    prose.clause(text), FULL_AUDIT_READS[name])
                 hinted = True
             out.extend(wrap(lead, text, len(lead)))
-        if hinted:
-            out.extend(wrap("", "Full Audit runs on %s, with systemd." % FULL_AUDIT_PLATFORMS,
-                            0))
+    if hinted:
+        out.extend(wrap("", "Full Audit runs on %s, with systemd." % FULL_AUDIT_PLATFORMS, 0))
     out.extend(wrap("", "%s %s: %s" % ("Stored in" if committed else "To be stored in", where,
                                        root), 2))
     if why:
@@ -166,7 +178,7 @@ def refusal(what, written, next_command=None):
     """P3: what failed, whether anything was written, and the exact next command."""
     lines = wrap("isedraf: ", what.rstrip(), 2) + wrap("  ", written, 2)
     if next_command:
-        lines.append("  next: %s" % next_command)
+        lines.append(prose.visible("  next: %s" % next_command))
     return "\n".join(lines) + "\n"
 
 
@@ -255,7 +267,9 @@ def listing_text(found, store_class, root, show_all=False):
                 else ["  %s" % r["path"], "    (%d bytes)" % r["size"]])
     if not found["reports"]:
         out.append("  none saved; isedraf report --save writes one and prints its path")
-    return "\n".join(out) + "\n"
+    if found.get("run_log"):
+        out.extend(["", "Last run log (not evidence):", "  %s" % found["run_log"]])
+    return prose.visible("\n".join(out) + "\n")
 
 
 # --- baseline approval, shown before anything is written (v0.5 P5) ---------------------------
@@ -263,9 +277,16 @@ ACCEPTED_NOT_SECURE = ("Approval records accepted state; it does not establish t
                        "secure.")
 
 
-def approval_text(obj, collected_at, store_class):
+def not_tracked_line(row):
+    """One optional part a baseline does not track (BASE-027), in every place that names it."""
+    return "not tracked by this baseline: %s is %s: %s" % (row["section"], row["status"],
+                                                           row["reason"])
+
+
+def approval_text(obj, collected_at, store_class, not_tracked=()):
     """P5: what is about to be approved, before any write: the run and its collection time, the
-    store, the profile, every required section with its status, and what approval means."""
+    store, the profile, every required section with its status, the optional parts that are
+    tracked, each one that is not with its reason (BASE-027), and what approval means."""
     mode, where, _why = STORE_WORDS.get(store_class, ("store", "the evidence store", ""))
     out = ["Approving as the baseline: %s" % obj["snapshot_id"],
            "  collected: %s" % (collected_at or "unknown"),
@@ -275,6 +296,11 @@ def approval_text(obj, collected_at, store_class):
     out.extend(wrap("  required sections: ", ", ".join(
         "%s %s" % (n, (sections.get(n) or {}).get("collection_status", "MISSING"))
         for n in obj["required_sections"]), 4))
+    also = [n for n in obj.get("tracked_sections") or () if n not in obj["required_sections"]]
+    if also:
+        out.extend(wrap("  also tracked: ", ", ".join(also), 4))
+    for row in not_tracked:
+        out.extend(wrap("  ", not_tracked_line(row), 4))
     out.extend(wrap("", ACCEPTED_NOT_SECURE, 0))
     return "\n".join(out) + "\n"
 
@@ -317,7 +343,7 @@ PLAIN = {
 def explained(token, detail, written, next_command=None):
     """H8: plain words, then the reason token with its detail, what was written, what next."""
     plain, default_next = PLAIN.get(token, (None, None))
-    lines = wrap("isedraf: ", (plain + ".") if plain else token, 2)
+    lines = wrap("isedraf: ", prose.sentence(plain) if plain else token, 2)
     parts = [p.strip() for p in str(detail).split("\n") if p.strip()] or [""]
     lines += wrap("  reason: ", "%s: %s" % (token, parts[0]), 10)
     for part in parts[1:]:                  # one line per blocking item, kept apart

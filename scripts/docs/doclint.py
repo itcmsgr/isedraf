@@ -118,7 +118,6 @@ def check(path: pathlib.Path) -> None:
     text = FENCE_RE.sub(lambda m: "\n" * m.group(0).count("\n"), raw)
 
     if not exempt:
-        low = text.lower()
         for term in FORBIDDEN:
             for m in re.finditer(re.escape(term), text, re.I):
                 if _is_claim(text, m.start(), m.end()):

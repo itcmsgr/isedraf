@@ -42,7 +42,7 @@ def parse(text, service, source=None, start_ordinal=0, depth=0, at_include=None)
     records, malformed = [], 0
     ordinal = start_ordinal
     for line_number, line in _logical_lines(text):
-        stripped = line.strip()
+        stripped = line.strip(textbytes.SPACES)
         if not stripped or stripped.startswith("#"):
             continue
         base = {"service": service, "source_path": source,
@@ -56,20 +56,21 @@ def parse(text, service, source=None, start_ordinal=0, depth=0, at_include=None)
 
 
 def _logical_lines(text):
-    physical = text.splitlines()
+    physical = textbytes.lines(text)
     index = 0
     while index < len(physical):
         start = index + 1
-        line = physical[index]
-        while line.endswith("\\") and index + 1 < len(physical):
-            line = line[:-1] + " " + physical[index + 1].strip()
+        pieces = [physical[index]]
+        while pieces[-1].endswith("\\") and index + 1 < len(physical):
+            pieces[-1] = pieces[-1][:-1]
+            pieces.append(" " + physical[index + 1].strip(textbytes.SPACES))
             index += 1
         index += 1
-        yield start, line.rstrip("\\")
+        yield start, "".join(pieces).rstrip("\\")
 
 
 def _rule(text, base, at_include=None):
-    tokens = text.split()
+    tokens = textbytes.words(text)
     if tokens and tokens[0].lower() == model.AT_INCLUDE:
         if at_include is not True:
             return dict(base, kind=model.UNSUPPORTED, raw_digest=_digest(text), reason=(
@@ -93,13 +94,13 @@ def _rule(text, base, at_include=None):
         return dict(base, kind=model.UNSUPPORTED, raw_digest=_digest(text),
                     reason="first field is not a PAM rule type")
 
-    rest = text.split(None, 1)[1].strip()
+    rest = textbytes.words(text, 1)[1]
     control, actions, rest, ok = _control(rest)
     if not ok:
         return dict(base, kind=model.UNSUPPORTED, raw_digest=_digest(text),
                     reason="control field could not be parsed")
 
-    remainder = rest.split()
+    remainder = textbytes.words(rest)
     if control in (model.INCLUDE, model.SUBSTACK):
         if not remainder:
             return dict(base, kind=model.UNSUPPORTED, raw_digest=_digest(text),
@@ -125,7 +126,7 @@ def _control(text):
             return None, None, text, False
         inside = text[1:close]
         actions = []
-        for token in inside.split():
+        for token in textbytes.words(inside):
             if "=" not in token:
                 # A bracketed control is a list of condition=action pairs. A bare token
                 # inside one is not a form PAM defines, and guessing which half is
@@ -134,14 +135,14 @@ def _control(text):
             condition, _, action = token.partition("=")
             # A numeric action is a JUMP - skip this many rules - and stays numeric,
             # because "1" and "ignore" are different kinds of thing.
+            jump = textbytes.number(action, "-")
             actions.append({"condition": condition,
-                            "action": int(action) if action.lstrip("-").isdigit()
-                            else action})
+                            "action": action if jump is None else jump})
         if not actions:
             return None, None, text, False
-        return model.BRACKETED, actions, text[close + 1:].strip(), True
+        return model.BRACKETED, actions, text[close + 1:].strip(textbytes.SPACES), True
 
-    parts = text.split(None, 1)
+    parts = textbytes.words(text, 1)
     control = parts[0].lower()
     rest = parts[1] if len(parts) > 1 else ""
     if control not in model.SIMPLE_CONTROLS + (model.INCLUDE, model.SUBSTACK):

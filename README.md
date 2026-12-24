@@ -1,124 +1,125 @@
-# ISEDRAF
+<div align="center">
 
-<p align="center"><img src="docs/assets/isedraf.png" alt="ISEDRAF logo: a penguin examining a ledger line through a magnifying glass" width="600"></p>
+<img src="docs/assets/isedraf-banner.svg" width="100%" alt="ISEDRAF, with its logo: a penguin examining a ledger line through a magnifying glass. What is on this Linux host, what changed, what could not be read. Collect, evaluate, compare, report.">
+
+# ISEDRAF
 
 **Linux Host Assurance with Approved Baselines, State Delta & Verifiable Evidence**
 
-ISEDRAF is the Linux Host Assurance, State Delta & Evidence Engine. The logo's two lines spell out the name: Integrity · State · Evidence · Delta · Reporting · Analysis · Facts.
+[![Status](https://img.shields.io/badge/status-preview-orange)](docs/CURRENT_STATE.md) [![Version](https://img.shields.io/badge/version-0.9.0-lightgrey)](VERSION) [![Latest public release](https://img.shields.io/github/v/release/itcmsgr/isedraf?label=latest%20public%20release)](https://github.com/itcmsgr/isedraf/releases/latest) [![Downloads](https://img.shields.io/github/downloads/itcmsgr/isedraf/total?label=downloads)](https://github.com/itcmsgr/isedraf/releases) [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue)](LICENSE)<br>
+[![Platforms](https://img.shields.io/badge/platforms-11%20Linux%20distributions%20measured-informational)](docs/reference/PLATFORM_COMPATIBILITY.md) [![Packages](https://img.shields.io/badge/packages-DEB%20%7C%20RPM-blue)](docs/INSTALL.md) [![Python](https://img.shields.io/badge/python-3.6%2B-blue)](docs/DEPENDENCIES.md) [![Runtime dependencies](https://img.shields.io/badge/runtime%20dependencies-standard%20library%20only-blue)](docs/DEPENDENCIES.md)<br>
+[![Governance](https://github.com/itcmsgr/isedraf/actions/workflows/governance.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/governance.yml) [![Lint](https://github.com/itcmsgr/isedraf/actions/workflows/lint.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/lint.yml) [![CodeQL](https://github.com/itcmsgr/isedraf/actions/workflows/codeql.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/codeql.yml) [![Security](https://github.com/itcmsgr/isedraf/actions/workflows/security.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/security.yml) [![Scorecard analysis](https://github.com/itcmsgr/isedraf/actions/workflows/scorecard.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/scorecard.yml)<br>
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/itcmsgr/isedraf/badge)](https://scorecard.dev/viewer/?uri=github.com/itcmsgr/isedraf) [![OpenSSF Baseline](https://www.bestpractices.dev/projects/15010/baseline)](https://www.bestpractices.dev/en/projects/15010/baseline-2) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15010/badge)](https://www.bestpractices.dev/en/projects/15010/passing)
 
-[![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue)](LICENSE) [![Version](https://img.shields.io/badge/version-0.7.1-lightgrey)](VERSION) [![Status](https://img.shields.io/badge/status-general%20availability-green)](docs/CURRENT_STATE.md) [![Platforms](https://img.shields.io/badge/platforms-11%20Linux%20distributions%20measured-informational)](docs/reference/PLATFORM_COMPATIBILITY.md) [![Governance](https://github.com/itcmsgr/isedraf/actions/workflows/governance.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/governance.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/itcmsgr/isedraf/badge)](https://scorecard.dev/viewer/?uri=github.com/itcmsgr/isedraf) [![OpenSSF Baseline](https://www.bestpractices.dev/projects/15010/baseline)](https://www.bestpractices.dev/en/projects/15010/baseline-1)
+[Get Started](#install) · [Latest Release](https://github.com/itcmsgr/isedraf/releases/latest) · [Sample Report](docs/REPORT_GUIDE.md#sample-reports) · [Screenshots](docs/REPORT_GALLERY.md) · [Documentation](#where-to-read-next) · [Security](#security)
 
-> **Current release: 0.7.1 — General Availability.** Sixteen native criteria, each with where it has been verified
-> (`isedraf explain`), a time synchronization area, and a run summary at the top of the report.
+</div>
+
+ISEDRAF is a Linux host assurance, state comparison and evidence collection tool. It helps administrators establish approved baselines, evaluate system state and investigate changes through verifiable evidence.
+
+## What changed on your Linux server?
+
+**What failed? What improved? What still needs attention?**
+
+<p align="center"><a href="docs/assets/gallery/management-overview.png"><img src="docs/assets/gallery/management-overview.png" width="100%" alt="Management Overview of an ISEDRAF report: 40 of 41 criteria evaluated, the finding to look at first, five findings the earlier run did not have, and cards for results, evidence collection, audit visibility and integrity."></a></p>
+
+| What changed? | What should I check first? |
+|:---:|:---:|
+| [![Baseline and Changes: nine host changes since the previous run, among them a new account, root login over SSH changed from no to yes, and a wider sudo rule, each with its value before and now.](docs/assets/gallery/baseline-and-changes.png)](docs/assets/gallery/baseline-and-changes.png) | [![Administrator work list: five failed criteria, each with what was observed, why it matters, which evidence supports it, what remains unknown and how to verify afterwards.](docs/assets/gallery/administrator-work-list.png)](docs/assets/gallery/administrator-work-list.png) |
+
+<p align="center"><em>Real screens of ISEDRAF 0.9.0 with synthetic data: an invented server, one week after its first audit. Select a picture for full size, or see <a href="docs/REPORT_GALLERY.md">all screens</a>.</em></p>
+
+- **For the manager:** three or four printed pages with the findings in order, and what was not covered. No score.
+- **For the administrator:** what changed since the state you approved, and which finding to look at first.
+- **For the auditor:** what was observed, from which source, and what could not be read. Every fact can be checked by hand.
+
+> [!IMPORTANT]
+> **ISEDRAF is a Preview, for evaluation.** Try it on a test system first, and check a result before you act on it.
+>
+> **Latest public release: 0.9.0**, with 41 native criteria and twelve areas. [What is new](CHANGELOG.md).
 
 ## What is ISEDRAF?
 
-ISEDRAF is a command you run on one Linux host when you want evidence about that host.
-It reads what the host exposes locally, records where each fact came from and whether it
-could be read at all, and commits the result as a verifiable evidence run on local disk.
+ISEDRAF is the Linux Host Assurance, State Delta & Evidence Engine. The name spells Integrity · State · Evidence · Delta · Reporting · Analysis · Facts. It is a command you run on one host. It reads what the host exposes locally, records where each fact came from and whether it could be read at all, and commits the result as one evidence run on local disk.
 
-It runs two ways:
+- **Standard Audit**, `isedraf audit`, runs as your own user. What needs root is NOT_TESTED.
+- **Full Audit**, `sudo isedraf audit`, runs on Debian 12, Ubuntu 24.04, Rocky Linux 9 and AlmaLinux 9 with systemd. The engine works in a sandbox as the `isedraf` account without capabilities. A small supervisor makes six fixed reads for it, and two short units ask the kernel for its audit status and rules. [Exactly what runs as root](docs/SECURITY_AND_LIMITATIONS.md#privilege).
 
-- **Standard audit**, `isedraf audit`, as your own user. What needs root is NOT_TESTED.
-- **Full Audit**, `sudo isedraf audit`, on Debian 12, Ubuntu 24.04, Rocky Linux 9 and AlmaLinux 9
-  with systemd. A root launcher starts a sandboxed run in which the engine runs as the unprivileged
-  `isedraf` account with no capabilities; a small supervisor performs four fixed reads for it -
-  `/etc/shadow`, the sudo policy files, the SSH server configuration files and the output of `sshd -T` - and nothing else.
+It has no daemon, database or network connection, and is built not to change the host it inspects. It ships as [readable Python source](docs/AUDITING_ISEDRAF.md): you can follow each result from the code to the evidence.
 
-ISEDRAF uses the system Python 3 (3.6 or later) and its standard library, has no daemon, database or network
-connection, and is built not to change the host it inspects. ISEDRAF ships [readable Python source](docs/AUDITING_ISEDRAF.md):
-on the host you audit, you can read what it collects, what it stores and how it turns evidence into a result.
+One run reads [twelve areas](docs/GETTING_STARTED.md#the-twelve-areas): host and platform, accounts, name service, hostname, sudo, SSH, PAM, login policy, mounts, authorized keys, time and the audit subsystem.
 
-## What does it collect?
-
-One run reads eleven areas of the host, once:
-
-| Area | What is read |
-|---|---|
-| Host and platform | operating system, kernel, architecture, hardware and network inventory |
-| Local accounts and groups | `/etc/passwd`, `/etc/group`; `/etc/shadow` in Full Audit |
-| Name service (NSS) | which sources the system uses to look up accounts |
-| Hostname | the declared hostname and the one the kernel is using |
-| sudo | the sudo policy files; all of them in Full Audit |
-| SSH server | the configuration files; in Full Audit also the global effective configuration (`sshd -T`) |
-| PAM | the PAM configuration |
-| Login policy | password ageing and login defaults |
-| Mounts | declared and active mounts |
-| SSH authorized keys | key files named by the SSH configuration, where readable |
-| Time synchronization | what the host's time mechanism and kernel reported about the clock at collection |
-
-Each area gets a status: **COLLECTED**, **PARTIAL**, **NOT_TESTED** or **ERROR**, with the reason, and every source records how it was read.
-
-## What it does not claim
-
-- **NOT_TESTED is not a pass.** It means the fact was not observed.
-- **Results come only from the sixteen [native criteria](docs/reference/NATIVE_CRITERIA.csv)** (EXPERIMENTAL), over committed evidence;
-  FAIL or MANUAL_REVIEW is a finding. No score; an approved baseline means accepted, not secure.
-- **`sshd -T` is the global effective configuration only.** Values that depend on `Match`
-  blocks, for a given user or address, are not resolved and are reported as such.
-- **Full Audit does not read other users' authorized_keys files** it cannot read as the
-  `isedraf` account; those stay NOT_TESTED.
-- **It is not a compliance tool, and not remote attestation.** A local root user can alter
-  what ISEDRAF reads, its evidence and ISEDRAF itself.
-- **It does not assess firewalls, antivirus, EDR, SIEM, backups, cloud or network
-  controls, patch availability or CVEs.** A missing product is not a missing control.
-
-The full list, with reasons, is in [Security and limitations](docs/SECURITY_AND_LIMITATIONS.md).
+Each area gets a status: **COLLECTED**, **PARTIAL**, **NOT_TESTED** or **ERROR**, with the reason.
 
 ## Install
 
-DEB and RPM packages are attached to each published release, with build provenance and
-SBOM attestations. You can also build them from a clean checkout: `bash packaging/build.sh`.
+One click downloads the package for your system. **[Every step for your system, and what was tested](docs/INSTALL.md)**.
+
+| System | Package | Audits |
+|---|---|---|
+| Debian 12 | [![isedraf-debian12.deb](https://img.shields.io/badge/download-DEB-1f3a5a)](https://github.com/itcmsgr/isedraf/releases/latest/download/isedraf-debian12.deb) | Standard and Full |
+| Debian 13 | [![isedraf-debian13.deb](https://img.shields.io/badge/download-DEB-1f3a5a)](https://github.com/itcmsgr/isedraf/releases/latest/download/isedraf-debian13.deb) | Standard |
+| Ubuntu 24.04 | [![isedraf-ubuntu24.04.deb](https://img.shields.io/badge/download-DEB-1f3a5a)](https://github.com/itcmsgr/isedraf/releases/latest/download/isedraf-ubuntu24.04.deb) | Standard and Full |
+| Ubuntu 22.04 | [![isedraf-ubuntu22.04.deb](https://img.shields.io/badge/download-DEB-1f3a5a)](https://github.com/itcmsgr/isedraf/releases/latest/download/isedraf-ubuntu22.04.deb) | Standard |
+| Ubuntu 26.04 | [![isedraf-ubuntu26.04.deb](https://img.shields.io/badge/download-DEB-1f3a5a)](https://github.com/itcmsgr/isedraf/releases/latest/download/isedraf-ubuntu26.04.deb) | Standard |
+| Rocky Linux 9, AlmaLinux 9, RHEL 9 | [![isedraf-el9.rpm](https://img.shields.io/badge/download-RPM-1f3a5a)](https://github.com/itcmsgr/isedraf/releases/latest/download/isedraf-el9.rpm) | Standard and Full; RHEL: Standard |
+| Rocky Linux 10, AlmaLinux 10, RHEL 10 | [![isedraf-el10.rpm](https://img.shields.io/badge/download-RPM-1f3a5a)](https://github.com/itcmsgr/isedraf/releases/latest/download/isedraf-el10.rpm) | Standard |
+| AlmaLinux 8 | [![isedraf-el8.rpm](https://img.shields.io/badge/download-RPM-1f3a5a)](https://github.com/itcmsgr/isedraf/releases/latest/download/isedraf-el8.rpm) | Standard |
+| openSUSE Leap 15.6 | [![isedraf-opensuse15.6.rpm](https://img.shields.io/badge/download-RPM-1f3a5a)](https://github.com/itcmsgr/isedraf/releases/latest/download/isedraf-opensuse15.6.rpm) | Standard |
 
 ```sh
-sudo apt install ./isedraf_<version>_all.deb       # Debian, Ubuntu (keep the ./)
-sudo dnf install ./isedraf-<version>-1.noarch.rpm  # RHEL family (keep the ./)
+wget https://github.com/itcmsgr/isedraf/releases/latest/download/isedraf-debian12.deb
+sudo apt update && sudo apt install -y ./isedraf-debian12.deb
 ```
 
-The package installs `/usr/bin/isedraf` and `/usr/lib/isedraf/`, declares the `isedraf`
-system account (no home, no login shell) and creates `/var/lib/isedraf` only when nothing
-exists there. It depends only on `python3` and starts no service.
+The package depends only on `python3`, starts no service and never touches evidence in `/var/lib/isedraf`.
 
 ## First run
 
 ```sh
-isedraf audit                  # standard audit, as your own user
-isedraf report --html --save   # render the last run as static HTML
-isedraf evaluate               # evaluate the last run against the native criteria
+isedraf audit                    # Standard Audit, as your own user
+isedraf evaluate                 # evaluate that run against the native criteria
+isedraf report --html --save     # its report, as one HTML file
 isedraf explain ISE-ACCOUNT-001  # what a criterion checks and does not establish
-
-sudo isedraf audit             # Full Audit
-sudo isedraf report            # render the last Full Audit run (read-only)
-sudo isedraf evaluate          # evaluate the last Full Audit run (system store)
-sudo isedraf baseline approve  # approve the last complete Full Audit run as the baseline
+sudo isedraf audit               # Full Audit
+sudo isedraf evaluate            # evaluate the last Full Audit run
+sudo isedraf report              # its report (read-only)
+sudo isedraf baseline approve    # approve the last complete Full Audit run as the baseline
 ```
 
-Under `sudo`, ISEDRAF runs only `audit`, `report`, `evaluate`, `baseline approve` and `list`, and answers
-`help [COMMAND]`, `--help` and `--version`; everything else is refused, `sudo isedraf audit --help` too. Baselines: [Getting started](docs/GETTING_STARTED.md#approve-a-baseline-and-compare).
+Under `sudo`, ISEDRAF runs only `audit`, `report`, `evaluate`, `baseline approve` and `list`, and answers `help [COMMAND]`, `--help` and `--version`; everything else is refused, `sudo isedraf audit --help` too. Next: [approve a baseline and compare](docs/GETTING_STARTED.md#approve-a-baseline-and-compare). Every command and exit code: [CLI reference](docs/reference/CLI.md).
 
 | Exit | Meaning |
 |---|---|
 | 0 | committed (or rendered), and every area was COLLECTED |
-| 2 | committed (or rendered), but some areas are PARTIAL, NOT_TESTED or ERROR |
-| 5 | the approved baseline does not verify; nothing was written |
+| 2 | committed (or rendered), but some areas are PARTIAL, NOT_TESTED or ERROR: the normal result on a real host |
 | 64 | usage or engine error; nothing was committed (`isedraf verify`: an integrity problem was found) |
-| 65 | baseline approval refused, with the reason; nothing was written |
 | 66 | another ISEDRAF run holds the lock; nothing was collected (`isedraf verify`: inconclusive, run it again) |
-| 67 | the evidence store cannot be used; nothing was collected |
-| 68 | too little free space for the run; nothing was collected or written, and nothing is deleted |
 | 70 | refused under sudo or root, or Full Audit not supported here; nothing was collected |
-
-Exit 2 is the normal result on a real host. An interrupted Full Audit (Ctrl-C, SIGTERM,
-SIGHUP) commits nothing and exits 128 plus the signal.
 
 ## What output do I get?
 
-- **Evidence**: one directory per run, its evaluations (criteria results, findings, the baseline
-  comparison) and a hash-chained ledger - in `~/.local/state/isedraf` for a standard audit, in
-  `/var/lib/isedraf` (root only) for Full Audit. Removing the package never deletes it.
-- **A report** rendered from the last committed run, as Markdown, JSON (`--json`) or HTML
-  (`--html`). It never collects. A Full Audit report states the run mode, how each source
-  was acquired, and which evidence it re-verified.
+- **Evidence**: one directory per run, its evaluations and a hash-chained ledger, in `~/.local/state/isedraf` or, for Full Audit, in `/var/lib/isedraf` (root only). Removing the package never deletes it.
+- **A report** of the last committed run, as Markdown, HTML, JSON, CSV or a workbook. It never collects. It says how each source was read and which evidence it verified again. [Report guide](docs/REPORT_GUIDE.md).
+
+## What it does not claim
+
+- **NOT_TESTED is not a pass.** It means the fact was not observed, for example because your user may not read it. The report names the reason.
+- **Results come only from the 41 native criteria** (EXPERIMENTAL; [one list](docs/reference/NATIVE_CRITERIA.csv), [one page each](docs/reference/criteria/)), over committed evidence. FAIL or MANUAL_REVIEW is a finding. An approved baseline means accepted, not secure.
+- **`sshd -T` is the global effective configuration only.** Values that depend on `Match` blocks are reported as not resolved.
+- **Full Audit does not read other users' authorized_keys files** that the `isedraf` account cannot read; those stay NOT_TESTED.
+- **It is not a compliance tool, and not remote attestation.** A local root user can alter what ISEDRAF reads, its evidence and ISEDRAF itself.
+- **It does not assess firewalls, antivirus, EDR, SIEM, backups, cloud or network controls, patch availability or CVEs.** A missing product is not a missing control.
+
+The full list, with reasons, is in [Security and limitations](docs/SECURITY_AND_LIMITATIONS.md).
+
+## Questions
+
+**Does it change my host or send data?** It writes only to its own evidence store, opens no network connection and sends nothing.
+
+**Does a change mean a compromise?** No. It is something to review, and a comparison without changes does not exclude a compromise.
+
+**May I share a report?** Treat it as sensitive: it names accounts and addresses. [A report without names](docs/REPORT_GUIDE.md#a-report-without-names) explains sanitized copies.
 
 ## Where to read next
 
@@ -127,24 +128,15 @@ SIGHUP) commits nothing and exits 128 plus the signal.
 | install, run, and fix a refused run | [Getting started](docs/GETTING_STARTED.md) |
 | understand statuses, runs and verification | [Evidence model](docs/EVIDENCE_MODEL.md) |
 | review a run as an auditor, and check a fact by hand | [Auditor guide](docs/AUDITOR_GUIDE.md) |
-| read the report section by section | [Report guide](docs/REPORT_GUIDE.md) |
-| know exactly what ISEDRAF cannot tell you | [Security and limitations](docs/SECURITY_AND_LIMITATIONS.md) |
-| see every native criterion in a spreadsheet | [NATIVE_CRITERIA.csv](docs/reference/NATIVE_CRITERIA.csv), with [one page per criterion](docs/reference/criteria/) |
+| see what exists today, the design and the plans | [Current state](docs/CURRENT_STATE.md), [`docs/`](docs/README.md), [Roadmap](docs/roadmap/ROADMAP.md) |
 
-Commands: [CLI reference](docs/reference/CLI.md); engineering and design: [`docs/`](docs/README.md); status: [Current state](docs/CURRENT_STATE.md).
+[Project facts and limitations](AI.txt) · [Documentation index for AI tools](llms.txt)
 
 ## Security
 
-Do not put host evidence or suspected vulnerabilities in public issues. See
-[SECURITY.md](SECURITY.md). Contact: contact@itcms.gr.
+[Report a vulnerability privately](SECURITY.md), or write to contact@itcms.gr. For bugs and ideas, [open an issue](https://github.com/itcmsgr/isedraf/issues/new/choose). Never put host evidence in a public issue.
 
-## AI-assisted development
+## AI assistance and license
 
-ISEDRAF is developed with AI assistance. AI systems help with design review,
-implementation, testing and documentation; they hold no ownership or architectural
-authority. Decisions, acceptance, releases and responsibility remain with Antonios
-Voulvoulis / ITCMS. See [AI_ASSISTED_DEVELOPMENT.md](AI_ASSISTED_DEVELOPMENT.md).
-
-## License
-
+ISEDRAF is developed with AI assistance. AI systems help with design review, implementation, testing and documentation; they hold no ownership or architectural authority. Decisions, acceptance, releases and responsibility remain with Antonios Voulvoulis / ITCMS: [AI-assisted development](AI_ASSISTED_DEVELOPMENT.md).<br>
 Mozilla Public License 2.0. Copyright © 2026 Antonios Voulvoulis / ITCMS. See [LICENSE](LICENSE).

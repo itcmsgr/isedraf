@@ -27,7 +27,7 @@
 """Engine-side fixed operation requests and the supervisor-status mapping."""
 import os
 
-from isedraf import coverage
+from isedraf import coverage, progress
 from isedraf.supervisor import protocol
 
 # The supervisor's one-token details for an operation that runs no executable.
@@ -56,13 +56,17 @@ class Channel:
     def request(self, operation_id):
         """The validated AUTH-015 result for one identifier. Raises ProtocolError."""
         frame = protocol.encode_request(operation_id)
+        progress.activity_started(operation_id)
         view = memoryview(frame)
         while view:
             view = view[os.write(self.request_fd, view):]
         (size,) = protocol.HEADER.unpack(_read_exact(self.response_fd, protocol.HEADER.size))
         if size > protocol.RESPONSE_LIMIT:
             raise protocol.ProtocolError("response frame of %d bytes exceeds the limit" % size)
-        return protocol.decode_response(_read_exact(self.response_fd, size), operation_id)
+        res = protocol.decode_response(_read_exact(self.response_fd, size), operation_id)
+        progress.activity_ended(res["status"] == protocol.COMPLETED,
+                                res["status_metadata"]["exit_code"])
+        return res
 
 
 def access_outcome(res, runs_executable=False):

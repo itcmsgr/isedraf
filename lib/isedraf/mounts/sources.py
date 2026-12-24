@@ -73,7 +73,7 @@ def parse_fstab(text, source=None):
     records, malformed, ordinal = [], 0, 0
     for number, raw in enumerate(text.split("\n"), start=1):
         line = raw.rstrip("\r")
-        if not line.strip() or line.lstrip().startswith("#"):
+        if not line.strip(textbytes.BLANKS) or line.lstrip(textbytes.BLANKS).startswith("#"):
             continue
         record = _fstab_line(line)
         record["source_path"] = source
@@ -94,7 +94,7 @@ def _fstab_line(line):
         "dump": 0, "pass": 0, "dump_declared": False, "pass_declared": False,
         "target_escaped": False, "parse_status": model.PARSE_OK, "field_count": 0,
     }
-    fields = line.split()
+    fields = textbytes.words(line, blanks=textbytes.BLANKS)
     record["field_count"] = len(fields)
     if len(fields) < 4 or len(fields) > 6:
         record["parse_status"] = model.PARSE_FIELD_COUNT
@@ -117,11 +117,12 @@ def _fstab_line(line):
         if index >= len(fields):
             continue
         record[name + "_declared"] = True
-        try:
-            record[name] = int(fields[index])
-        except ValueError:
+        value = textbytes.number(fields[index], "+-")
+        if value is None:
             record["parse_status"] = model.PARSE_MALFORMED_NUMERIC
             record[name + "_raw"] = fields[index]
+        else:
+            record[name] = value
     return record
 
 
@@ -145,7 +146,7 @@ def parse_mountinfo(text, source=None):
     records, malformed, ordinal = [], 0, 0
     for number, raw in enumerate(text.split("\n"), start=1):
         line = raw.rstrip("\r")
-        if not line.strip():
+        if not line.strip(textbytes.SPACES):
             continue
         record = _mountinfo_line(line)
         record["source_path"] = source
@@ -178,9 +179,8 @@ def _mountinfo_line(line):
         return record
 
     for index, name in ((0, "mount_id"), (1, "parent_mount_id")):
-        try:
-            record[name] = int(fields[index])
-        except ValueError:
+        record[name] = textbytes.number(fields[index])
+        if record[name] is None:
             record["parse_status"] = model.PARSE_MALFORMED_NUMERIC
             record[name + "_raw"] = fields[index]
 

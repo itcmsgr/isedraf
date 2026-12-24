@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "mapping_version": "0.2 (draft)",
+  "mapping_date": "2026-12-23",
+  "origin": "OPEN_AUTHORITY",
+  "framework": "ADAE-304-2025",
+  "name": "ADAE Decision 304/2025 (Greece)",
+  "version": "Gazette B 4268/07.08.2025",
+  "source": "Regulation on the Confidentiality of Electronic Communications, Hellenic Authority for Communication Security and Privacy (ADAE)",
+  "source_url": "https://adae.gov.gr/images/pdf/FEK-B-4268-07082025.pdf",
+  "scope": "Article 5, paragraphs 5.2.1 to 5.2.10, and Article 8, section 8.3",
+  "out_of_scope": "every other article, and remote and subscriber access in section 5.2",
+  "notice": [
+    "The paragraph numbers are those of ADAE Decision 304/2025 (Government Gazette B 4268/07.08.2025). The relationships to ISEDRAF criteria and every description are ISEDRAF's own work. They are in English and are not a translation. Only the Greek text in the Government Gazette is authentic. ADAE has not reviewed or endorsed ISEDRAF or this mapping.",
+    "The Decision applies to providers of public electronic communications networks and services, with the exceptions of its paragraph 1.4."
+  ],
+  "items": [
+    {
+      "item": "5.2.1",
+      "host_scope": "Levels of access are a decision of the provider and are not visible on a host.",
+      "relationship": "NO_NATIVE_EVIDENCE",
+      "criteria": [],
+      "areas": [],
+      "not_covered": "No classification of access levels is collected.",
+      "out_of_host_scope": "The access levels and the requirements for each."
+    },
+    {
+      "item": "5.2.2",
+      "host_scope": "The local sudo policy is searched for unlimited root authority without authentication and for rules that grant everything except named commands.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-PRIV-001",
+        "ISE-PRIV-003"
+      ],
+      "areas": [
+        "sudo"
+      ],
+      "not_covered": "Every other right, and whether it is needed for the work of its holder.",
+      "out_of_host_scope": "The business need for each access."
+    },
+    {
+      "item": "5.2.3",
+      "host_scope": "A login needs a credential, and SSH accepts neither empty passwords nor trust in another host.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-002",
+        "ISE-PRIV-002",
+        "ISE-SSH-001",
+        "ISE-SSH-004",
+        "ISE-SSH-005"
+      ],
+      "areas": [
+        "pam",
+        "ssh"
+      ],
+      "not_covered": "Two-factor authentication on critical systems.",
+      "out_of_host_scope": "The list of critical systems and the record of the mechanism used by each."
+    },
+    {
+      "item": "5.2.4",
+      "host_scope": "Each local account name has its own user number, so actions are not attributed to two names.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-003"
+      ],
+      "areas": [
+        "accounts"
+      ],
+      "not_covered": "Whether one person holds each account.",
+      "out_of_host_scope": "The record that links each account to a person and a period."
+    },
+    {
+      "item": "5.2.5",
+      "host_scope": "No second account shares the identity of root, and the local system accounts are listed.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-001"
+      ],
+      "areas": [
+        "accounts"
+      ],
+      "not_covered": "Shared use of an account, and whether each system account is needed.",
+      "out_of_host_scope": "The documented reason for shared and system accounts."
+    },
+    {
+      "item": "5.2.6",
+      "host_scope": "A host shows the accounts of today, not the history of approved accounts.",
+      "relationship": "NO_NATIVE_EVIDENCE",
+      "criteria": [],
+      "areas": [],
+      "not_covered": "No approval and no history is collected.",
+      "out_of_host_scope": "The record of all approved and activated accounts."
+    },
+    {
+      "item": "5.2.7",
+      "host_scope": "Ways to reach communication data are not examined.",
+      "relationship": "NO_NATIVE_EVIDENCE",
+      "criteria": [],
+      "areas": [],
+      "not_covered": "Applications and databases are not collected.",
+      "out_of_host_scope": "The record of the ways staff reach communication data."
+    },
+    {
+      "item": "5.2.8",
+      "host_scope": "The current local accounts are listed, which a comparison with the provider's record needs.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [],
+      "areas": [
+        "accounts",
+        "sudo"
+      ],
+      "not_covered": "The comparison itself, and accounts outside this host.",
+      "out_of_host_scope": "The user management procedure, its approvals and the periodic checks."
+    },
+    {
+      "item": "5.2.9",
+      "host_scope": "The rules for names and passwords are kept by the provider, not by the host.",
+      "relationship": "NO_NATIVE_EVIDENCE",
+      "criteria": [],
+      "areas": [],
+      "not_covered": "No written rule is collected.",
+      "out_of_host_scope": "The record of the rules and how credentials are handed over."
+    },
+    {
+      "item": "5.2.10.1",
+      "host_scope": "Account names are listed, and no criterion judges what a name suggests.",
+      "relationship": "NO_NATIVE_EVIDENCE",
+      "criteria": [],
+      "areas": [],
+      "not_covered": "Whether a name reveals the role of its holder.",
+      "out_of_host_scope": "The naming rules."
+    },
+    {
+      "item": "5.2.10.2",
+      "host_scope": "The stack that changes a password is searched for a module that refuses weak passwords.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-AUTH-003"
+      ],
+      "areas": [
+        "pam"
+      ],
+      "not_covered": "Whether the module works, the length and composition it asks for, reuse of passwords, and passwords that exist already.",
+      "out_of_host_scope": "The password rules of the provider."
+    },
+    {
+      "item": "5.2.10.3",
+      "host_scope": "The maximum and minimum password age of each local account are recorded.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-006"
+      ],
+      "areas": [
+        "accounts"
+      ],
+      "not_covered": "Whether the recorded age fits the frequency the provider has set.",
+      "out_of_host_scope": "The set frequency for each system, and the change after an incident."
+    },
+    {
+      "item": "5.2.10.4",
+      "host_scope": "The login stack of SSH is searched for a module that locks an account after repeated failures.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-AUTH-002"
+      ],
+      "areas": [
+        "pam"
+      ],
+      "not_covered": "Whether the module works, its number of attempts and waiting time, and every way to log in other than SSH.",
+      "out_of_host_scope": "The number of attempts and the waiting time that were chosen."
+    },
+    {
+      "item": "5.2.10.5",
+      "host_scope": "Local passwords are stored as hashes, not in an empty or legacy MD5 form.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-002",
+        "ISE-ACCOUNT-004",
+        "ISE-AUTH-001"
+      ],
+      "areas": [
+        "loginpolicy"
+      ],
+      "not_covered": "Passwords kept by applications and databases.",
+      "out_of_host_scope": "Other systems of the provider that store passwords."
+    },
+    {
+      "item": "8.3.1",
+      "host_scope": "Whether access, actions and events are recorded is not established by this version of the pack.",
+      "relationship": "NO_NATIVE_EVIDENCE",
+      "criteria": [],
+      "areas": [],
+      "not_covered": "The declared audit configuration is shown in Audit & Visibility; it does not show that a record was written.",
+      "out_of_host_scope": "Records of databases and applications, and the reason for each access to communication data."
+    },
+    {
+      "item": "8.3.2",
+      "host_scope": "The host reports a synchronized clock, which the time stamps of its records rely on, and the audit daemon configuration says what happens when the disk of the log is full.",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-TIME-001",
+        "ISE-LOG-006"
+      ],
+      "areas": [
+        "auditsys",
+        "time"
+      ],
+      "not_covered": "The correctness of the time, whether the running daemon follows the declared setting, and the completeness and protection of the records.",
+      "out_of_host_scope": "The logging plan, and the response when recording stops."
+    },
+    {
+      "item": "8.3.3",
+      "host_scope": "How long records are kept is not established.",
+      "relationship": "NO_NATIVE_EVIDENCE",
+      "criteria": [],
+      "areas": [],
+      "not_covered": "Retention of records is not evaluated.",
+      "out_of_host_scope": "The two-year and ten-year periods, and what happens during an inspection by ADAE."
+    }
+  ]
+}

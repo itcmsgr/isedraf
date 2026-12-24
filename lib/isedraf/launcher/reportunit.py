@@ -5,7 +5,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>
 #
 # Purpose: The report launcher inside the read-only report unit: read, frame, hand off.
-# Implements: AUTH-032, AUTH-022, AUTH-021, AUTH-023, D-50, D-128
+# Implements: AUTH-032, AUTH-022, AUTH-021, AUTH-023, D-50, D-128, D-140, D-142
 #
 # `sudo isedraf report` (AUTH-032). The store is read-only in this unit (ProtectSystem=
 # strict, no ReadWritePaths=). This launcher, root with the AUTH-028 set, does only this:
@@ -15,12 +15,18 @@
 #   3. reads the ledger, bounded, and takes the snapshot of its last record (D-50)
 #   4. reads that snapshot's declared files exactly as promotion reads a staged snapshot:
 #      declared names only, no links, regular 0600 single-link files within the bound
-#   5. frames the bytes and starts the renderer reduced as the engine is, the frame on its
+#   5. does the same for the earlier snapshots of the same host, store class and run mode that the
+#      ledger binds (D-140), newest first and at most EARLIER_CARRIED: the one it is compared with
+#      and those of its history. They are chosen here from ISEDRAF's own metadata. The operator can
+#      name one of them, by its identifier and never by a path, to be compared with instead;
+#      without an earlier one, or when it cannot be read, the report is made all the same, and
+#      with one that was named and is not such a run no report is made
+#   6. frames the bytes and starts the renderer reduced as the engine is, the frame on its
 #      stdin; the renderer verifies and renders, and its exit code is the run's
 #
-# It parses only ISEDRAF's own integrity metadata - one JSON line of the ledger - and never
-# host evidence. Nothing comes back from the renderer but the report on stdout, so nothing
-# the reduced side says can choose what is read.
+# It parses only ISEDRAF's own integrity metadata - the ledger, and the manifests of snapshots
+# and evaluations - and never host evidence. Nothing comes back from the renderer but the report
+# on stdout, so nothing the reduced side says can choose what is read.
 #
 # meta:type="library"
 # meta:owner="Antonios Voulvoulis / ITCMS"
@@ -31,7 +37,6 @@
 # =============================================================================
 """AUTH-032 report launcher: the root side reads and frames; the reduced side renders."""
 import fcntl
-import json
 import os
 import re
 import signal
@@ -39,19 +44,26 @@ import stat
 import subprocess
 import sys
 
-from isedraf import ids, ledger, stateroot, summary
+from isedraf import canonical, ids, ledger, snapshot, stateroot, strictjson, summary
+from isedraf.evaluate import record as evaluation_record
 from isedraf.exitcodes import RUN_IN_PROGRESS, STATE_ROOT_UNUSABLE, USAGE_OR_ENGINE
-from isedraf.launcher import engine, store
+from isedraf.launcher import engine, reportforms, store
 from isedraf.supervisor import frame
 
-FORMATS = ("markdown", "json", "html")
+FORMATS, FRAMEWORK_FORMATS = reportforms.FORMATS, reportforms.FRAMEWORK_FORMATS
 LEDGER_BOUND = 64 * 1024 * 1024
 FRAME_LIMIT = 160 * 1024 * 1024
 # STORE-010, STORE-016 (v0.5): a frame carries every ledger segment, at most this many.
 LEDGER_SEGMENTS_IN_FRAME = 64
 FRAME_ITEMS = LEDGER_SEGMENTS_IN_FRAME + len(store.BUNDLE_FILES)
 # AUTH-032 as extended by D-126: plus the committed evaluation's four artifacts, if any.
-REPORT_FRAME_ITEMS = FRAME_ITEMS + 4
+# D-140: and the same of each earlier run.
+EVALUATION_ITEMS = 1 + len(evaluation_record.ARTIFACTS)
+EARLIER_EXAMINED = 20           # AUTH-032: manifests of earlier snapshots read to find those runs
+EARLIER_CARRIED = 20
+REPORT_FRAME_ITEMS = (FRAME_ITEMS + EVALUATION_ITEMS
+                      + EARLIER_CARRIED * (len(store.BUNDLE_FILES) + EVALUATION_ITEMS))
+HISTORY_BOUND = 64 * 1024 * 1024        # bytes of the earlier runs that are only in the history
 # D-128: the baseline state - the revision artifact, the pointer, and the approved snapshot
 # when it is not the latest run.
 BASELINE_NAMES = ("baselines/BL-000001.json", "baselines/current")
@@ -75,11 +87,9 @@ class NoCommittedRun(Exception):
     """The store holds no committed Full Audit run."""
 
 
-def render_argv(fmt):
-    """The renderer's constant command: the engine reduction and a fixed entry."""
-    if fmt not in FORMATS:
-        raise ValueError("not a report format: %r" % (fmt,))
-    return list(engine.ARGV[:9]) + ["-IB", "-c", RENDER_ENTRY, fmt]
+def render_argv(fmt, since=None, sanitized=False):
+    """The renderer's command: the engine reduction, a fixed entry and the admitted form."""
+    return list(engine.ARGV[:9]) + ["-IB", "-c", RENDER_ENTRY] + reportforms.words(fmt, since, sanitized)
 
 
 def feed(proc, data):
@@ -147,7 +157,7 @@ def check_store(root):
         raise NoCommittedRun("%s has no lock file" % root)
 
 
-LEDGER_ITEM_RE = re.compile(r"^ledger/(segment-[0-9]{6}\.jsonl)$")
+LEDGER_ITEM_RE = re.compile(r"^ledger/(segment-[0-9]{6}\.jsonl)\Z")
 
 
 def ledger_items(root):
@@ -306,9 +316,15 @@ def acquire_evaluation(root, items):
         sid, _key, evl_id = evalunit.expected_identity(items, evalunit.read_catalog())
     except evalunit.Refused as exc:
         raise Refused(str(exc))
-    base = os.path.join(root, "evaluations", evl_id)
-    if not os.path.lexists(base):
+    if not os.path.lexists(os.path.join(root, "evaluations", evl_id)):
         return []
+    return evaluation_items(root, evl_id)
+
+
+def evaluation_items(root, evl_id):
+    """One committed evaluation's four artifacts, as frame items. Under the lock."""
+    from isedraf.launcher import evalunit
+    base = os.path.join(root, "evaluations", evl_id)
     _directory(os.path.join(root, "evaluations"), store.OWNER_UID, store.OWNER_GID)
     _directory(base, store.OWNER_UID, store.OWNER_GID)
     names = sorted(os.listdir(base))
@@ -321,6 +337,123 @@ def acquire_evaluation(root, items):
         out.append(frame.item(frame.ENTRY, ("evaluations/%s/%s" % (evl_id, name)).encode("ascii"),
                               frame.READ_OK, meta, data))
     return out
+
+
+NOT_ELIGIBLE = "RUN_NOT_ELIGIBLE"
+# What makes an earlier run comparable, as its manifest states it (AUTH-032, D-140).
+SAME_RUN_KIND = ("host_id", "state_root", "run_mode")
+
+
+def _manifest_core(data):
+    """(manifest_core, the hash its bytes give) of one manifest. Raises Refused."""
+    try:
+        core = strictjson.loads(data, expect=None)["manifest_core"]
+        found = canonical.rendered(canonical.hash_frame(
+            canonical.DOMAIN_SNAPSHOT_MANIFEST, canonical.canonical_bytes(core)))
+    except (ValueError, KeyError, TypeError, canonical.CanonicalError):
+        raise Refused("a snapshot manifest is not readable")
+    if not isinstance(core, dict):
+        raise Refused("a snapshot manifest is not readable")
+    return core, found
+
+
+def _size(items):
+    return sum(len(i["name"]) + len(i["content"]) + 64 for i in items)
+
+
+def acquire_earlier(root, items, engine_uid, since=None):
+    """D-140: the previous comparable run and its newest evaluation, then those before it for the
+    history, as a list of frame items per run, newest first. Under the lock.
+
+    The ledger gives the order and the hash each manifest must have; nothing of the reduced side
+    selects. The first match is the one the report is compared with: when its files cannot be read,
+    no older run takes its place. Never an error: the reported run is rendered without it, and the
+    report says that no earlier run was carried.
+
+    `since` names the run to compare with instead; it comes first. When it is not an earlier run of
+    the same kind that the ledger binds, or cannot be read, that is Refused."""
+    runs = [c for c in verified_cores(items) if c.get("event") == SNAPSHOT_COMMITTED]
+    reported = runs[-1].get("snapshot_id")
+    by_name = dict((i["name"].decode("ascii"), i["content"]) for i in items)
+    try:
+        core, _hash = _manifest_core(by_name["snapshots/%s/manifest.json" % reported])
+    except (KeyError, Refused):
+        return []                       # the renderer refuses the reported run, and says why
+    kind = [core.get(name) for name in SAME_RUN_KIND]
+    if not all(isinstance(value, str) for value in kind):
+        return []                       # a run that does not say which host it describes
+    out, size = [], 0
+    named = [r for r in runs[:-1] if r.get("snapshot_id") == since] if since else []
+    if since and not named:
+        raise Refused("%s: %s is not an earlier committed run of this store; sudo isedraf list "
+                      "--all names them" % (NOT_ELIGIBLE, since))
+    for record in named + [r for r in reversed(runs[:-1][-EARLIER_EXAMINED:]) if r not in named]:
+        if len(out) == EARLIER_CARRIED:
+            break
+        asked = since is not None and not out       # the named run is the first one looked at
+        try:
+            sid = _snapshot_id(record, "earlier snapshot record")
+            base = os.path.join(root, "snapshots", sid)
+            _directory(base, store.OWNER_UID, store.OWNER_GID)
+            data, _meta = _read(os.path.join(base, "manifest.json"), store.MANIFEST_BOUND,
+                                engine_uid, None, 0o600)
+            earlier, found = _manifest_core(data)
+        except (Refused, OSError):
+            if asked:
+                raise Refused("%s: %s cannot be read" % (NOT_ELIGIBLE, since))
+            continue
+        if (sid == reported or found != record.get("manifest_hash")
+                or [earlier.get(name) for name in SAME_RUN_KIND] != kind):
+            if asked:
+                raise Refused("%s: %s is not a run of the same host, store and run mode that the "
+                              "ledger binds" % (NOT_ELIGIBLE, since))
+            continue
+        try:
+            carried = snapshot_items(root, sid, engine_uid)
+        except (Refused, OSError):
+            if asked:
+                raise Refused("%s: %s cannot be read" % (NOT_ELIGIBLE, since))
+            if not out:
+                return []
+            continue
+        carried += _newest_evaluation(root, sid, earlier, found)
+        if out:
+            size += _size(carried)
+            if size > HISTORY_BOUND:
+                break
+        out.append(carried)
+    return out
+
+
+def _newest_evaluation(root, sid, core, manifest_hash):
+    """The newest conforming evaluation of one snapshot, or []: of the newest engine, then the one
+    made with a baseline in force, then the last identifier. An evaluation records no time of its
+    own; its identifier starts with the creation time of its snapshot (EVAL-006)."""
+    created_at, best = core.get("created_at"), None
+    if not isinstance(created_at, str) or not ids.TS_RE.match(created_at):
+        return []
+    prefix = "EVL-%s-" % created_at.replace("-", "").replace(":", "")
+    try:
+        names = sorted(os.listdir(os.path.join(root, "evaluations")))
+    except OSError:
+        return []
+    for name in names:
+        if not name.startswith(prefix) or not evaluation_record.EVL_RE.match(name):
+            continue
+        try:
+            found = evaluation_items(root, name)
+            manifest = strictjson.loads(dict((i["name"], i["content"]) for i in found)[
+                ("evaluations/%s/manifest.json" % name).encode("ascii")], expect=None)
+            if (manifest["evaluation_id"] != name or manifest["snapshot_id"] != sid
+                    or manifest["snapshot"]["manifest_hash"] != manifest_hash):
+                continue
+            rank = (snapshot.version_key(manifest["engine_version"]) or (),
+                    manifest.get("baseline_revision") is not None, name)
+        except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+        if best is None or rank > best[0]:
+            best = (rank, found)
+    return best[1] if best else []
 
 
 class _ReadOnlyLock(object):
@@ -347,17 +480,32 @@ class _ReadOnlyLock(object):
         return False
 
 
-def run(fmt, root=None, err=None, engine_uid=None):
+def _frame(items, earlier, since):
+    """The frame, or None beyond its bound: the reported run first, then the one it is compared
+    with, then the history. A run that was asked for is never left out in silence."""
+    for part in (earlier, earlier[:1], [] if since is None else None):
+        if part is not None:
+            data = frame.encode(items + [i for run_items in part for i in run_items])
+            if len(data) <= FRAME_LIMIT:
+                return data
+    return None
+
+
+def run(fmt, root=None, err=None, engine_uid=None, since=None, sanitized=False):
     err = sys.stderr if err is None else err
     root = root or store.ROOT
-    if fmt not in FORMATS:
+    try:
+        argv = render_argv(fmt, since, sanitized)
+    except ValueError:
         err.write("isedraf: the report launcher was given no report format\n")
         return USAGE_OR_ENGINE
     try:
         check_store(root)
         with _ReadOnlyLock(root):
-            items = acquire(root, engine_uid if engine_uid is not None else _engine_uid())
+            uid = engine_uid if engine_uid is not None else _engine_uid()
+            items = acquire(root, uid)
             items += acquire_evaluation(root, items)
+            earlier = acquire_earlier(root, items, uid, since)
     # v0.5 H8, P3: 80 columns; reason tokens, identifiers and paths whole.
     except store.Unusable as exc:
         err.write(summary.refusal("STATE_ROOT_UNUSABLE: %s" % exc, NO_REPORT))
@@ -377,12 +525,12 @@ def run(fmt, root=None, err=None, engine_uid=None):
                                   "sudo isedraf audit (it recovers the ledger first)"
                                   if ledger.TORN_TAIL in str(exc) else None))
         return USAGE_OR_ENGINE
-    data = frame.encode(items)
-    if len(data) > FRAME_LIMIT:
+    data = _frame(items, earlier, since)
+    if data is None:
         err.write("isedraf: REPORT_REFUSED: the evidence exceeds %d bytes; no report was "
                   "rendered.\n" % FRAME_LIMIT)
         return USAGE_OR_ENGINE
-    proc = subprocess.Popen(render_argv(fmt), cwd="/", env=dict(engine.ENVIRONMENT),
+    proc = subprocess.Popen(argv, cwd="/", env=dict(engine.ENVIRONMENT),
                             stdin=subprocess.PIPE, close_fds=True, shell=False)
     feed(proc, data)
     return proc.wait()
@@ -399,9 +547,10 @@ _stop = []
 def main(argv):
     for signum in STOP_SIGNALS:
         signal.signal(signum, lambda s, _f: _stop.append(s))
-    if len(argv) != 2 or not ids.ID_RE.match(argv[0] or "") or not argv[0].startswith("RUN-"):
+    form = reportforms.read(argv[1:])
+    if form is None or not ids.ID_RE.match(argv[0] or "") or not argv[0].startswith("RUN-"):
         sys.stderr.write("isedraf: the report launcher takes a run identifier and a format\n")
         return USAGE_OR_ENGINE
-    code = run(argv[1])
+    code = run(form[0], since=form[1], sanitized=form[2])
     signal.pthread_sigmask(signal.SIG_BLOCK, STOP_SIGNALS)
     return INTERRUPTED if _stop else code

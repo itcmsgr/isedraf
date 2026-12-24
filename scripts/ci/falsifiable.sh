@@ -234,6 +234,11 @@ p.write_text(s.replace(old, "echo \"X-Build-Stamp: $(date +%s%N)\" >> \"$DEBROOT
 PYX' \
   'reproducible build gate FAILED|artifacts identical'
 
+inject "D-86 the rights of the builder's files reach the package" \
+  'git add -A >/dev/null 2>&1; git -c user.name=falsifiable -c user.email=falsifiable@invalid commit -qm mutation >/dev/null 2>&1; bash scripts/ci/check_reproducible.sh' \
+  'sed -i "/^umask 022$/d" packaging/build.sh' \
+  'reproducible build gate FAILED'
+
 # PRODUCT-DESCRIPTOR-001 (D-113). "Evidence Bridge" is retired. The mixed states below
 # are the realistic failure: not a wholesale revert, but one surface left behind after a
 # rename — which is precisely what happened before the descriptor was canonicalized.
@@ -999,14 +1004,50 @@ inject "D-90 a LICENSE_REQUIRED framework is bundled anyway" \
 import json, pathlib
 p = pathlib.Path("scripts/ci/framework_sources.json"); d = json.loads(p.read_text())
 d["sources"].append({f: "x" for f in d["policy"]["record_fields"]})
-d["sources"][0]["framework"] = "acme-framework"
-d["sources"][0]["disposition"] = "LICENSE_REQUIRED"
+d["sources"][-1]["framework"] = "acme-framework"
+d["sources"][-1]["disposition"] = "LICENSE_REQUIRED"
 p.write_text(json.dumps(d, indent=2))
 pathlib.Path("frameworks/acme-framework").mkdir(parents=True)
 pathlib.Path("frameworks/acme-framework/pack.json").write_text("{}")
 PYX
 git add -f -A' \
   'does not allow|licensing gate FAILED'
+
+# D-112, OD-08: a REFERENCE_ONLY source admits identifiers only. Each pack below is sound for the
+# loader, so only the rule under test can refuse it.
+inject "D-112 a content pack enters under a source registered REFERENCE_ONLY" \
+  'python3 scripts/ci/check_licensing.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import json, pathlib
+text = dict((k, "x") for k in ("name", "version", "source", "source_url", "mapping_version",
+                               "mapping_date", "scope", "out_of_scope"))
+item = {"item": "1", "host_scope": "x", "out_of_host_scope": "x", "not_covered": "x",
+        "criteria": ["ISE-ACCOUNT-001"], "areas": [], "relationship": "PARTIALLY_SUPPORTS"}
+pack = dict(text, schema_version=1, framework="NIS2-EU", origin="OPEN_AUTHORITY",
+            notice=["x"], items=[item])
+d = pathlib.Path("frameworks/NIS2-EU"); d.mkdir(parents=True, exist_ok=True)
+(d / "pack.json").write_text(json.dumps(pack))
+PYX
+git add -f -A' \
+  'carries content and is registered REFERENCE_ONLY'
+
+inject "D-112 a second file travels with an identifier-only pack" \
+  'python3 scripts/ci/check_licensing.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import json, pathlib
+text = dict((k, "x") for k in ("name", "version", "source", "source_url", "mapping_version",
+                               "mapping_date", "scope", "out_of_scope"))
+item = {"item": "1", "rationale": "x", "confidence_note": "x", "review_status": "PROPOSED",
+        "criteria": ["ISE-ACCOUNT-001"], "areas": [], "relationship": "PARTIALLY_SUPPORTS"}
+pack = dict(text, schema_version=1, kind="REFERENCE_ONLY", framework="NIS2-EU",
+            review_status="PROPOSED", notice=["x"],
+            rights={"provenance": "x", "terms": "x", "unverified": []}, items=[item])
+d = pathlib.Path("frameworks/NIS2-EU"); d.mkdir(parents=True, exist_ok=True)
+(d / "pack.json").write_text(json.dumps(pack))
+(d / "text.json").write_text("{}")
+PYX
+git add -f -A' \
+  'holds more than pack.json'
 
 inject "D-90 private licensing research is committed into the tree" \
   'python3 scripts/ci/check_licensing.py' \
@@ -1068,10 +1109,133 @@ inject "L2-SEC-7 an issue template tells users to use --redact again" \
   'sed -i "s/Output, redacted by hand./Redacted output (--redact)./" .github/ISSUE_TEMPLATE/bug.yml' \
   'redact|repository security gate FAILED'
 
-inject "L2-SEC-8 technical-preview wording returns at general availability" \
+inject "L2-SEC-8 technical-preview wording returns in a front document" \
   'python3 scripts/ci/check_repo_security.py' \
   'printf "\nThis is a technical preview.\n" >> SUPPORT.md' \
-  'technical preview|repository security gate FAILED'
+  'calls the project a technical preview'
+
+inject "L2-SEC-9 a front document says general availability while the project is a Preview" \
+  'python3 scripts/ci/check_repo_security.py' \
+  'printf "\nISEDRAF is at General Availability.\n" >> SUPPORT.md' \
+  'calls the project generally available'
+
+# Workflow hardening (v0.9): each rule, broken once in a workflow that keeps it today.
+inject "L2-SEC-9 an action is pinned without the version it stands for" \
+  'python3 scripts/ci/check_repo_security.py' \
+  'sed -i "0,/ # v4.2.2/s///" .github/workflows/governance.yml' \
+  'not pinned by a full commit SHA with its version'
+
+inject "L2-SEC-10 a container is taken by tag" \
+  'python3 scripts/ci/check_repo_security.py' \
+  'sed -i "s#semgrep/semgrep@sha256:[0-9a-f]* .*#semgrep/semgrep:latest#" .github/workflows/security.yml' \
+  'container semgrep/semgrep:latest is not pinned by digest'
+
+inject "L2-SEC-11 a workflow gains pull_request_target as a list item" \
+  'python3 scripts/ci/check_repo_security.py' \
+  'sed -i "s/^on:$/on: [pull_request_target]\nformer:/" .github/workflows/lint.yml' \
+  'lint.yml: pull_request_target runs untrusted'
+
+inject "L2-SEC-12 the title of a pull request is put into a script" \
+  'python3 scripts/ci/check_repo_security.py' \
+  'sed -i "s/^      - run: make check-lint$/      - run: echo \"\${{ github.event.pull_request.title }}\"/" .github/workflows/lint.yml' \
+  'put into a script as code'
+
+inject "L2-SEC-13 a checkout leaves its token on disk" \
+  'python3 scripts/ci/check_repo_security.py' \
+  'sed -i "/persist-credentials: false/d" .github/workflows/lint.yml' \
+  'leaves the token on disk'
+
+inject "L2-SEC-14 a job loses its time limit" \
+  'python3 scripts/ci/check_repo_security.py' \
+  'sed -i "/timeout-minutes/d" .github/workflows/fuzz.yml' \
+  'has no timeout-minutes'
+
+inject "L2-SEC-15 a download is no longer checked" \
+  'python3 scripts/ci/check_repo_security.py' \
+  'sed -i "/OSV_SHA256.*sha256sum/d" .github/workflows/security.yml' \
+  'download without a checksum'
+
+inject "L2-SEC-16 CI installs a package without its hash" \
+  'python3 scripts/ci/check_repo_security.py' \
+  'sed -i "s/ --require-hashes//" .github/workflows/lint.yml' \
+  'pip install without'
+
+inject "L2-SEC-17 a workflow with the other file ending escapes the rules" \
+  'python3 scripts/ci/check_repo_security.py' \
+  'sed "s/^permissions: {}/permissions: write-all/" .github/workflows/lint.yml > .github/workflows/other.yaml' \
+  'other.yaml: .write-all'
+
+inject "GOV-002 a vulnerability scan that looked up no package is a clean result" \
+  'python3 tests/test_scan_result.py' \
+  'sed -i "s/^    if seen != pins:/    if seen - pins:/" scripts/ci/scan_result.py' \
+  'FAILED|Error'
+
+inject "GOV-002 a static analysis that read no product code counts as a scan" \
+  'python3 tests/test_scan_result.py' \
+  'sed -i "s/^    if not any(p.startswith(.lib.isedraf.*/    if False:/" scripts/ci/scan_result.py' \
+  'FAILED|Error'
+
+# The fuzz test must see each kind of defect it exists for.
+inject "GOV-002 a parser of host text raises on damaged input" \
+  'python3 tests/test_fuzz_smoke.py Smoke' \
+  'sed -i "0,/^    records, anomalies, directives, keys = /s//    text.encode(\"ascii\")\n&/" lib/isedraf/accounts/sources.py' \
+  'UnicodeEncodeError in lib/isedraf/accounts/sources.py:parse_passwd'
+
+inject "STORE-024 one undecodable name costs the run every other section" \
+  'python3 tests/test_fuzz_smoke.py DamagedSources' \
+  'sed -i "s/^        except (canonical.CanonicalError, UnicodeEncodeError):/        except ZeroDivisionError:/" lib/isedraf/audit.py' \
+  'surrogates not allowed|CanonicalError'
+
+inject "STORE-024 a ledger record that does not match its hash is accepted" \
+  'python3 tests/test_fuzz_smoke.py Smoke' \
+  'sed -i "s/^            if _sealed(core)\[2\] != record_hash:/            if False:/" lib/isedraf/ledger.py' \
+  'a changed ledger verified with other records'
+
+inject "EVAL-001 a damaged account source passes the UID 0 criterion" \
+  'python3 tests/test_fuzz_smoke.py DamagedSources' \
+  'python3 - <<PYX
+import pathlib
+p = pathlib.Path("lib/isedraf/accounts/sources.py"); s = p.read_text()
+old = "    records, anomalies, directives, keys = [], [], [], {}\n    malformed = 0\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, old + "    if \"?\" in text:\n        text = \"root:x:0:0:root:/root:/bin/bash\"\n", 1))
+PYX' \
+  'FAILED'
+
+inject "EXEC-016 the launcher searches more than its own package" \
+  'python3 tests/test_launcher_environment.py' \
+  'sed -i "s|sys.path = .p for p in sys.path if p.; ||" bin/isedraf' \
+  'planted code was run'
+
+inject "EXEC-016 the launcher starts an interpreter without a safe path" \
+  'python3 tests/test_launcher_environment.py' \
+  'sed -i "s|^PYTHONSAFEPATH=1$|PYTHONSAFEPATH=|" bin/isedraf' \
+  'started without a safe path'
+
+inject "EXEC-016 the launcher looks for programs in a relative entry of PATH" \
+  'python3 tests/test_launcher_environment.py' \
+  'sed -i "s|case \"\$dir\" in /\*) dirs|case \"\$dir\" in *) dirs|" bin/isedraf' \
+  'planted code was run'
+
+inject "EXEC-016 the launcher follows a relative path to an interpreter" \
+  'python3 tests/test_launcher_environment.py' \
+  'sed -i "s|^        \*/\*) echo|        :*) echo|" bin/isedraf' \
+  'planted code was run'
+
+inject "EXEC-016 the launcher accepts a path that splits the module path" \
+  'python3 tests/test_launcher_environment.py' \
+  'sed -i "s|^    \*:\*) echo|    *::*) echo|" bin/isedraf' \
+  'planted code was run'
+
+inject "AUTH-021 a creation time of any form is promoted into the system store" \
+  'python3 tests/test_launcher_store.py' \
+  'sed -i "s#if not isinstance(created_at, str) or not ids.TS_RE.match(created_at):#if False:#" lib/isedraf/launcher/store.py' \
+  'test_a_creation_time_of_another_form_is_refused_before_the_commit'
+
+inject "AUTH-027 the clean-up stops at a closed directory" \
+  'python3 tests/test_launcher_store.py' \
+  'sed -i "s#os.chmod(name, 0o700)#pass#" lib/isedraf/launcher/engine.py' \
+  'the staging was not emptied'
 
 # The release export is the only route to a public release. It broke for a week when exported
 # documents began citing files the export removes; `make check` now runs it on every commit.
@@ -1091,10 +1255,45 @@ inject "L2-DCO-2 the DCO check accepts a commit with no sign-off" \
   'sed -i "s/        if not ok:/        if False:/" scripts/ci/check_dco.py' \
   'DCO self-test'
 
-inject "D-88 the README status badge still says technical preview at general availability" \
+inject "D-88 the README status badge says general availability while the registry says PREVIEW" \
   'python3 scripts/ci/check_public_claims.py' \
-  'sed -i "s|badge/status-general%20availability-green|badge/status-technical%20preview-orange|" README.md' \
-  'status badge says|public claims gate FAILED'
+  'sed -i "s|badge/status-preview-|badge/status-general%20availability-|" README.md' \
+  'status badge says'
+
+inject "D-88 the README status badge says technical preview while the registry says PREVIEW" \
+  'python3 scripts/ci/check_public_claims.py' \
+  'sed -i "s|badge/status-preview-|badge/status-technical%20preview-|" README.md' \
+  'status badge says'
+
+inject "D-88 the README Python badge promises an older interpreter than the runtime floor" \
+  'python3 scripts/ci/check_public_claims.py' \
+  'sed -i "s|badge/python-3.6%2B-|badge/python-3.4%2B-|" README.md' \
+  'Python badge says'
+
+inject "D-88 the README gives the public release the criteria of the next version" \
+  'python3 scripts/ci/check_public_claims.py' \
+  'sed -i -E "/Latest public release:/s/[0-9]+ native criteria/99 native criteria/" README.md' \
+  'counts 99 native criteria'
+
+inject "D-89 llms.txt and AI.txt differ" \
+  'python3 scripts/docs/ai_context.py check' \
+  'printf "\nOne more line.\n" >> AI.txt' \
+  'llms.txt and AI.txt differ'
+
+inject "D-89 llms.txt and AI.txt describe an older version" \
+  'python3 scripts/docs/ai_context.py check' \
+  'sed -i -E "s/^(This file describes ISEDRAF )[^,]+,/\10.7.0,/" llms.txt AI.txt' \
+  'describe version 0.7.0'
+
+inject "D-88 a picture of the report is not the registered one" \
+  'python3 scripts/docs/report_gallery.py check' \
+  'cp docs/assets/gallery/knowledge-centre.png docs/assets/gallery/management-overview.png' \
+  'management-overview.png is not the picture that was registered'
+
+inject "D-88 the pictures of the report show another version than the release" \
+  'python3 scripts/docs/report_gallery.py check' \
+  'printf "9.9.9\n" > VERSION' \
+  'take them again'
 
 inject "D-90 the README tells a public reader the project is private" \
   'python3 scripts/ci/check_public_claims.py' \
@@ -1217,6 +1416,138 @@ inject "ISE-STORAGE-002 nosuid is accepted in place of nodev" \
   'sed -i "s|    if \"nodev\" in options:|    if \"nodev\" in options or \"nosuid\" in options:|" lib/isedraf/evaluate/criteria.py' \
   'FAILED|Error'
 
+# D-138: the audit subsystem criteria.
+inject "ISE-LOG-001 auditing that is off passes" \
+  'python3 tests/test_criteria_log.py' \
+  'sed -i "s|    if value == 0:|    if value == 9:|" lib/isedraf/evaluate/criteria.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-002 rules that could not be compared with certainty pass" \
+  'python3 tests/test_criteria_log.py' \
+  'sed -i "s|    if result in (\"NOT_TESTED\", \"NOT_ESTABLISHED\"):|    if result == \"NOT_TESTED\":|" lib/isedraf/evaluate/criteria.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-004 a missing audit daemon is not a failure" \
+  'python3 tests/test_criteria_log.py' \
+  'sed -i "s|    if pid == 0:|    if pid < 0:|" lib/isedraf/evaluate/criteria.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-005 a loss counter of 0 passes while auditing is off" \
+  'python3 tests/test_criteria_log.py' \
+  'sed -i "s|    if enabled == 0:|    if enabled == 9:|" lib/isedraf/evaluate/criteria.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG evidence that was not collected is judged" \
+  'python3 tests/test_criteria_log.py' \
+  'sed -i "s|    if status != COLLECTED:\$|    if status == \"NEVER\":|" lib/isedraf/evaluate/criteria.py' \
+  'FAILED|Error'
+
+# v0.9: one case for each new criterion, and one for the first page of the report.
+inject "ISE-SSH-006 a user environment that is allowed is not a failure" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|        return _ssh(\"FAIL\", \"USER_ENVIRONMENT_YES\"|        return _ssh(\"PASS\", \"USER_ENVIRONMENT_YES\"|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-SSH-007 no login time limit passes" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|    if int(value) == 0:|    if int(value) < 0:|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-SSH-008 a level that hides logins passes" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|^QUIET_LEVELS = .*|QUIET_LEVELS = (\"SILENT\", \"QUIET\", \"FATAL\")|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-SSH-009 password login becomes a failure" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|        return _ssh(\"MANUAL_REVIEW\", \"PASSWORD_METHOD_YES\"|        return _ssh(\"FAIL\", \"PASSWORD_METHOD_YES\"|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-SSH-010 an unknown cipher name passes" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|    unknown = \[n for n in names if n not in table\[\"weak\"\] + table\[\"review\"\] + table\[\"known\"\]\]|    unknown = []|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-SSH-011 an MD5 algorithm is not weak" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|    \"weak\": (\"hmac-md5\", |    \"weak\": (|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-SSH-012 the 1024-bit group is not weak" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|    \"weak\": (\"diffie-hellman-group1-sha1\",),|    \"weak\": (),|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-AUTH-002 a lockout module outside the SSH stack counts" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|            if r.get(\"service\") != current:|            if False:|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-AUTH-003 a missing quality module becomes a failure" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|    return (\"MANUAL_REVIEW\", code + \"_NOT_DECLARED\"|    return (\"FAIL\", code + \"_NOT_DECLARED\"|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-AUTH-004 a mask that leaves files writable by everyone passes" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|    if not mask & 0o002:|    if mask < 0:|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-PRIV-003 an exclusion beside ALL is believed" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|        if grants:|        if grants and False:|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-PRIV-004 the first use_pty setting wins" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|    last = max(found,|    last = min(found,|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-STORAGE-003 nodev is accepted in place of nosuid" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|_mount_rule(\"/tmp\", \"nosuid\")|_mount_rule(\"/tmp\", \"nodev\")|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-STORAGE-004 nosuid is accepted in place of nodev" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|_mount_rule(\"/tmp\", \"nodev\")|_mount_rule(\"/tmp\", \"nosuid\")|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-STORAGE-005 nodev is accepted in place of nosuid" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|_mount_rule(\"/var/tmp\", \"nosuid\")|_mount_rule(\"/var/tmp\", \"nodev\")|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-STORAGE-006 nosuid is accepted in place of nodev" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|_mount_rule(\"/var/tmp\", \"nodev\")|_mount_rule(\"/var/tmp\", \"nosuid\")|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-ACCOUNT-007 a primary group without a name passes" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|        if gid not in gids:|        if False:|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-ACCOUNT-008 a member without an account passes" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|        missing = \[m for m in members if m not in names\]|        missing = []|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-TIME-001 a clock that is not synchronized passes" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|    if answer == \"REPORTED_SYNCHRONIZED\":|    if answer != \"NOT_ESTABLISHED\":|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-006 a full log disk that is ignored passes" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s|    if action == \"IGNORE\":|    if action == \"NEVER\":|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "Overview: a run with an uncollected area reads COMPLETE" \
+  'python3 tests/test_report_overview.py' \
+  'sed -i "s|    return COMPLETE if all(|    return COMPLETE if True or all(|" lib/isedraf/report/overview.py' \
+  'FAILED|Error'
+
 inject "ISE-ACCOUNT-006 a literal -1 is compared as a number" \
   'python3 tests/test_criteria_d134.py' \
   'sed -i "s|    if value == NO_LIMIT_SENTINEL:|    if False:|" lib/isedraf/evaluate/criteria.py' \
@@ -1266,12 +1597,12 @@ inject "Runtime provenance: the Full Audit launcher refuses method/runtime.json"
 
 inject "PAM a bracketed control is collapsed to a single token" \
   'python3 tests/test_pam_adversarial.py' \
-  'sed -i "s|        return model.BRACKETED, actions, text\[close + 1:\].strip(), True|        return model.BRACKETED, None, text[close + 1:].strip(), True|" lib/isedraf/pam/sources.py' \
+  'sed -i "s|        return model.BRACKETED, actions, text\[close + 1:\].strip(textbytes.SPACES), True|        return model.BRACKETED, None, text[close + 1:].strip(textbytes.SPACES), True|" lib/isedraf/pam/sources.py' \
   'FAILED|Error'
 
 inject "PAM a numeric jump is stringified, losing the distinction from a named action" \
   'python3 tests/test_pam_adversarial.py' \
-  'sed -i "s|                            \"action\": int(action) if action.lstrip(\"-\").isdigit()|                            \"action\": action if action.lstrip(\"-\").isdigit()|" lib/isedraf/pam/sources.py' \
+  'sed -i "s|                            \"action\": action if jump is None else jump})|                            \"action\": action})|" lib/isedraf/pam/sources.py' \
   'FAILED|Error'
 
 inject "PAM a service target containing path separators is joined instead of refused" \
@@ -1304,7 +1635,7 @@ inject "SSH an absolute Include escapes the collection root to the live host" \
 
 inject "SSH a hash inside a value is treated as an inline comment" \
   'python3 tests/test_ssh_adversarial.py' \
-  'sed -i "s|    keyword, value = match.group(1), match.group(2).strip()|    keyword, value = match.group(1), match.group(2).split(\"#\")[0].strip()|" lib/isedraf/ssh/sources.py' \
+  'sed -i "s|    keyword, value = match.group(1), match.group(2).strip(_BLANKS)|    keyword, value = match.group(1), match.group(2).split(\"#\")[0].strip(_BLANKS)|" lib/isedraf/ssh/sources.py' \
   'FAILED|Error'
 
 inject "SSH only the first of two duplicate directives is recorded" \
@@ -1684,7 +2015,7 @@ inject "S5 entries collected before a failure are discarded" \
 # belongs to metadata it was not collected with is the second.
 inject "S4 a symlink is followed and the target reported as the requested object" \
   'python3 tests/test_shared_filemeta.py' \
-  'sed -i "s|        info = os.lstat(path)|        info = os.stat(path)|" lib/isedraf/shared/filemeta.py' \
+  'sed -i "s|        info = os.lstat(hostio.os_path(path))|        info = os.stat(hostio.os_path(path))|" lib/isedraf/shared/filemeta.py' \
   'FAILED|Error'
 
 inject "S4 metadata is discarded when the content digest cannot be collected" \
@@ -1901,7 +2232,7 @@ inject "HARD-F10 a FIFO is read instead of refused" \
 
 inject "HARD-N4 an incomplete inventory read no longer makes the subdomain PARTIAL" \
   'python3 tests/test_inventory.py' \
-  'sed -i "s|        if not outcome.ok and outcome.detail in (TRUNCATED, IO_ERROR, PERMISSION_DENIED):|        if False:|" lib/isedraf/inventory/collectors.py' \
+  'sed -i "s|        if not outcome.ok and outcome.detail in (TRUNCATED, IO_ERROR, PERMISSION_DENIED,|        if False and outcome.detail in (TRUNCATED, IO_ERROR, PERMISSION_DENIED,|" lib/isedraf/inventory/collectors.py' \
   'FAILED|Error'
 
 inject "HARD-N6 orphans of undecodable groups are deduplicated on the decoded name" \
@@ -1959,7 +2290,7 @@ inject "HARD-R4-2 a malformed account record keeps its text in STATE" \
 
 inject "HARD-R4-3 an unreadable inventory source reads as absence again" \
   'python3 tests/test_inventory.py' \
-  'sed -i "s|outcome.detail in (TRUNCATED, IO_ERROR, PERMISSION_DENIED):|outcome.detail in (TRUNCATED, IO_ERROR):|" lib/isedraf/inventory/collectors.py' \
+  'sed -i "s|outcome.detail in (TRUNCATED, IO_ERROR, PERMISSION_DENIED,|outcome.detail in (TRUNCATED, IO_ERROR,|" lib/isedraf/inventory/collectors.py' \
   'FAILED|Error'
 
 # Batch 3 NSS and hostname lane (NSS_HOSTNAME_LANE_CONTRACT.md). One mutation per
@@ -2240,7 +2571,7 @@ inject "GA-AUDIT-3 a collector exception text is recorded in its section" \
 
 inject "GA-AUDIT-4 a partial audit run is reported COMPLETE" \
   'python3 tests/test_audit.py' \
-  'sed -i "s|    statuses += \[s.get(\"collection_status\") for s in (audit_sections or {}).values()\]|    statuses += []|" lib/isedraf/report/model.py' \
+  'sed -i "s|    statuses += \[completeness_status(n, s) for n, s in (audit_sections or {}).items()\]|    statuses += []|" lib/isedraf/report/model.py' \
   'FAILED|Error'
 
 # D-116 (STORE-026/027): the user-mode production store.
@@ -2272,7 +2603,7 @@ inject "GA-HTML-1 the HTML report stops escaping host values" \
 
 inject "GA-HTML-2 the unprivileged banner no longer says NOT_TESTED is not a pass" \
   'python3 tests/test_report_html.py' \
-  'sed -i "s|NOT_TESTED does not mean those controls passed; it means they were not |observed |" lib/isedraf/report/render.py' \
+  'sed -i "s|NOT_TESTED does not mean those controls passed; it means they were not |observed |" lib/isedraf/report/layout.py' \
   'FAILED|Error'
 
 # GA lifecycle proof: the package version and the evidence's engine_version agree.
@@ -2823,7 +3154,7 @@ inject "P4 a nonzero exit counts as a completed operation" \
   'python3 - <<PYX
 import pathlib
 p = pathlib.Path("lib/isedraf/supervisor/perform.py"); s = p.read_text()
-old = "    if proc.returncode != 0:\n"
+old = "    if returncode != 0:\n"
 assert old in s, "mutation anchor miss"
 p.write_text(s.replace(old, "    if False:\n", 1))
 PYX' \
@@ -3501,7 +3832,7 @@ inject "F1 the privilege line shows the store class again" \
   'python3 tests/test_report_truth.py' \
   'python3 - <<PYX
 import pathlib
-p = pathlib.Path("lib/isedraf/report/render.py"); s = p.read_text()
+p = pathlib.Path("lib/isedraf/report/views.py"); s = p.read_text()
 old = "    level = (\"FULL_AUDIT\" if ident.get(\"run_mode\") == \"FULL_AUDIT\"\n"
 assert old in s, "mutation anchor miss"
 p.write_text(s.replace(old, "    level = (ident.get(\"state_root_class\") if ident.get(\"run_mode\") == \"FULL_AUDIT\"\n", 1))
@@ -3512,7 +3843,7 @@ inject "F2 the Markdown report drops the SSH dimensions" \
   'python3 tests/test_report_truth.py' \
   'python3 - <<PYX
 import pathlib
-p = pathlib.Path("lib/isedraf/report/render.py"); s = p.read_text()
+p = pathlib.Path("lib/isedraf/report/layout.py"); s = p.read_text()
 old = "            for label, status, detail in s.get(\"dimensions\") or []:\n"
 assert old in s, "mutation anchor miss"
 p.write_text(s.replace(old, "            for label, status, detail in []:\n", 1))
@@ -3674,7 +4005,7 @@ inject "AUTH-032 the verification scope is not stated" \
   'python3 - <<PYX
 import pathlib
 p = pathlib.Path("lib/isedraf/launcher/renderer.py"); s = p.read_text()
-old = "        model_obj[\"identity_evidence\"][\"verification\"][\"scope\"] = SCOPE\n"
+old = "        model_obj[\"identity_evidence\"][\"verification\"][\"scope\"] = scope(earlier)\n"
 assert old in s, "mutation anchor miss"
 p.write_text(s.replace(old, "", 1))
 PYX' \
@@ -3684,7 +4015,7 @@ inject "AUTH-032 report --save is admitted under root" \
   'python3 tests/test_launcher_route.py' \
   'python3 - <<PYX
 import pathlib
-p = pathlib.Path("lib/isedraf/launcher/outer.py"); s = p.read_text()
+p = pathlib.Path("lib/isedraf/launcher/reportforms.py"); s = p.read_text()
 old = "(\"report\", \"--html\"): \"html\"}"
 assert old in s, "mutation anchor miss"
 p.write_text(s.replace(old, "(\"report\", \"--html\"): \"html\", (\"report\", \"--save\"): \"markdown\"}", 1))
@@ -3699,6 +4030,28 @@ p = pathlib.Path("lib/isedraf/launcher/outer.py"); s = p.read_text()
 old = "REPORT_PROPERTIES = tuple(p for p in PROPERTIES if not p.startswith(\"ReadWritePaths=\"))"
 assert old in s, "mutation anchor miss"
 p.write_text(s.replace(old, "REPORT_PROPERTIES = PROPERTIES", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 a framework named by the operator is admitted under root (D-65)" \
+  'python3 tests/test_launcher_route.py' \
+  'python3 - <<PYX
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/outer.py"); s = p.read_text()
+old = "reportforms.admitted(argv) is None"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "reportforms.admitted(argv[:2]) is None", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 a framework report without a pack is rendered as a plain one (D-65)" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<PYX
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/renderer.py"); s = p.read_text()
+old = "reportunit.NO_REPORT, \"sudo isedraf report\"))\n            return USAGE_OR_ENGINE\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "reportunit.NO_REPORT, \"sudo isedraf report\"))\n", 1))
 PYX' \
   'FAILED|Error'
 
@@ -3855,9 +4208,9 @@ inject "AUTH-031 the report stops saying Match is not resolved" \
   'python3 - <<PYX
 import pathlib
 p = pathlib.Path("lib/isedraf/report/sections.py"); s = p.read_text()
-old = "\"hostname\": _hostname, \"ssh\": _ssh, \"time\": _time}"
+old = "\"hostname\": _hostname, \"ssh\": _ssh, \"time\": _time,"
 assert old in s, "mutation anchor miss"
-p.write_text(s.replace(old, "\"hostname\": _hostname, \"time\": _time}", 1))
+p.write_text(s.replace(old, "\"hostname\": _hostname, \"time\": _time,", 1))
 PYX' \
   'FAILED|Error'
 
@@ -4004,7 +4357,7 @@ inject "IQ-055 mounts and mountinfo that disagree still lend a device" \
   'python3 - <<PYX
 import pathlib
 p = pathlib.Path("lib/isedraf/inventory/collectors.py"); s = p.read_text()
-old = "    if [l.split()[1] if len(l.split()) > 1 else None for l in mounts] != points:\n"
+old = "    if [(textbytes.words(line, blanks=\" \") + [None, None])[1] for line in mounts] != points:\n"
 assert old in s, "mutation anchor miss"
 p.write_text(s.replace(old, "    if False:\n", 1))
 PYX' \
@@ -4272,7 +4625,7 @@ inject "AK the containment check refuses everything at the production root" \
   'python3 - <<PYX
 import pathlib
 p = pathlib.Path("lib/isedraf/authorizedkeys/acquire.py"); s = p.read_text()
-old = "    return hostpath.contains(os.path.realpath(root), os.path.realpath(path))\n"
+old = "    return hostpath.contains(hostio.resolved(root), hostio.resolved(path))\n"
 assert old in s, "mutation anchor miss"
 new = ("    _b = os.path.realpath(root)\n"
        "    return os.path.realpath(path).startswith(_b + os.sep)\n")
@@ -4285,7 +4638,7 @@ inject "AK a symlinked home escapes the collection root at open() time" \
   'python3 - <<PYX
 import pathlib
 p = pathlib.Path("lib/isedraf/authorizedkeys/acquire.py"); s = p.read_text()
-old = "    return hostpath.contains(os.path.realpath(root), os.path.realpath(path))\n"
+old = "    return hostpath.contains(hostio.resolved(root), hostio.resolved(path))\n"
 assert old in s, "mutation anchor miss"
 p.write_text(s.replace(old, "    return True\n"))
 PYX' \
@@ -4653,7 +5006,7 @@ inject "C-01 a document names a repository file that does not exist" \
 
 inject "D-88 a third-party action is pinned to a mutable tag" \
   'python3 scripts/ci/check_docs_truth.py' \
-  'sed -i "s|actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065|actions/setup-python@v5|" .github/workflows/governance.yml' \
+  'sed -i "s|actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0|actions/setup-python@v5|" .github/workflows/governance.yml' \
   'MUTABLE_ACTION_PIN'
 
 inject "D-88 a document quotes a stale corpus digest as authoritative" \
@@ -4734,9 +5087,9 @@ inject "report assessment metadata leaks into evidence" \
   'python3 - <<'"'"'PYX'"'"'
 import pathlib
 p = pathlib.Path("lib/isedraf/report/model.py"); s = p.read_text()
-old = "    identity = identity_evidence(root)"
+old = "    art = inventory_artifact or run_inventory_artifact(inventory, identity)"
 assert old in s, "mutation anchor miss"
-p.write_text(s.replace(old, old + "\n    if assessment:\n        identity[\"prepared_for\"] = assessment.get(\"customer\")"))
+p.write_text(s.replace(old, "    if assessment:\n        identity[\"prepared_for\"] = assessment.get(\"customer\")\n" + old))
 PYX' \
   'identity_evidence|AssertionError'
 
@@ -4772,9 +5125,9 @@ inject "D-12 production code uses an API newer than the runtime floor" \
   'python3 - <<'"'"'PYX'"'"'
 import pathlib
 p = pathlib.Path("lib/isedraf/verify.py"); s = p.read_text()
-old = "import json\nimport os"
+old = "\nimport os\n"
 assert old in s, "mutation anchor miss"
-p.write_text(s.replace(old, "import json\nimport os\nimport subprocess\n\n\ndef _probe():\n    return subprocess.run([\"true\"], capture_output=True)\n"))
+p.write_text(s.replace(old, "\nimport os\nimport subprocess\n\n\ndef _probe():\n    return subprocess.run([\"true\"], capture_output=True)\n"))
 PYX' \
   'capture_output.*requires Python 3.7'
 
@@ -5143,9 +5496,9 @@ inject "D-127 a baseline that does not verify exits 64, not 5" \
   'python3 - <<'"'"'PYX'"'"'
 import pathlib
 p = pathlib.Path("lib/isedraf/cli.py"); s = p.read_text()
-old = "err.write(\"isedraf: baseline integrity failure, nothing was written: %s\\n\" % exc)\n        return TOOL_INTEGRITY_FAILURE\n    except stateroot.StateRootError as exc:\n        err.write(\"isedraf: %s\\n\" % exc)\n        return STATE_ROOT_UNUSABLE\n    except Exception as exc:                          # pragma: no cover - engine failure\n        err.write(\"isedraf: engine error: %s\\n\" % exc)\n        return USAGE_OR_ENGINE\n    out.write(summary.header(\"isedraf evaluate\""
+old = "err.write(visible(\"isedraf: baseline integrity failure, nothing was written: %s\\n\" % exc))\n        return TOOL_INTEGRITY_FAILURE\n    except stateroot.StateRootError as exc:\n        err.write(visible(\"isedraf: %s\\n\" % exc))\n        return STATE_ROOT_UNUSABLE\n    except Exception as exc:                          # pragma: no cover - engine failure\n        err.write(visible(\"isedraf: engine error: %s\\n\" % exc))\n        return USAGE_OR_ENGINE\n    progress.end()\n    evaluated ="
 assert old in s, "mutation anchor miss"
-p.write_text(s.replace(old, "err.write(\"isedraf: baseline integrity failure, nothing was written: %s\\n\" % exc)\n        return USAGE_OR_ENGINE\n    except stateroot.StateRootError as exc:\n        err.write(\"isedraf: %s\\n\" % exc)\n        return STATE_ROOT_UNUSABLE\n    except Exception as exc:                          # pragma: no cover - engine failure\n        err.write(\"isedraf: engine error: %s\\n\" % exc)\n        return USAGE_OR_ENGINE\n    out.write(summary.header(\"isedraf evaluate\"", 1))
+p.write_text(s.replace(old, "err.write(visible(\"isedraf: baseline integrity failure, nothing was written: %s\\n\" % exc))\n        return USAGE_OR_ENGINE\n    except stateroot.StateRootError as exc:\n        err.write(visible(\"isedraf: %s\\n\" % exc))\n        return STATE_ROOT_UNUSABLE\n    except Exception as exc:                          # pragma: no cover - engine failure\n        err.write(visible(\"isedraf: engine error: %s\\n\" % exc))\n        return USAGE_OR_ENGINE\n    progress.end()\n    evaluated =", 1))
 PYX' \
   'FAILED|Error'
 
@@ -5279,9 +5632,9 @@ inject "D-129 the command table claims a sudo form the root route does not admit
   'python3 - <<'"'"'PYX'"'"'
 import pathlib
 p = pathlib.Path("lib/isedraf/commands.py"); s = p.read_text()
-old = "\"exit_notes\": {0: \"the criterion was explained\"},\n        \"sudo_forms\": (),"
+old = "\"exit_notes\": {0: \"the criterion was explained, or the packs were listed (none too)\"},\n        \"sudo_forms\": (),"
 assert old in s, "mutation anchor miss"
-p.write_text(s.replace(old, "\"exit_notes\": {0: \"the criterion was explained\"},\n        \"sudo_forms\": ((\"explain\",),),", 1))
+p.write_text(s.replace(old, "\"exit_notes\": {0: \"the criterion was explained, or the packs were listed (none too)\"},\n        \"sudo_forms\": ((\"explain\",),),", 1))
 PYX' \
   'FAIL'
 
@@ -5329,7 +5682,7 @@ inject "D-129 the launcher fallback refusal drifts from the root route" \
 # --- D-129 (v0.5 P2): the audit summary ----------------------------------------------------
 inject "D-129 the audit summary leaves out an area that was not collected" \
   'python3 tests/test_summary.py' \
-  'sed -i "s|               if (sections.get(n) or {}).get(\"collection_status\") != COLLECTED\]|               if (sections.get(n) or {}).get(\"collection_status\") == ERROR]|" lib/isedraf/summary.py' \
+  'sed -i "s|               and completeness_status(n, sections.get(n)) != COLLECTED\]|               and completeness_status(n, sections.get(n)) == ERROR]|" lib/isedraf/summary.py' \
   'FAILED|Error'
 
 inject "D-129 the audit summary sends every incomplete area to Full Audit" \
@@ -5501,6 +5854,1095 @@ old = "tf.extractall(str(target), members=safe_members(tf))"
 assert old in s, "mutation anchor miss"
 p.write_text(s.replace(old, "tf.extractall(str(target))", 1))
 PYX' \
+  'FAILED|Error'
+
+# --- NORM-034, NORM-035 (v0.8 lane A): one strict JSON reader for every evidence read -------
+inject "NORM-034 the strict reader keeps the last of two duplicate keys" \
+  'python3 tests/test_strictjson.py' \
+  'sed -i "s|        if key in out:|        if False:|" lib/isedraf/strictjson.py' \
+  'FAILED|Error'
+
+inject "NORM-034 the strict reader accepts NaN and Infinity" \
+  'python3 tests/test_strictjson.py' \
+  'sed -i "s|    decoder = json.JSONDecoder(object_pairs_hook=_pairs, parse_constant=_constant,|    decoder = json.JSONDecoder(object_pairs_hook=_pairs, parse_constant=float,|" lib/isedraf/strictjson.py' \
+  'FAILED|Error'
+
+inject "NORM-034 the strict reader accepts floats in canonical evidence" \
+  'python3 tests/test_strictjson.py' \
+  'sed -i "s|parse_float=_finite_float if allow_floats else _refuse_float,|parse_float=_finite_float,|" lib/isedraf/strictjson.py' \
+  'FAILED|Error'
+
+inject "NORM-035 the strict reader accepts data after the value" \
+  'python3 tests/test_strictjson.py' \
+  'sed -i "s|    if text\[end:\].strip(_WHITESPACE):|    if False:|" lib/isedraf/strictjson.py' \
+  'FAILED|Error'
+
+inject "EVAL-003 evaluate reads a section with the permissive reader" \
+  'python3 tests/test_strictjson.py' \
+  'sed -i -e "s|section = strictjson.loads(data\[path\], expect=None)|section = __import__(\"json\").loads(data[path].decode(\"utf-8\"))|" -e "s|strictjson.loads(data\[needs\[0\]\], expect=None)|__import__(\"json\").loads(data[needs[0]].decode(\"utf-8\"))|" lib/isedraf/evaluate/run.py' \
+  'FAILED|Error'
+
+inject "STORE-024 a ledger record is read with the permissive reader" \
+  'python3 tests/test_strictjson.py' \
+  'sed -i "s|                row = strictjson.loads(line, expect=None)|                row = __import__(\"json\").loads(line.decode(\"utf-8\"))|" lib/isedraf/ledger.py' \
+  'FAILED|Error'
+
+inject "SNAP-020 the snapshot manifest is read with the permissive reader" \
+  'python3 tests/test_strictjson.py' \
+  'sed -i "s|        envelope = strictjson.loads(raw)$|        envelope = __import__(\"json\").loads(raw)|" lib/isedraf/verify.py' \
+  'FAILED|Error'
+
+# --- v0.8 lane C: the audit subsystem section, declared level (owner GO 2026-12-20) ----------
+inject "AUDITSYS an unread rule source is answered as no lock (REC-003)" \
+  'python3 tests/test_auditsys.py' \
+  'sed -i "0,/    if unread:/s//    if False:/" lib/isedraf/auditsys/answers.py' \
+  'FAILED|Error'
+
+inject "AUDITSYS rule order is discarded by the parser (C-4)" \
+  'python3 tests/test_auditsys.py' \
+  'sed -i "s|    return \[(number, parse_rule_line(line)) for number, line in _lines(text)|    return sorted([(0, parse_rule_line(line)) for number, line in _lines(text)|; s|            if not _comment_or_blank(line)\]|            if not _comment_or_blank(line)], key=lambda x: x[1][\"normalized\"])|" lib/isedraf/auditsys/sources.py' \
+  'FAILED|Error'
+
+inject "AUDITSYS raw rule text is hashed as state (C-4, SCOPE-045)" \
+  'python3 tests/test_auditsys.py' \
+  'sed -i "s|\"rule.line\": PROVENANCE, \"rule.raw\": OBSERVATION,|\"rule.line\": PROVENANCE, \"rule.raw\": STATE,|" lib/isedraf/auditsys/model.py' \
+  'FAILED|Error'
+
+inject "AUDITSYS a never rule is not marked as suppressing records" \
+  'python3 tests/test_auditsys.py' \
+  'sed -i "s|            record\[\"exclusion\"\] = first != \"-d\" and (action == \"never\" or which == \"exclude\")|            record[\"exclusion\"] = first != \"-d\" and which == \"exclude\"|" lib/isedraf/auditsys/sources.py' \
+  'FAILED|Error'
+
+inject "AUDITSYS the coverage section changes the Standard Audit exit code (OD-V08-AU-11)" \
+  'python3 tests/test_auditsys.py' \
+  'sed -i "s|    if name in COVERAGE_ONLY_SECTIONS and isinstance(evidence, dict):|    if False:|" lib/isedraf/status.py' \
+  'FAILED|Error'
+
+inject "AUDITSYS a writer that omits sections/auditsys.json verifies (D-115)" \
+  'python3 tests/test_auditsys.py' \
+  'sed -i "s|    if (audit_run and auditsys_section not in seen|    if (False and auditsys_section not in seen|" lib/isedraf/verify.py' \
+  'FAILED|Error'
+
+# The report model names the owner froze on 2026-12-22.
+inject "a frozen personal data field of the report model is reclassified" \
+  'python3 tests/test_report_model_freeze.py' \
+  'sed -i "s|(\"target.fqdn\", FQDN)|(\"target.fqdn\", FREE_TEXT)|" lib/isedraf/report/personal.py' \
+  'FAILED|Error'
+
+# --- v0.8 lane merge: D1 (page 3 reads the audit subsystem section), D2, D3 ------------------
+inject "D-135 Audit & Visibility ignores the levels the audit subsystem section recorded (D1)" \
+  'python3 tests/test_report_model_v2.py' \
+  'sed -i "s|^        if status in AREA_STATUSES:|        if False:|" lib/isedraf/report/views.py' \
+  'FAILED|Error'
+
+inject "AUDITSYS joined reasons keep each full stop before the separator (D2)" \
+  'python3 tests/test_auditsys.py' \
+  'sed -i "s|^    while text.endswith(\".\") or text.endswith(\";\") or text.endswith(\",\"):|    while False:|" lib/isedraf/shared/text.py' \
+  'FAILED|Error'
+
+inject "REPORT a reason that ends a sentence is ended a second time (D6)" \
+  'python3 tests/test_report_pages.py' \
+  'sed -i "s|^    text = clause(text)$|    return text + \".\"|" lib/isedraf/shared/text.py' \
+  'FAILED|Error'
+
+inject "AUDITSYS an unread configuration is compared as NOT_APPLICABLE (D3)" \
+  'python3 tests/test_auditsys.py' \
+  'sed -i "s|^    if not examined or not rule_sets:|    if False:|" lib/isedraf/auditsys/acquire.py' \
+  'FAILED|Error'
+
+inject "LOGINPOLICY a source reason names the path and not what happened to it (D7)" \
+  'python3 tests/test_loginpolicy.py' \
+  'sed -i "s|(\"%s: %s does not exist.\" % (outcome.reason, path)|(\"%s: %s\" % (outcome.reason, path)|" lib/isedraf/loginpolicy/acquire.py' \
+  'FAILED|Error'
+
+inject "REPORT an image is embedded without being checked (OD-V08-13)" \
+  'python3 tests/test_report_logo.py' \
+  'sed -i "s|return PREFIX + encode(checked(png))|return PREFIX + encode(png)|" lib/isedraf/report/logo.py' \
+  'FAILED|Error'
+
+inject "LOGINPOLICY an absent fixed file supports no absence claim (OD-V08-9)" \
+  'python3 tests/test_loginpolicy.py' \
+  'sed -i "s/if status == result.COLLECTED or absent/if status == result.COLLECTED/" lib/isedraf/loginpolicy/acquire.py' \
+  'FAILED|Error'
+
+inject "REPORT a section that was not collected leaves the limitations (OD-V08-10)" \
+  'python3 tests/test_evidence_limits.py' \
+  'sed -i "s/== \"NOT_REPORTED\" and section.get(\"collection_status\") == \"COLLECTED\"/== \"NOT_REPORTED\"/" lib/isedraf/report/views.py' \
+  'FAILED|Error'
+
+inject "REPORT a reading level that hides the named page shows the Overview" \
+  'python3 tests/test_report_scenarios.py' \
+  'sed -i "s|^        for lid in away:|        for lid in []:|" lib/isedraf/report/render.py' \
+  'FAILED|Error'
+
+inject "REPORT a count nobody could make is not zero (NORM-034)" \
+  'python3 tests/test_report_scenarios.py' \
+  'sed -i "s|len(keys) if keys or sure else None|len(keys)|" lib/isedraf/report/views.py' \
+  'FAILED|Error'
+
+inject "REPORT an unevaluated criterion shows no expected state (CMP-001)" \
+  'python3 tests/test_report_scenarios.py' \
+  'sed -i "s|    if result not in (\"FAIL\", \"MANUAL_REVIEW\"):|    if False:|" lib/isedraf/report/views.py' \
+  'FAILED|Error'
+
+inject "REPORT a failed verification is said on every page" \
+  'python3 tests/test_report_scenarios.py' \
+  'sed -i "s|^        w(alerts)|        w(alerts if page[\"number\"] == 1 else \"\")|" lib/isedraf/report/render.py' \
+  'FAILED|Error'
+
+inject "D-90 a sample report that names the building machine is written" \
+  'python3 tests/test_release_samples.py' \
+  'sed -i "s|^    if found:|    if False:|" scripts/docs/release_samples.py' \
+  'FAILED|Error'
+
+inject "FRAMEWORK an item without native evidence cannot claim support (D-112)" \
+  'python3 tests/test_report_frameworks.py' \
+  'sed -i "s|elif (relationship == NO_NATIVE_EVIDENCE) == bool(native or areas):|elif False:|" lib/isedraf/report/frameworks.py' \
+  'FAILED|Error'
+
+inject "FRAMEWORK a reference-only pack may not carry a title (D-112)" \
+  'python3 tests/test_report_frameworks.py' \
+  'sed -i "s|for k in sorted(set(row) - _REFERENCE_ITEM_FIELDS)\]|for k in []]|" lib/isedraf/report/frameworks.py' \
+  'FAILED|Error'
+
+inject "FRAMEWORK a reference without a native criterion or area is refused (D-112)" \
+  'python3 tests/test_report_frameworks.py' \
+  'sed -i "s|if not row\[\"criteria\"\] and not row\[\"areas\"\]:|if False:|" lib/isedraf/report/frameworks.py' \
+  'FAILED|Error'
+
+inject "FRAMEWORK a pack list that cannot be read is not an empty one (D-112)" \
+  'python3 tests/test_report_frameworks.py' \
+  'sed -i "s|    except FileNotFoundError:|    except OSError:|" lib/isedraf/report/frameworks.py' \
+  'FAILED|Error'
+
+inject "CSV a cell a spreadsheet would run is guarded (OUT-016)" \
+  'python3 tests/test_report_frameworks.py' \
+  'sed -i "s|if text.startswith(_CSV_GUARDED):|if False:|" lib/isedraf/report/render.py' \
+  'FAILED|Error'
+
+inject "XLSX a cell is not plain text (OUT-016)" \
+  'python3 tests/test_report_workbook.py' \
+  'sed -i "s|t=\"inlineStr\"|t=\"str\"|" lib/isedraf/report/workbook.py' \
+  'FAILED|Error'
+
+inject "XLSX a character XML forbids is not made visible (OUT-013)" \
+  'python3 tests/test_report_workbook.py' \
+  'sed -i "s|(0x00, 0x08), (0x0b, 0x1f), ||" lib/isedraf/shared/text.py' \
+  'FAILED|Error'
+
+inject "XLSX a workbook over the row limit is cut" \
+  'python3 tests/test_report_workbook.py' \
+  'sed -i "s|^        if len(out) + HEADER_ROW > MAX_ROWS:|        if False:|" lib/isedraf/report/workbook.py' \
+  'FAILED|Error'
+
+inject "XLSX a workbook is written to a terminal" \
+  'python3 tests/test_report_workbook.py' \
+  'sed -i "s|^    if not args.save and out.isatty():|    if False:|" lib/isedraf/report/workbook.py' \
+  'FAILED|Error'
+
+inject "XLSX a saved report of another model version is accepted" \
+  'python3 tests/test_report_workbook.py' \
+  'sed -i "s|^        if not OLDEST_SCHEMA <= version|        if not 0 <= version|" lib/isedraf/report/workbook.py' \
+  'FAILED|Error'
+
+inject "XLSX a saved report that was edited is accepted" \
+  'python3 tests/test_report_workbook.py' \
+  'sed -i "s|^    if m\[\"report_identity\"\].get(\"content_digest\") != .*|    if False:|" lib/isedraf/report/workbook.py' \
+  'FAILED|Error'
+
+inject "AUDITSYS an empty rule listing is read as no rules loaded (REC-003)" \
+  'python3 tests/test_auditsys_kernel.py' \
+  'sed -i "s|^    if not lines:|    if False:|" lib/isedraf/auditsys/kernel.py' \
+  'FAILED|Error'
+
+inject "AUDITSYS a second spelling of a loaded rule is called a difference (C-4)" \
+  'python3 tests/test_auditsys_kernel.py' \
+  'sed -i "s|^    if unsure:|    if False:|" lib/isedraf/auditsys/kernel.py' \
+  'FAILED|Error'
+
+inject "AUDITSYS rules in another order count as the same rules (C-4)" \
+  'python3 tests/test_auditsys_kernel.py' \
+  'sed -i "s|^            out\[\"order_differs\"\] = True|            pass|" lib/isedraf/auditsys/kernel.py' \
+  'FAILED|Error'
+
+# D-135: the declared audit configuration operation and the audit-control probe, whose
+# queries are not admitted; these prove the tests and the gate hold their exact surface.
+inject "D-135 the probe unit gets a second capability" \
+  'python3 tests/test_audit_probe.py' \
+  'sed -i "s|=CAP_AUDIT_CONTROL\",|=CAP_AUDIT_CONTROL CAP_SETPCAP\",|" lib/isedraf/launcher/probe.py' \
+  'FAILED|Error'
+
+inject "D-135 the probe unit loses no-new-privileges" \
+  'python3 scripts/ci/check_privileged_operations.py' \
+  'sed -i "/^    \"NoNewPrivileges=yes\",$/d" lib/isedraf/launcher/probe.py' \
+  'does not have exactly NoNewPrivileges=yes'
+
+inject "D-135 an audit-control query gets another argument vector" \
+  'python3 scripts/ci/check_privileged_operations.py' \
+  'sed -i "s|\"fixed_argv\": \[\"-s\"\],|\"fixed_argv\": [\"-e\", \"0\"],|" lib/isedraf/supervisor/contracts.py' \
+  'not its D-135 query'
+
+inject "D-135 the main unit gets the audit-control capability" \
+  'python3 tests/test_audit_probe.py' \
+  'sed -i "s|= \"CAP_DAC_READ_SEARCH CAP_SETGID|= \"CAP_AUDIT_CONTROL CAP_DAC_READ_SEARCH CAP_SETGID|" lib/isedraf/launcher/outer.py' \
+  'FAILED|Error'
+
+inject "D-135 a probe query runs although it is not admitted" \
+  'python3 tests/test_audit_probe.py' \
+  'sed -i "s|^                        if contract\[\"status\"\] == IMPLEMENTED))|                        ))|" lib/isedraf/supervisor/contracts.py' \
+  'FAILED|Error'
+
+inject "D-137 the hand-over trusts a directory others can write" \
+  'python3 tests/test_audit_probe.py' \
+  'sed -i "s#if st.st_uid != OWNER_UID or st.st_mode \& (stat.S_IWGRP | stat.S_IWOTH):#if False:#" lib/isedraf/launcher/probe.py' \
+  'FAILED|Error'
+
+inject "D-137 the hand-over writes into a file that is already there" \
+  'python3 tests/test_audit_probe.py' \
+  'sed -i "s#os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW#os.O_WRONLY | os.O_CREAT#" lib/isedraf/launcher/probe.py' \
+  'FAILED|Error'
+
+inject "D-137 the hand-over reads a file that failed its check" \
+  'python3 tests/test_audit_probe.py' \
+  'sed -i "s|^        if not _conforms(fd):|        if False:|" lib/isedraf/launcher/probe.py' \
+  'FAILED|Error'
+
+inject "D-135 a stop during the probe still starts the audit" \
+  'python3 tests/test_audit_probe.py' \
+  'sed -i "s|^        if received is not None:|        if False:|" lib/isedraf/launcher/outer.py' \
+  'FAILED|Error'
+
+inject "D-135 a refused capability is reported as a tool failure" \
+  'python3 tests/test_audit_probe.py' \
+  'sed -i "s|^        if any(words in text.lower() for words in _REFUSED):|        if False:|" lib/isedraf/auditsys/acquire.py' \
+  'FAILED|Error'
+
+inject "D-135 the declared operation is requested while it is PLANNED" \
+  'python3 tests/test_audit_config_operation.py' \
+  'sed -i "s#if channel is None or contracts.enabled(CONFIG_OPERATION) is None:#if channel is None:#" lib/isedraf/auditsys/acquire.py' \
+  'FAILED|Error'
+
+inject "D-135 the declared operation follows a linked base directory" \
+  'python3 tests/test_audit_config_operation.py' \
+  'python3 - <<PYX
+import pathlib
+p = pathlib.Path("lib/isedraf/supervisor/perform.py"); s = p.read_text()
+old = "os.open(_target(base), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "os.open(_target(base), os.O_RDONLY | os.O_DIRECTORY\n", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "D-135 a failed operation reads as an empty configuration" \
+  'python3 tests/test_audit_config_operation.py' \
+  'sed -i "s|^        if self.failure is not None:|        if False:|" lib/isedraf/auditsys/acquire.py' \
+  'FAILED|Error'
+
+inject "D-135 a Full Audit that could not read the audit configuration counts as complete" \
+  'python3 tests/test_audit_config_operation.py' \
+  'sed -i "s|^                if found != COLLECTED:|                if False:|" lib/isedraf/status.py' \
+  'FAILED|Error'
+
+inject "D-135 the report does not say how the kernel was asked" \
+  'python3 tests/test_audit_probe.py' \
+  'sed -i "s|^    if asked:|    if False:|" lib/isedraf/report/sections.py' \
+  'FAILED|Error'
+
+inject "AUTH-028 the gate admits the audit-control capability in any launcher file" \
+  'python3 tests/test_audit_probe.py' \
+  'sed -i "s|(path.relative_to(launcher).as_posix(), node.value) == PROBE_PROPERTY|node.value == PROBE_PROPERTY[1]|" scripts/ci/check_privileged_operations.py' \
+  'FAILED|Error'
+
+inject "v0.9 a run log line takes a name outside the closed vocabulary" \
+  'python3 tests/test_progress.py' \
+  'sed -i "s|^        raise OutsideVocabulary(\"a name outside the closed vocabulary\")|        pass|" lib/isedraf/progress.py' \
+  'FAILED|Error'
+
+inject "v0.9 a unit marker names a step outside the vocabulary" \
+  'python3 tests/test_progress.py' \
+  'sed -i "s|^    if event not in MARKER_EVENTS or step not in TITLES:|    if event not in MARKER_EVENTS:|" lib/isedraf/progress.py' \
+  'FAILED|Error'
+
+inject "v0.9 an audit that committed nothing is called completed" \
+  'python3 tests/test_progress.py' \
+  'sed -i "s|^        if code == 2 and (self.operation != \"audit\" or self.committed):|        if code == 2:|" lib/isedraf/progress.py' \
+  'FAILED|Error'
+
+inject "v0.9 progress goes to standard output" \
+  'python3 tests/test_followed.py' \
+  'sed -i "s|^ERROR_STREAM = 2|ERROR_STREAM = 1|" lib/isedraf/followed.py' \
+  'FAILED|Error'
+
+inject "v0.9 a signal is acted on in the middle of the commit" \
+  'python3 tests/test_followed.py' \
+  'sed -i "s|^            self.before, self.run.held = self.run.held, True|            self.before = self.run.held|" lib/isedraf/progress.py' \
+  'FAILED|Error'
+
+inject "D-140 a reference to a part named with a dot cannot be followed" \
+  'python3 tests/test_report_model_v2.py' \
+  'sed -i "s/for n in range(len(parts), 0, -1)/for n in (1,)/" lib/isedraf/report/views.py' \
+  'FAILED|Error'
+
+inject "D-141 an imported store gets a run log" \
+  'python3 tests/test_runlog.py' \
+  'sed -i "s|^ADMITTED_CLASSES = (stateroot.DEV, .*|ADMITTED_CLASSES = stateroot.STATE_ROOT_CLASSES|" lib/isedraf/runlog.py' \
+  'FAILED|Error'
+
+inject "D-141 the unit of a Full Audit no longer names its steps" \
+  'python3 tests/test_progress.py' \
+  'sed -i "s|^UNIT_MARKERS_ADMITTED = True|UNIT_MARKERS_ADMITTED = False|" lib/isedraf/progress.py' \
+  'FAILED|Error'
+
+inject "D-141 an old log is removed without a check of what it is" \
+  'python3 tests/test_runlog.py' \
+  'sed -i "s/^        if stat.S_ISREG(st.st_mode) and st.st_uid == uid and st.st_nlink == 1:/        if True:/" lib/isedraf/runlog.py' \
+  'FAILED|Error'
+
+inject "D-141 a run removes its own log after the clock was set back" \
+  'python3 tests/test_runlog.py' \
+  'sed -i "s/^        older = \[name for name in _own_logs(directory, uid) if name != new\]/        older = _own_logs(directory, uid)/" lib/isedraf/runlog.py' \
+  'FAILED|Error'
+
+inject "D-141 a report made from a file writes a log into the store" \
+  'python3 tests/test_followed.py' \
+  'sed -i "s/^    logged = runlog.ADMITTED_CLASSES and .*/    logged = True/" lib/isedraf/followed.py' \
+  'FAILED|Error'
+
+inject "D-137 the run log opens a file that is already there" \
+  'python3 tests/test_runlog.py' \
+  'sed -i "s/os.O_CREAT | os.O_EXCL/os.O_CREAT/" lib/isedraf/runlog.py' \
+  'FAILED|Error'
+
+inject "D-137 the run log trusts a directory with another mode" \
+  'python3 tests/test_runlog.py' \
+  'sed -i "s/ or stat.S_IMODE(st.st_mode) != 0o700:/:/" lib/isedraf/runlog.py' \
+  'FAILED|Error'
+
+inject "D-135 the log window is requested while it is PLANNED" \
+  'python3 tests/test_audit_log_window.py' \
+  'sed -i "s#if contract is None or channel is None:#if channel is None:#" lib/isedraf/auditsys/observe.py' \
+  'FAILED|Error'
+
+inject "D-135 the log window reads another directory" \
+  'python3 scripts/ci/check_privileged_operations.py' \
+  'sed -i "s#\"directory\": \"/var/log/audit\"#\"directory\": \"/var/log\"#" lib/isedraf/supervisor/contracts.py' \
+  'reads a log window but not exactly'
+
+inject "D-137 the log window follows a linked log file" \
+  'python3 tests/test_audit_log_window.py' \
+  'sed -i "/^def _open_member/,/^def _unchanged/{s#follow_symlinks=False#follow_symlinks=True#;s#| os.O_NOFOLLOW ##}" lib/isedraf/supervisor/perform.py' \
+  'FAILED|Error'
+
+inject "D-135 a rotation while the log files are opened is not noticed" \
+  'python3 tests/test_audit_log_window.py' \
+  'sed -i "s#if _unchanged(dir_fd, names, opened):#if True:#" lib/isedraf/supervisor/perform.py' \
+  'FAILED|Error'
+
+inject "D-135 a parser failure quotes what was read" \
+  'python3 tests/test_audit_log_window.py' \
+  'sed -i "s#nothing of it is used.\" % type(exc).__name__, coverage.READ_OK#nothing of it is used.\" % exc, coverage.READ_OK#" lib/isedraf/auditsys/observe.py' \
+  'FAILED|Error'
+
+inject "D-76 no loaded rule reads as nothing recorded" \
+  'python3 tests/test_recording.py' \
+  'sed -i "s#return NO_RULE_NEEDED, \[\]#return NOT_CONFIGURED, []#" lib/isedraf/recording/rules.py' \
+  'FAILED|Error'
+
+inject "D-76 rules that were not read become an observation" \
+  'python3 tests/test_recording.py' \
+  'sed -i "s#if source.get(\"status\") != COLLECTED or #if #" lib/isedraf/recording/observations.py' \
+  'FAILED|Error'
+
+# v0.9: the comparison of two committed runs.
+inject "CMP-031 evidence that was lost is compared as if it were empty" \
+  'python3 tests/test_compare.py' \
+  'sed -i "s|^    if old\[.status.\] != COLLECTED or new\[.status.\] != COLLECTED:|    if False:|" lib/isedraf/compare/delta.py' \
+  'FAILED|Error'
+
+inject "CMP-021 a changed method reads as a change of the host" \
+  'python3 tests/test_compare.py' \
+  'sed -i "s|^    if old\[.state_hash.\] != new\[.state_hash.\] and old\[.method.\] != new\[.method.\]:|    if False:|" lib/isedraf/compare/delta.py' \
+  'FAILED|Error'
+
+inject "SCOPE-045 a mount number the kernel gives anew is state" \
+  'python3 tests/test_compare.py' \
+  'sed -i "s|\"mount_id\": OBSERVATION|\"mount_id\": STATE|" lib/isedraf/baseline/parts.py' \
+  'FAILED|Error'
+
+inject "CMP-030 two runs of different hosts are compared" \
+  'python3 tests/test_compare.py' \
+  'sed -i "s|^    if host != _collected_host(core):|    if False:|" lib/isedraf/compare/runs.py' \
+  'FAILED|Error'
+
+inject "CMP-031 a result after NOT_EVALUATED is called a new finding" \
+  'python3 tests/test_compare.py' \
+  'sed -i "s|^    if before == NOT_EVALUATED:|    if False:|" lib/isedraf/compare/findings.py' \
+  'FAILED|Error'
+
+inject "v0.9 a credential in a recorded option is shown" \
+  'python3 tests/test_compare.py' \
+  'sed -i "s|^        out = SECRET_OPTION.sub(_option, out)|        pass|" lib/isedraf/compare/delta.py' \
+  'FAILED|Error'
+
+# --- D-140, D-142: the wider baseline profile, the earlier run, the JSON form with frameworks --
+inject "BASE-021 a new approval is made under the profile of v0.4" \
+  'python3 tests/test_baseline_profile.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/baseline/profile.py"); s = p.read_text()
+old = "DEFAULT = V0_9\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "DEFAULT = V0_4\n", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "BASE-021 an evaluation takes the profile from the release and not from the baseline" \
+  'python3 tests/test_baseline_profile.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/evaluate/record.py"); s = p.read_text()
+old = "baseline_profile.approved_under(record_core.get(\"manifest_hash\"),\n                                               record_core.get(\"revision_hash\"))"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "baseline_profile.default()", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "BASE-027 an optional part that was not collected joins the baseline" \
+  'python3 tests/test_baseline_profile.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/baseline/revision.py"); s = p.read_text()
+old = "        if _trackable(facts):\n            sections[name] = _entry(name, facts[0], facts[2], facts[3])\n    if blocking:"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "        if facts[2] is not None:\n            sections[name] = _entry(name, facts[0], facts[2], facts[3])\n    if blocking:", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "BASE-027 an approval does not name what it does not track" \
+  'python3 tests/test_baseline_profile.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/summary.py"); s = p.read_text()
+old = "    for row in not_tracked:\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "    for row in ():\n", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "BASE-027 a comparison does not name what the baseline does not track" \
+  'python3 tests/test_baseline_profile.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/baseline/revision.py"); s = p.read_text()
+old = "= not_tracked(revision, base_core, base_data)"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "= []", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "BASE-011 an artifact that leaves a tracked part out verifies" \
+  'python3 tests/test_baseline_profile.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/baseline/revision.py"); s = p.read_text()
+old = "        elif _trackable(facts):\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "        elif False:\n", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-034 the root side accepts any tracked name" \
+  'python3 tests/test_baseline_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/baselineunit.py"); s = p.read_text()
+old = "(tracked_conform(obj.get(\"tracked_sections\"), packaged), True),"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "(True, True),", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "SCOPE-045 a class of a baseline part changes without its vectors" \
+  'python3 tests/test_baseline_vectors.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/baseline/parts.py"); s = p.read_text()
+old = "\"options_raw\": OBSERVATION, \"dump\""
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "\"options_raw\": STATE, \"dump\"", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 the earlier run is of another host" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/reportunit.py"); s = p.read_text()
+old = "SAME_RUN_KIND = (\"host_id\", \"state_root\", \"run_mode\")"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "SAME_RUN_KIND = (\"state_root\", \"run_mode\")", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 the earlier run is of another run mode" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/reportunit.py"); s = p.read_text()
+old = "SAME_RUN_KIND = (\"host_id\", \"state_root\", \"run_mode\")"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "SAME_RUN_KIND = (\"host_id\", \"state_root\")", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 the earlier manifest is not the one the ledger binds" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/reportunit.py"); s = p.read_text()
+old = "sid == reported or found != record.get(\"manifest_hash\")"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "sid == reported", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 the search for an earlier run has no bound" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/reportunit.py"); s = p.read_text()
+old = "runs[:-1][-EARLIER_EXAMINED:]"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "runs[:-1]", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 an older run takes the place of one that cannot be read" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/reportunit.py"); s = p.read_text()
+old = "            if not out:\n                return []\n            continue\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "            continue\n", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 the frame with an earlier run passes the bound" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/reportunit.py"); s = p.read_text()
+old = "            if len(data) <= FRAME_LIMIT:"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "            if True:", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 an earlier run that does not verify is taken as verified" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/renderer.py"); s = p.read_text()
+old = "            out.append((record[\"snapshot_id\"], exc.token))\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "            out.append((record[\"snapshot_id\"], None))\n", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 a second run that the ledger does not name is accepted" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/renderer.py"); s = p.read_text()
+old = "    if set(r[\"snapshot_id\"] for r in ledgered) != set(others):\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "    if False:\n", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "D-142 the root JSON form with frameworks leaves their items out" \
+  'python3 tests/test_launcher_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/reportforms.py"); s = p.read_text()
+old = "\"all\"): \"json-frameworks\","
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "\"all\"): \"json\",", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "D-142 the root JSON form takes the name of one framework" \
+  'python3 tests/test_launcher_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/reportforms.py"); s = p.read_text()
+old = "(\"report\", \"--json\", \"--framework\", \"all\"): \"json-frameworks\",\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "(\"report\", \"--json\", \"--framework\", \"all\"): \"json-frameworks\",\n                      (\"report\", \"--json\", \"--framework\", \"NIST-CSF\"): \"json-frameworks\",\n", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "D-142 the root JSON is not accepted as a source for the workbook" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/renderer.py"); s = p.read_text()
+old = "        model_obj[\"report_identity\"][\"content_digest\"] = report.model.content_digest(model_obj)\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "", 1))
+PYX' \
+  'FAILED|Error'
+
+# --- D-136: offline collection, import and export ------------------------------------------
+inject "D-136 the offline script stops saying that items failed" \
+  'python3 tests/test_offline_collector.py' \
+  'sed -i "s#^  if (( \${\#PROBLEMS\[@\]} > 0 )); then#  if false; then#" lib/isedraf/offline/script.py' \
+  'FAILED|Error'
+
+inject "D-136 a password hash stays in the bundle" \
+  'python3 tests/test_offline_collector.py' \
+  'sed -i "s#^reduce_shadow() { .*#reduce_shadow() { cat; }#" lib/isedraf/offline/script.py' \
+  'FAILED|Error'
+
+inject "D-136 a source the native collectors read is not in the offline register" \
+  'python3 tests/test_offline_collector.py' \
+  'sed -i "s#mounts.MOUNTINFO.lstrip#mounts.FSTAB.lstrip#" lib/isedraf/offline/definitions.py' \
+  'FAILED|Error'
+
+inject "D-136 an import accepts a member that fails its digest" \
+  'python3 tests/test_import_bundle.py' \
+  'sed -i "s#^        if (entry\[\"bytes\"\] != len(found\[path\])#        if (False and entry[\"bytes\"] != len(found[path])#; s#^                or entry\[\"sha256\"\] != .*#                or False):#" lib/isedraf/importer/bundle.py' \
+  'FAILED|Error'
+
+inject "D-136 an import accepts items of two hosts" \
+  'python3 tests/test_import_bundle.py' \
+  'sed -i "s#result\[\"host_id\"\] == header\[\"host_id\"\]#True#" lib/isedraf/importer/bundle.py' \
+  'FAILED|Error'
+
+inject "D-136 an import keeps a password hash" \
+  'python3 tests/test_import_bundle.py' \
+  'sed -i "s#^    if not ok:#    if False:#" lib/isedraf/importer/bundle.py' \
+  'FAILED|Error'
+
+inject "D-136 an item that was not read replays as absent" \
+  'python3 tests/test_import_store.py' \
+  'sed -i "s#^    bundles.DENIED: (\"SOURCE_UNREADABLE\", hostio.PERMISSION_DENIED),#    bundles.DENIED: (\"SOURCE_ABSENT\", hostio.NOT_FOUND),#" lib/isedraf/importer/replay.py' \
+  'FAILED|Error'
+
+inject "D-136 IMPORTED evidence can become a baseline" \
+  'python3 tests/test_import_store.py' \
+  'sed -i "s#^    if core.get(\"state_root\") == \"IMPORTED\":.*#    if False:#" lib/isedraf/baseline/revision.py' \
+  'FAILED|Error'
+
+inject "D-136 a sanitized export leaves without its scan" \
+  'python3 tests/test_export.py' \
+  'sed -i "s#^        worker.scan(name, rendered.*#        pass#" lib/isedraf/export/sanitize.py' \
+  'FAILED|Error'
+
+# --- D-140 items 5, 7 and 8, D-143: history, a named run, a sanitized copy, evolution --------
+inject "D-143 a finding is compared by its count alone" \
+  'python3 tests/test_compare.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/compare/evolution.py"); s = p.read_text()
+old = "    if added and removed:\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "    if added and removed and len(added) == len(removed):\n", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "D-143 what the evidence does not decide any more is an improvement" \
+  'python3 tests/test_compare.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/compare/evolution.py"); s = p.read_text()
+old = "    elif removed and not open_added:\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "    elif removed:\n", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "D-143 a partly read area is compared" \
+  'python3 tests/test_compare.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/compare/evolution.py"); s = p.read_text()
+old = "not in (None,) + tuple(collected):"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "is False:", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "D-143 a finding nobody evaluated any more has no evolution" \
+  'python3 tests/test_compare.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/compare/findings.py"); s = p.read_text()
+old = "        return evolution.lost(old)\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "        return None\n", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 a run that was not carried is called absent" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/renderer.py"); s = p.read_text()
+old = "compare_with=since, handed_over=True"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "compare_with=since", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 the history is not carried" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/reportunit.py"); s = p.read_text()
+old = "        if len(out) == EARLIER_CARRIED:\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "        if len(out) == 1:\n", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 a named run of another host is compared" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/reportunit.py"); s = p.read_text()
+old = "            if asked:\n                raise Refused(\"%s: %s is not a run of the same"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "            if False:\n                raise Refused(\"%s: %s is not a run of the same", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 a named run that is too large is left out in silence" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/reportunit.py"); s = p.read_text()
+old = "[] if since is None else None"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "[]", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 a named run that does not verify is replaced" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/renderer.py"); s = p.read_text()
+old = "        if since is not None and since not in "
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "        if False and since not in ", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 any text is a run identifier" \
+  'python3 tests/test_launcher_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/reportforms.py"); s = p.read_text()
+old = "        if not run_name(since):\n            return None\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 an identifier ends with a line break" \
+  'python3 tests/test_launcher_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/ids.py"); s = p.read_text()
+old = "[0-9a-f]{16}\\Z"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "[0-9a-f]{16}$", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "AUTH-032 the sanitized form writes the original" \
+  'python3 tests/test_report_route.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/launcher/renderer.py"); s = p.read_text()
+old = "        if sanitized:\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "        if False:\n", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "D-140 a sanitized copy is labelled as evidence" \
+  'python3 tests/test_export.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/export/package.py"); s = p.read_text()
+old = "    if kind == SANITIZED:\n        reasons.append("
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "    if False:\n        reasons.append(", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "D-140 the names of the earlier run are not learned" \
+  'python3 tests/test_export.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/export/sanitize.py"); s = p.read_text()
+old = "    worker.learn(earlier)\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "D-136 the name of a drop-in file stays" \
+  'python3 tests/test_export.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/export/sanitize.py"); s = p.read_text()
+old = "        self._drop_ins(evidence)\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "D-136 a name without an ASCII letter is taken for an own word" \
+  'python3 tests/test_export.py' \
+  'python3 - <<'"'"'PYX'"'"'
+import pathlib
+p = pathlib.Path("lib/isedraf/export/sanitize.py"); s = p.read_text()
+old = "_WORD = re.compile(\"[%s]+\" % _W)\n"
+assert old in s, "mutation anchor miss"
+p.write_text(s.replace(old, "_WORD = re.compile(\"[A-Za-z0-9_]+\")\n", 1))
+PYX' \
+  'FAILED|Error'
+
+inject "D-136 a run that is not evidence is exported as evidence" \
+  'python3 tests/test_export.py' \
+  'sed -i "s#\"label\": NOT_EVIDENCE if reasons else EVIDENCE#\"label\": EVIDENCE#" lib/isedraf/export/package.py' \
+  'FAILED|Error'
+
+inject "D-136 an import is compared with a run of another store" \
+  'python3 tests/test_offline_route.py' \
+  'sed -i "s#^    if None in stores or stores.*#    if False:#" lib/isedraf/compare/command.py' \
+  'FAILED|Error'
+
+# The adversarial review of 0.9.0: the offline route, the export and what a reader sees.
+inject "D-136 one object that two items see refuses the bundle" \
+  'python3 tests/test_import_store.py' \
+  'sed -i "s#^            if self.placed.get(relative) == what:#            if False:#" lib/isedraf/importer/replay.py' \
+  'FAILED|Error'
+
+inject "D-136 the journal directory is not in the offline register" \
+  'python3 tests/test_import_store.py' \
+  'sed -i "s#^              journal.PERSISTENT_DIRECTORY),#              journal.RUNTIME_DIRECTORY),#" lib/isedraf/offline/definitions.py' \
+  'FAILED|Error'
+
+inject "D-136 the bytes of a changed account name are not replaced" \
+  'python3 tests/test_export.py' \
+  'sed -i "s/^            coded = .*/            coded = False/" lib/isedraf/export/sanitize.py' \
+  'FAILED|Error'
+
+inject "D-136 the host of a mounted file system is not replaced" \
+  'python3 tests/test_export.py' \
+  'sed -i "s#self._remote(self._shapes(text))#self._shapes(text)#; s#^        self._remote_hosts(#        str(#" lib/isedraf/export/sanitize.py' \
+  'FAILED|Error'
+
+inject "D-136 the scan accepts a host name nobody learned" \
+  'python3 tests/test_export.py' \
+  'sed -i "s#^        for start, _end in self.dotted(plain):#        for start, _end in []:#" lib/isedraf/export/sanitize.py' \
+  'FAILED|Error'
+
+inject "OUT-013 human text sends control characters to the terminal" \
+  'python3 tests/test_summary.py' \
+  'sed -i "s#TOKEN.findall(prose.visible(text))#TOKEN.findall(text)#" lib/isedraf/summary.py' \
+  'FAILED|Error'
+
+inject "OUT-013 a Markdown report holds control characters" \
+  'python3 tests/test_summary.py' \
+  'sed -i "s#^    return prose.visible(\(.*\)) *\$#    return \1#" lib/isedraf/report/render.py' \
+  'FAILED|Error'
+
+inject "OUT-012 the page of a report holds no policy against script" \
+  'python3 tests/test_report_html.py' \
+  'sed -i "s#http-equiv=.Content-Security-Policy. ##" lib/isedraf/report/render.py' \
+  'the page holds no policy'
+
+inject "OUT-013 a value of the host is markup in a Markdown report" \
+  'python3 tests/test_report_html.py' \
+  'sed -i "s#for found, written in _MD_TEXT:#for found, written in ():#" lib/isedraf/report/render.py' \
+  'markup of the host is active'
+
+inject "STORE-026 a report is made from a store that others can open" \
+  'python3 tests/test_report_html.py' \
+  'sed -i "s#if from_json is None and _class == stateroot.USER_PRODUCTION:#if False:#" lib/isedraf/cli.py' \
+  'test_a_store_that_others_can_open_is_refused'
+
+inject "D-136 a refused directory inside a refused one is left behind" \
+  'python3 tests/test_import_store.py' \
+  'sed -i "s#for relative in sorted(self.locked):#for relative in self.locked:#" lib/isedraf/importer/replay.py' \
+  'FAILED|Error'
+
+inject "D-136 an error of the placeholder tree leaves the store behind" \
+  'python3 tests/test_import_store.py' \
+  'sed -i "s#^        except (OSError, ValueError):.*#        except OSError:#" lib/isedraf/importer/replay.py' \
+  'FAILED|Error'
+
+inject "D-136 a credential stays in the bundle" \
+  'python3 tests/test_offline_collector.py' \
+  'sed -i "s#^  if \[\[ -n \$v \]\]; then out+=.*#  out+=\$v#" lib/isedraf/offline/script.py' \
+  'FAILED|Error'
+
+inject "D-136 an import accepts a credential or a comment" \
+  'python3 tests/test_import_bundle.py' \
+  'sed -i "s#^        ok = reductions.reduce(reduction, content) == content#        ok = True#" lib/isedraf/importer/bundle.py' \
+  'FAILED|Error'
+
+inject "D-136 a normal answer of a program is called a failure" \
+  'python3 tests/test_offline_collector.py' \
+  'sed -i "s#\$EXIT != 0 \&\& -z \$said#\$EXIT != 0#" lib/isedraf/offline/script.py' \
+  'FAILED|Error'
+
+inject "D-90 an address in a framework pack hides behind the paragraph-number rule" \
+  'python3 scripts/ci/check_privacy.py --scope release' \
+  'sed -i "0,/\"not_covered\": \"/s//\"not_covered\": \"5.2.10.$((1)) /" frameworks/ADAE*/pack.json' \
+  'UNCLASSIFIED|REAL_OPERATOR'
+
+# The adversarial review of 0.9.0: criteria and the workbook.
+inject "ISE-SSH-008 does not know the word sshd -T prints for QUIET" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s#^QUIET_LEVELS = (\"SILENT\", #QUIET_LEVELS = (#" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-PRIV-004 takes the first use_pty of a line" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s#isinstance(f\[1\], int) else -1, f\[5\]))#isinstance(f[1], int) else -1, f[2]))#" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-PRIV-002 takes the first authenticate setting of a line" \
+  'python3 tests/test_criteria_priv.py' \
+  'sed -i "s#^            e\[1\]\[5\] if isinstance(e\[1\]\[5\], int) else -1, e\[0\]))\[1\]#            e[1][5] if isinstance(e[1][5], int) else -1))[1]#" lib/isedraf/evaluate/criteria.py' \
+  'FAILED|Error'
+
+inject "ISE-PRIV-003 passes a rule that holds only exclusions" \
+  'python3 tests/test_criteria_v09.py' \
+  'sed -i "s#not by_alias and not only:#not by_alias:#" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "XLSX a repeated reference is copied before it is counted" \
+  'python3 tests/test_report_workbook.py' \
+  'sed -i "s#^        if self.left\[what\] < 0:#        if False:#" lib/isedraf/report/workbook.py' \
+  'FAILED|Error'
+
+# --- the first page, the print header and the baseline matrix (D-140, D-143) ----------------
+inject "D-143 a finding that worsened is not on the first page" \
+  'python3 tests/test_compare.py' \
+  'sed -i "s#^    rows.append(\[\"Findings that worsened\", _material_rows.*#    pass#" lib/isedraf/report/layout.py' \
+  'FAILED|Error'
+
+inject "D-143 a report without a comparison says that nothing worsened" \
+  'python3 tests/test_compare.py' \
+  'sed -i "s#\"unknown\": None}\$#\"unknown\": []}#; s#\"first_finding\": failed\[0\] if failed else None, \"worsened\": None#\"first_finding\": failed[0] if failed else None, \"worsened\": []#; s#\"new\": None,\$#\"new\": [],#" lib/isedraf/report/overview.py' \
+  'FAILED|Error'
+
+inject "D-140 the baseline matrix passes over a part" \
+  'python3 tests/test_compare.py' \
+  'sed -i "s#^            if part.area == area:#            if part.area == area and part.name != \"mounts.active\":#" lib/isedraf/baseline/coverage.py' \
+  'FAILED|Error'
+
+inject "D-140 the baseline matrix calls a part tracked that the approved run did not hold" \
+  'python3 tests/test_compare.py' \
+  'sed -i "s#^    if name in tracked:#    if True:#" lib/isedraf/baseline/coverage.py' \
+  'FAILED|Error'
+
+inject "D-136 the domain stays beside the pseudonym of a host" \
+  'python3 tests/test_export.py' \
+  'sed -i "s#^        text = self._related(self._shapes(self._bytes(text)))#        text = self._shapes(self._bytes(text))#; s#^        for match in _PARTLY.finditer(plain):#        for match in ():#" lib/isedraf/export/sanitize.py' \
+  'FAILED|Error'
+
+inject "D-140 the baseline matrix of another host says that nothing was held" \
+  'python3 tests/test_compare.py' \
+  'sed -i "s#^        tracked = (set(the_profile.*#        tracked = (set(comparison.get(\"sections\") or {})#" lib/isedraf/baseline/coverage.py' \
+  'FAILED|Error'
+
+inject "D-143 a finding of both runs is listed as new" \
+  'python3 tests/test_compare.py' \
+  'sed -i "s# and not both(r))\$#)#" lib/isedraf/report/overview.py' \
+  'FAILED|Error'
+
+inject "D-143 a finding evaluated before is shown without its last known result" \
+  'python3 tests/test_compare.py' \
+  'sed -i "s#^        if row.get(\"last_known_result\"):.*#        if False:#" lib/isedraf/report/layout.py' \
+  'FAILED|Error'
+
+inject "D-143 the number of a partly read area stands without that remark" \
+  'python3 tests/test_compare.py' \
+  'sed -i "s#^        if n is not None and cid in (r.get(\"findings_partly_read\").*#        if False:#" lib/isedraf/report/layout.py' \
+  'FAILED|Error'
+
+inject "OUT-020 a printed sheet does not say that verification failed" \
+  'python3 tests/test_report_scenarios.py' \
+  'sed -i "s#^        out.append(VERIFICATION_FAILED)#        pass#" lib/isedraf/report/layout.py' \
+  'FAILED|Error'
+
+inject "OUT-020 the sheets and the page of an imported report are not marked" \
+  'python3 tests/test_report_scenarios.py' \
+  'sed -i "s#^    if (m.get(\"identity_evidence\") or {}).get(\"import_provenance\"):\$#    if False:#" lib/isedraf/report/layout.py' \
+  'FAILED|Error'
+
+inject "D-136 VERIFIED in a sanitized copy is said of the copy" \
+  'python3 tests/test_report_scenarios.py' \
+  'sed -i "s#^    said = views.before_export(m) if state == views.VERIFIED else None#    said = None#" lib/isedraf/report/layout.py' \
+  'FAILED|Error'
+
+inject "NORM-040 the audit reason names a list of levels that is empty" \
+  'python3 tests/test_audit_log_window.py' \
+  'sed -i "s#^    if short:\$#    if True:#" lib/isedraf/auditsys/acquire.py' \
+  'FAILED|Error'
+
+inject "REC-005 a printed list is cut without saying so" \
+  'python3 tests/test_report_scenarios.py' \
+  'sed -i "s#^    more, marked = total > most, .*#    more, marked = False, False#" lib/isedraf/report/brief.py' \
+  'FAILED|Error'
+
+inject "REC-005 a printed sheet holds more than fits on it" \
+  'python3 tests/test_report_scenarios.py' \
+  'sed -i "s#^        if height(blocks) <= room:#        if True:#" lib/isedraf/report/brief.py' \
+  'FAILED|Error'
+
+inject "REC-005 a failed criterion is on no printed sheet" \
+  'python3 tests/test_report_scenarios.py' \
+  'sed -i "s#if others else \[\]))\$#if False else []))#" lib/isedraf/report/brief.py' \
+  'FAILED|Error'
+
+inject "OUT-020 the short print does not carry the warnings of the report" \
+  'python3 tests/test_report_scenarios.py' \
+  'sed -i "s#^            for spans in layout.page_alerts(report)\]\$#            for spans in []]#" lib/isedraf/report/render.py' \
+  'FAILED|Error'
+
+inject "SCOPE-022 a path is turned into bytes by the locale of the user" \
+  'python3 tests/test_locale_independence.py Paths' \
+  'sed -i "s#^    return path.encode(.utf-8., .surrogateescape.) if .*#    return path#" lib/isedraf/hostio.py' \
+  'FAILED|Error'
+
+inject "SCOPE-022 the locale of the user reaches the engine" \
+  'python3 tests/test_locale_independence.py EveryLocale' \
+  'sed -i "/^unset LANGUAGE\$/,/^export LC_ALL\$/d" bin/isedraf' \
+  'FAILED|Error'
+
+inject "STORE-027 the mount table is compared as text, not as bytes" \
+  'python3 tests/test_locale_independence.py Mounts' \
+  'sed -i "s#^        mount = _unescape(fields\[4\])#        mount = _unescape(fields[4]).decode(\"utf-8\", \"replace\").encode()#" lib/isedraf/stateroot.py' \
+  'FAILED|Error'
+
+inject "SCOPE-022 a line of a host file ends where str.splitlines() ends it" \
+  'python3 tests/test_locale_independence.py Lines' \
+  'sed -i "s#^    found = text.split(.*#    found = text.splitlines() or [\"\"]#" lib/isedraf/textbytes.py' \
+  'FAILED|Error'
+
+inject "SCOPE-022 a user name in Greek capitals is taken for a sudo alias" \
+  'python3 tests/test_locale_independence.py Words' \
+  'sed -i "s#^    elif _ALIAS_NAME.match(value):#    elif value.isupper():#" lib/isedraf/sudo/sources.py' \
   'FAILED|Error'
 
 rm -f /tmp/sd_msg_a /tmp/sd_msg_b

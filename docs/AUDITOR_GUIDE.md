@@ -22,7 +22,7 @@ Python's standard library is enough.
 
 1. **Privilege level and run mode.** UNPRIVILEGED for a standard audit, where anything
    that needs root was not observed; FULL_AUDIT for `sudo isedraf audit`, where the report
-   also says which sources the four fixed privileged operations read.
+   also says which sources the six fixed privileged operations read.
 2. **Overall evidence status.** COLLECTED, PARTIAL or ERROR. PARTIAL is normal on a real
    host, in either mode.
 3. **Evidence class.** USER_PRODUCTION is a standard audit, SYSTEM_PRODUCTION a Full Audit.
@@ -143,8 +143,8 @@ These limits hold for every run. They are not caveats to skip.
 - **NOT_TESTED is not PASS.** It means the fact was not observed. Nothing may be inferred
   from it in either direction.
 - **Host evidence is not organizational compliance.** A run describes one host at one
-  moment. It says nothing about policies, people or processes, and no framework mapping
-  exists in this repository.
+  moment. It says nothing about policies, people or processes. An installed framework pack
+  relates results to item numbers and does not change that.
 - **A missing local product is not a missing control.** If no firewall, antivirus or EDR
   product is seen on the host, the control may still exist outside it.
 - **This is not remote attestation.** Verification shows that the files match what the

@@ -71,6 +71,7 @@ else:
 
 # --- 2. the status badge does not contradict the status registry -------------------
 STAGE_WORDS = {
+    "PREVIEW": ("preview",),
     "GENERAL_AVAILABILITY": ("general availability",),
     "TECHNICAL_PREVIEW_CANDIDATE": ("technical", "preview"),
     "TECHNICAL_PREVIEW": ("technical", "preview"),
@@ -85,7 +86,8 @@ else:
     expected = STAGE_WORDS.get(stage)
     if expected is None:
         bad("the status registry stage %r has no README wording defined here" % stage)
-    elif not any(w in shown for w in expected):
+    elif not any(w in shown for w in expected) or (stage == "PREVIEW" and shown != "preview"):
+        # PREVIEW is one word: "technical preview" is a retired stage that also contains it.
         bad("the status badge says %r; the status registry says %r" % (shown, stage))
 
 # --- 3. no claim that this is private or unpublished -------------------------------
@@ -113,6 +115,54 @@ if m:
         # It names some but not all, as a list. A partial list reads as the whole set.
         bad("the platform badge names %d distributions as a list; %d were measured. "
             "A partial list reads as the complete set." % (named, len(measured)))
+
+m = re.search(BADGE + r"/badge/platforms-(\d+)%20", text)
+if m and int(m.group(1)) != len(measured):
+    bad("the platform badge counts %s distributions; %d were measured"
+        % (m.group(1), len(measured)))
+
+# --- 4b. the other badges with a fact in them, against the file that holds the fact -----
+runtime = REGISTRY["runtime"]
+m = re.search(BADGE + r"/badge/python-([^)\s]+?)%2B-", text)
+if m and m.group(1) != runtime["production_python_floor"]:
+    bad("the Python badge says %s or later; the runtime floor is %s"
+        % (m.group(1), runtime["production_python_floor"]))
+m = re.search(BADGE + r"/badge/runtime%20dependencies-([^-)\s]+)-", text)
+if m and m.group(1).replace("%20", " ").lower() not in runtime["dependencies"].lower():
+    bad("the dependency badge says %r; the status registry says %r"
+        % (m.group(1).replace("%20", " "), runtime["dependencies"]))
+m = re.search(BADGE + r"/badge/packages-([^-)\s]+)-", text)
+for kind in m.group(1).replace("%20", "").split("%7C") if m else ():
+    if REGISTRY["capabilities"].get("package_" + kind.lower(), {}).get("status") != "IMPLEMENTED":
+        bad("the packages badge names %s, which the status registry does not call IMPLEMENTED"
+            % kind)
+for name in re.findall(r"actions/workflows/([^/)\s]+)/badge\.svg", text):
+    if not (ROOT / ".github" / "workflows" / name).is_file():
+        bad("a workflow badge names %s, which is not in .github/workflows" % name)
+
+# --- 4c. the release a reader can download, apart from the version of this tree ----------
+# This README once gave the public release sixteen criteria in one line and forty-one in
+# another. One line names the public release and holds its number; every other line that
+# counts the native criteria counts the ones of this tree.
+def version_core(value):
+    return tuple(int(n) for n in re.match(r"(\d+)\.(\d+)\.(\d+)", value).groups())
+
+
+CRITERIA = json.loads((ROOT / "lib" / "isedraf" / "catalog" / "native_controls.json")
+                      .read_text())["criteria"]
+public = REGISTRY["public_release"].split(",")[0]
+in_public = sum(1 for c in CRITERIA if version_core(c["introduced_in"]) <= version_core(public))
+RELEASE_LINE = re.compile(r"Latest public release: (\d+\.\d+\.\d+)")
+named = RELEASE_LINE.findall(text)
+if named != [public]:
+    bad("README must name the public release once, as 'Latest public release: %s'; found %s"
+        % (public, named or "nothing"))
+for n, line in enumerate(text.splitlines(), 1):
+    expected = in_public if RELEASE_LINE.search(line) else len(CRITERIA)
+    for shown in re.findall(r"\b(\d+) native criteria", line):
+        if int(shown) != expected:
+            bad("README:%d counts %s native criteria; the catalogue gives %d there"
+                % (n, shown, expected))
 
 # --- 5. no platform claim the measured record does not support (D-112) ---------------
 # Platform breadth drifts upward on its own. The collectors have no architecture branches,

@@ -30,8 +30,11 @@ import hashlib
 
 from .. import canonical
 from ..accounts import model as accounts_model
+from ..auditsys import model as auditsys_model
 from ..loginpolicy import model as loginpolicy_model
+from ..pam import model as pam_model
 from ..ssh import model as ssh_model
+from ..sudo import model as sudo_model
 
 PROJECTION_VERSION = 1
 STATE = "STATE"
@@ -61,6 +64,19 @@ SECTIONS = {
         "lists": (("records", ""),),
         "outside": ("status", "reason", "source", "anomalies", "provenance"),
     },
+    # v0.9 (D-140): sudo and pam are in v0.9-default-1. The three sections above and
+    # projection_version 1 are what a baseline under v0.4-default-1 binds; they are unchanged.
+    "sudo": {
+        "table": sudo_model.CLASSIFICATION,
+        "lists": (("records", ""),),
+        "outside": ("status", "reason", "source", "anomalies", "provenance"),
+    },
+    "pam": {
+        "table": pam_model.CLASSIFICATION,
+        "lists": (("records", ""),),
+        "outside": ("status", "reason", "source", "anomalies", "provenance"),
+    },
+    "auditsys": auditsys_model.PROJECTION,
 }
 
 # Reason tokens (D-127).
@@ -126,7 +142,13 @@ def project(name, section):
     spec = SECTIONS.get(name)
     if spec is None:
         raise NotProjectable(UNSUPPORTED_SECTION, "%s has no projection" % name)
-    evidence = section.get("evidence") if isinstance(section, dict) else None
+    return project_evidence(name, section.get("evidence") if isinstance(section, dict) else None,
+                            spec)
+
+
+def project_evidence(name, evidence, spec):
+    """The same projection for one evidence object and its specification (a section's, or one
+    part of it: baseline/parts.py). One engine for every caller."""
     if not isinstance(evidence, dict):
         raise NotProjectable(MALFORMED_SECTION, "%s: evidence is not an object" % name)
     known = set(k for k, _ in spec["lists"]) | set(spec["outside"])

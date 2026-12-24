@@ -33,10 +33,9 @@
 # =============================================================================
 """isedraf verify: read-only verification of the personal evidence store."""
 import hashlib
-import json
 import os
 
-from . import ledger, verify
+from . import ledger, strictjson, verify
 from .baseline import revision
 
 VERIFIED = "VERIFIED"
@@ -77,7 +76,7 @@ def _bound_snapshot(root, record):
         return problems
     try:
         with open(os.path.join(base, "manifest.json"), "rb") as fh:
-            envelope = json.loads(fh.read().decode("utf-8"))
+            envelope = strictjson.loads(fh.read(), expect=None)
     except (OSError, ValueError) as exc:
         return ["%s: manifest.json cannot be read: %s" % (sid, exc)]
     if envelope.get("manifest_hash") != record.get("manifest_hash"):
@@ -101,7 +100,7 @@ def _loader(root, bound):
         base = os.path.join(root, "snapshots", snapshot_id)
         with open(os.path.join(base, "manifest.json"), "rb") as fh:
             raw_manifest = fh.read()
-        envelope = json.loads(raw_manifest.decode("utf-8"))
+        envelope = strictjson.loads(raw_manifest, expect=None)
         core = envelope["manifest_core"]
         data = {"manifest.json": raw_manifest}
         for path in sorted(core.get("auxiliary_artifacts", {})):

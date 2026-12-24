@@ -108,18 +108,18 @@ class SshdIncludes(include_graph.Adapter):
             self.root, os.path.join(os.path.dirname(parent), target))
 
     def directives(self, text, path):
-        for number, raw in enumerate(text.splitlines(), start=1):
-            line = raw.strip()
+        for number, line in enumerate(sources.lines(text), start=1):
             if not line or line.startswith("#"):
                 continue
-            parts = line.split(None, 1)
+            parts = textbytes.words(line, 1, textbytes.SSHD_BLANKS)
             if parts[0].lower() != "include":
                 continue
-            if len(parts) < 2 or not parts[1].strip():
+            if len(parts) < 2:
                 yield number, line, [], False
                 continue
             # One Include may name several whitespace-separated patterns.
-            targets = [self._rebase(t, path) for t in parts[1].split()]
+            targets = [self._rebase(t, path)
+                       for t in textbytes.words(parts[1], blanks=textbytes.SSHD_BLANKS)]
             yield number, line, targets, True
 
     def sort_expansion(self, paths):
@@ -135,7 +135,7 @@ class _Surface(object):
         self.items = {SURFACE_ROOT: tree["root"]}
         self.names = []
         for entry in tree["entries"]:
-            name = os.fsdecode(entry["name"])
+            name = hostio.name_text(entry["name"])
             self.names.append(name)
             self.items[os.path.join(SURFACE_DIRECTORY, name)] = entry
         self.listing = tree["listing"]["acquisition_outcome"]

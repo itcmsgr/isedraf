@@ -6,8 +6,8 @@
 #
 # Purpose: The baseline revision artifact: build, integrity verification, comparison.
 # Implements: D-128, BASE-001, BASE-003, BASE-005, BASE-007, BASE-008, BASE-009, BASE-020,
-#             BASE-021, BASE-022, BASE-024, BASE-026, SCOPE-074, CMP-021, CMP-030, CMP-031,
-#             DELTA-001, DELTA-002, DELTA-003, DELTA-006, DELTA-010
+#             BASE-021, BASE-022, BASE-024, BASE-026, BASE-027, SCOPE-074, CMP-021, CMP-030,
+#             CMP-031, DELTA-001, DELTA-002, DELTA-003, DELTA-006, DELTA-007, DELTA-010, D-140
 #
 # BL-000001 = HASH_FRAME_V1("ISEDRAF:BASELINE:V1", manifest_hash, profile_hash) binds the
 # approved snapshot and the profile, and nothing else (SCOPE-074, unchanged). Every other
@@ -28,11 +28,11 @@
 # =============================================================================
 """BASE-007/008: the baseline revision, its verification, and the comparison."""
 import hashlib
-import json
 import os
 
-from .. import canonical, ledger, stateroot
+from .. import canonical, ledger, stateroot, strictjson
 from ..status import COLLECTED
+from . import parts
 from . import profile as profile_mod
 from . import projection
 
@@ -96,17 +96,7 @@ def digest(data):
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
 
-def _raw(rendered_hash):
-    if not (isinstance(rendered_hash, str) and rendered_hash.startswith("sha256:")
-            and len(rendered_hash) == 71):
-        raise ValueError("not a rendered sha256 digest: %r" % (rendered_hash,))
-    return bytes.fromhex(rendered_hash[7:])
-
-
-def revision_hash(manifest_hash, profile_hash):
-    """SCOPE-074: HASH_FRAME_V1("ISEDRAF:BASELINE:V1", manifest_hash, profile_hash), raw."""
-    return canonical.rendered(canonical.hash_frame(
-        canonical.DOMAIN_BASELINE, _raw(manifest_hash), _raw(profile_hash)))
+revision_hash = profile_mod.revision_hash          # SCOPE-074; one definition
 
 
 def baselines_dir(root):
@@ -128,7 +118,7 @@ def _section_object(data, name):
     if raw is None:
         return None
     try:
-        return json.loads(raw.decode("utf-8"))
+        return strictjson.loads(raw, expect=None)
     except ValueError:
         return None
 
@@ -148,6 +138,12 @@ def section_facts(name, core, data):
             return status, sect.get("reason"), None, None, exc
         return (status, sect.get("reason"), fingerprint,
                 sect.get("state_hash") if status == COLLECTED else None, None)
+    if name not in projection.SECTIONS and name in parts.BY_NAME:
+        # A part of a section, with its own status and state (DELTA-007 as amended by D-140).
+        part = parts.BY_NAME[name]
+        found = parts.facts(part, _section_object(data, part.area))
+        return (found["status"], found["reason"], found["method"], found["state_hash"],
+                found["error"])
     sect = _section_object(data, name)
     if sect is None:
         return None, "the snapshot has no %s section" % name, None, None, None
@@ -164,10 +160,49 @@ def section_facts(name, core, data):
         return status, reason, fingerprint, None, exc
 
 
+def _entry(name, status, fingerprint, state):
+    """The revision's record of one tracked section or part."""
+    if name == HOST_IDENTITY:
+        version = None
+    elif name in projection.SECTIONS:
+        version = projection.PROJECTION_VERSION
+    else:
+        version = parts.PARTS_VERSION
+    return {"collection_status": status, "state_hash": state,
+            "method_fingerprint": fingerprint, "projection_version": version}
+
+
+def _trackable(facts):
+    """BASE-027: an optional part joins the tracked set exactly when the approved run holds it
+    COLLECTED with a state that can be stated."""
+    status, _reason, fingerprint, state, error = facts
+    return status == COLLECTED and error is None and state is not None and \
+        fingerprint is not None
+
+
+def not_tracked(revision, core, data):
+    """BASE-027: the optional parts of the profile that the baseline does not track, each with
+    its status and reason in the approved run (core, data). Empty for a profile without any."""
+    out = []
+    for name in revision["profile"]["object"]["optional_sections"]:
+        if name in revision["tracked_sections"]:
+            continue
+        status, reason, _fingerprint, _state, error = section_facts(name, core, data)
+        if status == COLLECTED:
+            reason = "its state cannot be stated: %s" % (error or "no state hash")
+        out.append({"section": name, "status": status or "NOT_RECORDED",
+                    "reason": reason or "no reason recorded"})
+    return out
+
+
 # --- the revision artifact -------------------------------------------------------------------
 
 def check_class(snapshot_id, core, store_class):
     """D1: the class is decided first; a non-admitted class is refused whatever else holds."""
+    if core.get("state_root") == "IMPORTED":        # D-136: whatever store asks
+        raise ApprovalRefused(BASELINE_CLASS_NOT_ADMITTED, (
+            "%s is IMPORTED evidence: another host's own statement. It can be evaluated and "
+            "reported, and never becomes a baseline (D-136, BASE-003)." % snapshot_id))
     if store_class not in ADMITTED_CLASSES or core.get("state_root") != store_class:
         raise ApprovalRefused(BASELINE_CLASS_NOT_ADMITTED, (
             "%s is a %s snapshot; only a DEV snapshot (BASE-009) or a Full Audit "
@@ -194,10 +229,11 @@ def build(snapshot_id, manifest_hash, core, data, store_class, the_profile=None)
         if error is not None or state is None or fingerprint is None:
             unprojectable.append("%s: %s" % (name, error or "no state hash"))
             continue
-        sections[name] = {"collection_status": status, "state_hash": state,
-                          "method_fingerprint": fingerprint,
-                          "projection_version": (None if name == HOST_IDENTITY
-                                                 else projection.PROJECTION_VERSION)}
+        sections[name] = _entry(name, status, fingerprint, state)
+    for name in the_profile["optional_sections"]:
+        facts = section_facts(name, core, data)
+        if _trackable(facts):
+            sections[name] = _entry(name, facts[0], facts[2], facts[3])
     if blocking:
         raise ApprovalRefused(INCOMPLETE_FOR_BASELINE, (
             "profile %s requires %s; not COLLECTED in %s:\n  %s"
@@ -224,7 +260,9 @@ def _assemble(snapshot_id, manifest_hash, core, store_class, the_profile, sectio
         "host_id": core.get("host_id"),
         "profile": {"object": the_profile, "profile_hash": p_hash},
         "required_sections": list(the_profile["required_sections"]),
-        "tracked_sections": list(the_profile["tracked_sections"]),
+        # BASE-027: the profile's minimum and the optional parts the approved run holds.
+        "tracked_sections": sorted(set(the_profile["tracked_sections"])
+                                   | (set(the_profile["optional_sections"]) & set(sections))),
         "sections": sections,
     }
 
@@ -256,6 +294,17 @@ def store_state(root):
 
 
 # --- BASE-008: verify before any comparison ----------------------------------------------------
+
+def _rederived(name, stored, facts):
+    """(what the approved evidence gives for one stored entry, whether the method changed)."""
+    status, _reason, fingerprint, state, _error = facts
+    if fingerprint is not None and fingerprint == stored.get("method_fingerprint"):
+        return _entry(name, status, fingerprint, state), False
+    # This engine cannot reproduce the stored values: they stay bound by the ledger's
+    # artifact_digest only (stated limitation). The recorded status is engine-independent and
+    # is still re-derived.
+    return dict(stored, collection_status=status), True
+
 
 def verify(root, store_class, load_snapshot, require_pointer=True):
     """The verified revision in force, or None when there is none. Raises IntegrityFailure.
@@ -290,7 +339,7 @@ def verify(root, store_class, load_snapshot, require_pointer=True):
             "baselines/%s.json does not match the digest its ledger record binds"
             % REVISION_ID))
     try:
-        obj = json.loads(raw.decode("utf-8"))
+        obj = strictjson.loads(raw, expect=None)
     except ValueError:
         raise IntegrityFailure(BASELINE_ARTIFACT_INVALID, "the revision is not JSON")
     if not isinstance(obj, dict) or artifact_bytes(obj) != raw:
@@ -330,20 +379,18 @@ def verify(root, store_class, load_snapshot, require_pointer=True):
         stored = stored_sections.get(name)
         if not isinstance(stored, dict):
             raise IntegrityFailure(BASELINE_ARTIFACT_INVALID, "section %s is missing" % name)
-        status, _reason, fingerprint, state, _error = section_facts(name, core, data)
-        if fingerprint is not None and fingerprint == stored.get("method_fingerprint"):
-            entry = {"collection_status": status, "state_hash": state,
-                     "method_fingerprint": fingerprint,
-                     "projection_version": (None if name == HOST_IDENTITY
-                                            else projection.PROJECTION_VERSION)}
-            method_changed[name] = False
-        else:
-            # This engine cannot reproduce the stored values: they stay bound by the
-            # ledger's artifact_digest only (stated limitation). The recorded status is
-            # engine-independent and is still re-derived.
-            entry = dict(stored, collection_status=status)
-            method_changed[name] = True
-        sections[name] = entry
+        sections[name], method_changed[name] = _rederived(
+            name, stored, section_facts(name, core, data))
+    for name in packaged["optional_sections"]:
+        # BASE-027: the tracked set is re-derived too. A part the evidence supports and the
+        # artifact leaves out, or the reverse, makes `expected` differ below.
+        stored, facts = stored_sections.get(name), section_facts(name, core, data)
+        if isinstance(stored, dict):
+            entry, changed = _rederived(name, stored, facts)
+            if facts[0] == COLLECTED and (changed or _trackable(facts)):
+                sections[name], method_changed[name] = entry, changed
+        elif _trackable(facts):
+            sections[name] = _entry(name, facts[0], facts[2], facts[3])
     expected = _assemble(obj.get("snapshot_id"), manifest_hash, core, store_class,
                          packaged, sections)
     if artifact_bytes(expected) != raw:
@@ -377,6 +424,9 @@ def compare(revision, approved, new_core, new_data):
                        "profile_version": revision["profile"]["object"]["profile_version"],
                        "profile_hash": revision["profile"]["profile_hash"]},
            "applicability": None, "reason": None, "sections": {}, "changes": []}
+    if revision["profile"]["object"]["optional_sections"]:
+        # Only under a profile that has optional parts: every other record keeps its bytes.
+        out["not_tracked"] = not_tracked(revision, base_core, base_data)
     tracked = list(revision["tracked_sections"])
     new_host = (new_core.get("sections") or {}).get(HOST_IDENTITY) or {}
     if new_host.get("collection_status") != COLLECTED or new_core.get("host_id") is None:
@@ -429,5 +479,5 @@ def compare(revision, approved, new_core, new_data):
 
 
 def _schema(data, name):
-    sect = _section_object(data, name)
+    sect = _section_object(data, parts.BY_NAME[name].area if name in parts.BY_NAME else name)
     return sect.get("schema_version") if isinstance(sect, dict) else None

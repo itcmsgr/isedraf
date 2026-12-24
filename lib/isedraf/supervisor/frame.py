@@ -5,7 +5,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS <contact@itcms.gr>
 #
 # Purpose: The fixed binary framing of several raw acquisitions inside one AUTH-015 `bytes`.
-# Implements: AUTH-029, AUTH-015, AUTH-003, AUTH-006
+# Implements: AUTH-029, AUTH-015, AUTH-003, AUTH-006, D-135
 #
 # AUTH-029 (framing within AUTH-015): one registered operation's opaque `bytes` may carry
 # several raw acquisitions. Each item holds only acquisition facts - its kind, its raw name,
@@ -31,7 +31,11 @@ MAGIC = b"ISDAF\x001\x00"
 ROOT = "ROOT"
 LISTING = "LISTING"
 ENTRY = "ENTRY"
-KINDS = (ROOT, LISTING, ENTRY)
+# D-135: a bounded part of one regular file. The tail ends at the size the file had when it was
+# opened, the head starts at its first byte; lstat carries that size, so both offsets follow.
+WINDOW_TAIL = "WINDOW_TAIL"
+WINDOW_HEAD = "WINDOW_HEAD"
+KINDS = (ROOT, LISTING, ENTRY, WINDOW_TAIL, WINDOW_HEAD)
 
 # The closed set frozen by AUTH-029. Not the collection-status vocabulary.
 READ_OK = "READ_OK"
@@ -195,3 +199,84 @@ def check_tree(items, root_name, directory_name):
     if [e["name"] for e in entries] != names:
         raise FrameError("the ENTRY items are not exactly the listed names, in order")
     return {"root": items[0], "listing": listing, "entries": entries}
+
+
+def _names_of(listing, name):
+    """The names of one LISTING item: sorted, unique, single directory entries."""
+    if listing["kind"] != LISTING or listing["name"] != name:
+        raise FrameError("the LISTING item names another path")
+    names = (listing_names(listing["content"])
+             if listing["acquisition_outcome"] == READ_OK else [])
+    if names != sorted(set(names)):
+        raise FrameError("the listing is not sorted and unique by bytes")
+    if [n for n in names if b"/" in n or n in (b"", b".", b"..")]:
+        raise FrameError("a listed name is not a single directory entry")
+    return names
+
+
+def check_directory(items, file_names, directory_name, names_only):
+    """The D-135 shape of one fixed-directory result: each fixed file in order, one listing
+    with exactly one entry for every listed name, then one listing of names only."""
+    count = len(file_names)
+    if len(items) < count + 2:
+        raise FrameError("a directory frame holds its files and its two listings")
+    files, listing = items[:count], items[count]
+    if [(i["kind"], i["name"]) for i in files] != [(ROOT, n) for n in file_names]:
+        raise FrameError("the ROOT items are not exactly the fixed files, in order")
+    names = _names_of(listing, directory_name)
+    entries, last = items[count + 1:-1], items[-1]
+    if [(e["kind"], e["name"]) for e in entries] != [(ENTRY, n) for n in names]:
+        raise FrameError("the ENTRY items are not exactly the listed names, in order")
+    return {"files": files, "listing": listing, "entries": entries, "names_listing": last,
+            "names": _names_of(last, names_only)}
+
+
+def window_files(names, base, max_files):
+    """(names to read, how many numbered files are left out) of a log directory: exactly
+    `base` and `base.<n>`, newest first. A name of any other form is never opened."""
+    numbered = [(0, name) for name in names if name == base]
+    for name in names:
+        number = name[len(base) + 1:]
+        if (name.startswith(base + b".") and number.isdigit() and len(number) <= 4
+                and not number.startswith(b"0")):
+            numbered.append((int(number), name))
+    numbered.sort()
+    return [name for _n, name in numbered[:max_files]], len(numbered[max_files:])
+
+
+def window_lengths(size, tail_left, head_bound):
+    """(tail bytes, head bytes) of one file; the two parts never overlap."""
+    tail = min(size, tail_left)
+    return tail, min(size - tail, head_bound)
+
+
+def check_window(items, directory_name, base, max_files, tail_bound, head_bound):
+    """The D-135 shape of one log window: the listing, then for each file, newest first, its
+    tail and, where the tail does not reach the first byte, its head, in exactly the lengths
+    the bounds give for the size the file had."""
+    if not items:
+        raise FrameError("a log window starts with its LISTING item")
+    names = _names_of(items[0], directory_name)
+    wanted, left_out = window_files(names, base, max_files)
+    files, rest, tail_left = [], list(items[1:]), tail_bound
+    for name in wanted:
+        if not rest or (rest[0]["kind"], rest[0]["name"]) != (WINDOW_TAIL, name):
+            raise FrameError("the WINDOW_TAIL items are not exactly the log files, in order")
+        tail, head = rest.pop(0), None
+        if tail["acquisition_outcome"] == READ_OK:
+            tail_length, head_length = window_lengths(tail["lstat"]["size"], tail_left,
+                                                      head_bound)
+            tail_left -= tail_length
+            if head_length:
+                if not rest or (rest[0]["kind"], rest[0]["name"],
+                                rest[0]["acquisition_outcome"],
+                                rest[0]["lstat"]) != (WINDOW_HEAD, name, READ_OK, tail["lstat"]):
+                    raise FrameError("a partly read log file has no matching WINDOW_HEAD item")
+                head = rest.pop(0)
+            if (len(tail["content"]), len(head["content"]) if head else 0) != (tail_length,
+                                                                              head_length):
+                raise FrameError("a window is not as long as its bounds require")
+        files.append({"name": name, "tail": tail, "head": head})
+    if rest:
+        raise FrameError("items follow the last log file")
+    return {"listing": items[0], "names": names, "files": files, "left_out": left_out}

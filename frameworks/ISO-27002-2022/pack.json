@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "kind": "REFERENCE_ONLY",
+  "framework": "ISO-27002-2022",
+  "name": "ISO/IEC 27002",
+  "version": "2022",
+  "source": "ISO/IEC 27002:2022",
+  "source_url": "https://www.iso.org/standard/75652.html",
+  "mapping_version": "0.2 (draft)",
+  "mapping_date": "2026-12-23",
+  "review_status": "PROPOSED",
+  "scope": "seven selected identifiers that native evidence of one host bears on",
+  "out_of_scope": "every other identifier",
+  "rights": {
+    "provenance": "Identifiers written from general public knowledge. No ISO publication, preview or translation was opened, copied or downloaded for this pack.",
+    "terms": "ISO publications are protected by copyright and sold under licence. The page with the ISO terms refused the automated request on 2026-12-22, so its wording was not read.",
+    "unverified": [
+      "Whether ISO objects to clause or control numbers in a distributed data file.",
+      "Each identifier against a licensed copy."
+    ]
+  },
+  "notice": [
+    "ISO and IEC have not reviewed or endorsed ISEDRAF or this mapping. The numbers identify places in their publication; nothing of its text is here."
+  ],
+  "items": [
+    {
+      "item": "5.16",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-001",
+        "ISE-ACCOUNT-003",
+        "ISE-ACCOUNT-005",
+        "ISE-ACCOUNT-007",
+        "ISE-ACCOUNT-008"
+      ],
+      "areas": [
+        "accounts"
+      ],
+      "rationale": "Read together, the local account files show whether a user or group number is shared, whether a second name holds UID 0, whether the number of a primary group has no local group, and whether a group lists a name that is no local account. Accounts and groups from a directory service, and the person behind an account, are not observed.",
+      "confidence_note": "High for the identifier. General public knowledge of the numbering. The publication was not opened.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "5.17",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-002",
+        "ISE-ACCOUNT-004",
+        "ISE-AUTH-001",
+        "ISE-AUTH-003"
+      ],
+      "areas": [
+        "loginpolicy",
+        "pam"
+      ],
+      "rationale": "The state of the stored local password fields and the declared hashing method show whether a field is empty or uses a legacy scheme. One criterion asks whether the stack that changes a password names a password quality module; whether the module works, and its limits, are not evaluated. Password length, reuse and issue are not evaluated.",
+      "confidence_note": "High for the identifier. General public knowledge of the numbering. The publication was not opened.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "8.2",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-ACCOUNT-001",
+        "ISE-PRIV-001",
+        "ISE-PRIV-002",
+        "ISE-PRIV-003",
+        "ISE-SSH-003"
+      ],
+      "areas": [
+        "sudo"
+      ],
+      "rationale": "UID 0 held by root alone, and no declared sudo rule or default that gives root authority without authentication, are local signs of controlled administrator rights. A rule that grants every command except named ones is looked for too, because its user can step around the exception. Whether each right is needed or approved is not observed.",
+      "confidence_note": "High for the identifier. General public knowledge of the numbering. The publication was not opened.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "8.5",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-SSH-001",
+        "ISE-SSH-003",
+        "ISE-SSH-004",
+        "ISE-SSH-005",
+        "ISE-SSH-009",
+        "ISE-AUTH-002"
+      ],
+      "areas": [
+        "pam",
+        "ssh"
+      ],
+      "rationale": "The global SSH settings show whether empty passwords, password login, direct root login and host-based trust are accepted. The declared login stack shows whether SSH login names a lockout module, not that the module works. Values set for some connections, second factors and other login services are not evaluated.",
+      "confidence_note": "High for the identifier. General public knowledge of the numbering. The publication was not opened.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "8.9",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-STORAGE-001",
+        "ISE-STORAGE-002",
+        "ISE-STORAGE-003",
+        "ISE-STORAGE-004",
+        "ISE-STORAGE-005",
+        "ISE-STORAGE-006",
+        "ISE-SSH-002",
+        "ISE-SSH-003",
+        "ISE-SSH-006",
+        "ISE-SSH-007",
+        "ISE-SSH-010",
+        "ISE-SSH-011",
+        "ISE-SSH-012",
+        "ISE-AUTH-004",
+        "ISE-PRIV-004"
+      ],
+      "areas": [
+        "loginpolicy",
+        "mounts",
+        "ssh",
+        "sudo"
+      ],
+      "rationale": "Mount options of /dev/shm, /tmp and /var/tmp and some global SSH settings are read as they are in effect. The default file mode mask and one sudo setting are read as declared. They are a small sample of the settings of a host, and no organization standard is known to the tool. A temporary directory that is not a mount of its own gives NOT_APPLICABLE.",
+      "confidence_note": "High for the identifier. General public knowledge of the numbering. The publication was not opened.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "8.15",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-LOG-001",
+        "ISE-LOG-002",
+        "ISE-LOG-004",
+        "ISE-LOG-006",
+        "ISE-SSH-008"
+      ],
+      "areas": [
+        "auditsys",
+        "ssh"
+      ],
+      "rationale": "Kernel auditing, the loaded rules, a running audit daemon with a local log, the declared action for a full log disk, and an SSH log level that keeps login messages are conditions for records to be written. They do not show that an event was recorded or kept. These criteria need a Full Audit.",
+      "confidence_note": "High for the identifier. General public knowledge of the numbering. The publication was not opened.",
+      "review_status": "PROPOSED"
+    },
+    {
+      "item": "8.17",
+      "relationship": "PARTIALLY_SUPPORTS",
+      "criteria": [
+        "ISE-TIME-001"
+      ],
+      "areas": [
+        "time"
+      ],
+      "rationale": "The criterion asks whether the kernel and the time service both reported a synchronized clock at the time of the run. The time is not compared with another clock, and which time source is approved is not known to the tool. In a Full Audit on a host with chrony the result is usually NOT_EVALUATED.",
+      "confidence_note": "High for the identifier. General public knowledge of the numbering. The publication was not opened.",
+      "review_status": "PROPOSED"
+    }
+  ]
+}

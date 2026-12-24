@@ -19,6 +19,7 @@
 # meta:binaries=""
 # =============================================================================
 """EVAL-009: explaining a criterion is rendering its record."""
+from isedraf.shared import text as prose
 from isedraf.summary import wrap
 
 
@@ -94,7 +95,8 @@ def lines(c):
         route = {"STANDARD_AUDIT": "a Standard Audit", "FULL_AUDIT": "a Full Audit"}.get(
             c["minimum_run"]["route"], c["minimum_run"]["route"])
         out += wrap("", "Introduced in ISEDRAF %s. Needs at least %s: %s; that is necessary, "
-                    "not sufficient." % (c["introduced_in"], route, c["minimum_run"]["reason"]), 2)
+                    "not sufficient." % (c["introduced_in"], route,
+                                         prose.clause(c["minimum_run"]["reason"])), 2)
     out += ["", "Purpose"] + wrap("  ", c["purpose"], 2) + ["", "Why it matters"]
     out += wrap("  ", c["rationale"], 2) + [""]
     out += wrap("Check type      ", c["check_type"], 16)

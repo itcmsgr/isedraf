@@ -238,6 +238,20 @@ class ReportShowsLimits(Host):
         self.assertEqual(pam[0]["status"], "NOT_REPORTED")
         self.assertIsNone(pam[0]["source"])
 
+    def test_a_collected_section_without_coverage_is_named_apart(self):
+        """OD-V08-10: a COLLECTED section that keeps no coverage record is no limitation; one
+        that was not COLLECTED stays one. The schema 8 items are not changed (C-5)."""
+        from isedraf.report import model, views
+        limits = model.evidence_limitations({"limitations": [], "unreported_sections": [
+            {"section": "time", "reason": "COVERAGE_NOT_RECORDED: none."},
+            {"section": "pam", "reason": "COLLECTOR_ERROR: none."}]})
+        self.assertEqual([i["section"] for i in limits["items"]], ["pam", "time"])
+        for status, apart, kept in (("COLLECTED", ["time"], [0]), ("PARTIAL", [], [0, 1])):
+            report = {"evidence_limitations": limits, "audit_sections": {
+                "time": {"collection_status": status}, "pam": {"collection_status": "ERROR"}}}
+            self.assertEqual(views.collected_without_coverage(report), apart)
+            self.assertEqual(views.limitation_indexes(report), kept)
+
     def test_no_limitation_is_dressed_as_a_finding(self):
         self.audited()
         section = json.dumps(self.report_json()["evidence_limitations"])

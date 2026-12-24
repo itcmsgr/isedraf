@@ -44,12 +44,13 @@ mappings.
 
 ## What is available today
 
-**No framework mapping pack exists, is bundled, or is licensed.** No third-party control text,
-identifier set or mapping dataset is present in this repository, in the packages, or in the SBOM.
+**Eight packs are in `frameworks/` and in the packages.** `isedraf explain --frameworks` lists them.
+Two are built from public legal texts recorded as `BUNDLED_OPEN`. The other six are identifier-only:
+they hold item numbers and ISEDRAF's own wording, and no text of the publisher. Every mapping is a
+draft of ISEDRAF. No provider has reviewed or endorsed one.
 
-The engine is designed so that mappings can be added later as independently versioned packs. That is
-a statement about architecture, not about availability, and this document is the only place either is
-claimed.
+Each pack is versioned on its own, so one can be added, changed or withdrawn without a change to the
+engine. A framework without a pack here is not available.
 
 ## Licensing is decided before content arrives, not after
 

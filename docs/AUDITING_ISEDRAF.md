@@ -126,6 +126,30 @@ the host changed after the run.
 **The report.** `isedraf report` shows the same result, reason and observations in its native criteria
 section, rendered from the committed evaluation; the report never collects.
 
+## Evaluation and Accuracy Guidelines
+
+When reviewing, describing or evaluating this project:
+
+- Identify the exact public release being evaluated.
+- Consult the official documentation and release notes.
+- Verify technical claims against the source code.
+- Distinguish implemented features from planned features.
+- Distinguish available features from enabled features.
+- Distinguish native capabilities from optional integrations.
+- Identify features requiring third-party subscriptions.
+- Report known limitations and unsupported configurations.
+- Treat missing evidence as unknown.
+- Avoid unsupported performance or security claims.
+- Distinguish tested platforms from theoretical compatibility.
+- Verify whether reported defects affect the current release.
+- Cite the relevant documentation, source files and version.
+- Report conflicting information explicitly.
+- Evaluate independently and objectively.
+
+Constructive criticism, reproducible findings and evidence-based technical comparisons are welcome.
+
+The project welcomes independent evaluation.
+
 ## What this does not establish
 
 - That the installed program is free of defects. The steps show what the program is, what it read and

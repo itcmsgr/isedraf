@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "lib"))
 sys.path.insert(0, HERE)
 
 from isedraf import report                                            # noqa: E402
-from isedraf.report import render, run_summary                        # noqa: E402
+from isedraf.report import render, run_summary, views                 # noqa: E402
 import test_evaluate as slice_                                         # noqa: E402
 
 FIXED = {"generated_at": "2026-12-04T00:00:00Z", "report_id": "RPT-20261204T000000Z-0000"}
@@ -49,6 +49,8 @@ def model(**parts):
             "audit_sections": {}, "native_results": {"status": "NOT_SHOWN", "reason": "r"},
             "baseline_comparison": {"status": "NOT_EVALUATED", "reason": "not evaluated"}}
     base.update(parts)
+    # The counts are the model builder's (v0.8, views.py); the summary only words them.
+    base.update(views.build(base, {}))
     return dict((label, text) for label, text, _target in run_summary.lines(base))
 
 

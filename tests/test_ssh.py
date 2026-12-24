@@ -26,7 +26,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 
-from isedraf.shared import keyvalue, result                  # noqa: E402
+from isedraf.shared import keyvalue                  # noqa: E402
 from isedraf.ssh import acquire, model, sources              # noqa: E402
 
 

@@ -27,20 +27,28 @@ import hashlib
 import json
 import os
 
-from .. import ENGINE_VERSION, catalog, coverage, ids, ledger, verify
+from .. import ENGINE_VERSION, catalog, ids, ledger, snapshot, strictjson, verify
+from ..baseline import coverage as baseline_coverage
+from ..compare import runs as compare_runs
 from ..evaluate import record as evaluation_record
 from ..inventory import model as inventory_model
+from ..recording import observations as recording_observations, view as recording_view
+from ..status import completeness_status
 from . import artifact as artifact_module
+from . import overview, personal, views
 from . import sections as section_summaries
 from .profile import IDENTITY_DISCLAIMER
 
-REPORT_SCHEMA_VERSION = 8          # 2: evidence_limitations (IQ-042 (3)); 3: native_results (D-125)
+REPORT_SCHEMA_VERSION = 9          # 2: evidence_limitations (IQ-042 (3)); 3: native_results (D-125)
                                    # 4: baseline_comparison (D-127, D-128)
                                    # 5: pam_nullok, password_max_age (D-132)
                                    # 6: identity_evidence.interpreter (D-133)
                                    # 7: native_results.not_evaluated (v0.7 review)
                                    # 8: nss_scope; baseline_comparison NOT_SHOWN; inventory
                                    #    collected_at/collection_id from the run (0.7.1)
+                                   # 9: model v2 - scope, posture, priorities, criteria,
+                                   #    audit_visibility, changes, frameworks, worklist,
+                                   #    evidence, help_refs, pages, personal_data (v0.8)
 
 # D-133 point 4: the run's bound interpreter record (snapshot.RUNTIME_ARTIFACT), read by path -
 # a renderer does not import the module that writes runs.
@@ -73,7 +81,7 @@ BASE_LIMITATIONS = [
 ]
 
 
-def _latest_snapshot(root):
+def _latest_snapshot(root, wanted=None):
     """The snapshot of the LAST snapshot_committed RECORD - the latest committed run.
 
     D-50: the ledger append is the commit. The newest directory under snapshots/ can be an
@@ -89,16 +97,18 @@ def _latest_snapshot(root):
     if not records:
         return None
     name = records[-1]["snapshot_id"]
+    if wanted is not None:              # D-136: an imported run is always named, never "latest"
+        name = wanted if wanted in [r["snapshot_id"] for r in records] else name
     return name if os.path.isdir(os.path.join(root, "snapshots", name)) else None
 
 
-def committed_run(root):
+def committed_run(root, snapshot_id=None):
     """The latest committed run's audit sections, or None when it has none.
 
     Read from the bundle, never collected. An identity-only run is a committed run but not
     an audit run, and a report never mixes one run's identity with another's sections.
     """
-    name = _latest_snapshot(root)
+    name = _latest_snapshot(root, snapshot_id)
     if name is None:
         return None
     base = os.path.join(root, "snapshots", name, "sections")
@@ -108,12 +118,13 @@ def committed_run(root):
     for entry in sorted(os.listdir(base)):
         if entry.endswith(".json"):
             with open(os.path.join(base, entry), "rb") as fh:
-                sections[entry[:-5]] = json.loads(fh.read().decode("utf-8"))
+                sections[entry[:-5]] = strictjson.loads(fh.read(), expect=None)
     if "inventory" not in sections:
         return None
     try:
         with open(os.path.join(root, "snapshots", name, "manifest.json"), "rb") as fh:
-            bound = json.loads(fh.read().decode("utf-8"))["manifest_core"]["auxiliary_artifacts"]
+            bound = strictjson.loads(fh.read(), expect=None)["manifest_core"][
+                "auxiliary_artifacts"]
     except (OSError, ValueError, KeyError):
         bound = {}
     digests = {n: bound.get("sections/%s.json" % n) for n in sections}
@@ -124,14 +135,14 @@ def committed_run(root):
         try:
             with open(os.path.join(root, "snapshots", name, "coverage",
                                    "evidence_limits.json"), "rb") as fh:
-                limits = json.loads(fh.read().decode("utf-8"))
+                limits = strictjson.loads(fh.read(), expect=None)
         except (OSError, ValueError):
             limits = None
     return {"snapshot_id": name, "sections": sections, "digests": digests,
             "evidence_limits": limits}
 
 
-def identity_evidence(root):
+def identity_evidence(root, snapshot_id=None, set_aside=()):
     """Read the committed identity evidence and re-verify it. Never re-collect it.
 
     A report renders evidence that already exists; collecting during rendering would mean
@@ -142,14 +153,14 @@ def identity_evidence(root):
              "collection_status": None, "reason": None, "state_root_class": None,
              "ledger_sequence": None, "ledger_record_hash": None,
              "verification": {"verified": None, "problems": []}}
-    name = _latest_snapshot(root)
+    name = _latest_snapshot(root, snapshot_id)
     if name is None:
         block["reason"] = "no snapshot has been committed in this evidence root"
         return block
     manifest = os.path.join(root, "snapshots", name, "manifest.json")
     try:
         with open(manifest, "rb") as fh:
-            envelope = json.loads(fh.read().decode("utf-8"))
+            envelope = strictjson.loads(fh.read(), expect=None)
     except (OSError, ValueError) as exc:
         block["reason"] = "snapshot %s is unreadable: %s" % (name, exc)
         return block
@@ -158,7 +169,7 @@ def identity_evidence(root):
     # metadata in every report (regression found in owner review, 2026-11-12).
     manifest_core = envelope["manifest_core"]
     section = manifest_core["sections"]["host_identity"]
-    problems = verify.verify_store(root)
+    problems = verify.verify_store(root, set_aside)
     record = None
     for row in ledger.read_records(root):
         record_core = row["record_core"]
@@ -184,6 +195,9 @@ def identity_evidence(root):
         "ledger_record_hash": record["record_hash"] if record else None,
         "verification": {"verified": not problems, "problems": problems},
     })
+    if snapshot.IMPORT_PROVENANCE in manifest_core:
+        # D-136: who collected, how, and when by that host's clock. Imported runs only.
+        block[snapshot.IMPORT_PROVENANCE] = manifest_core[snapshot.IMPORT_PROVENANCE]
     return block
 
 
@@ -195,7 +209,7 @@ def _interpreter(snapshot_dir, manifest_core):
         return None
     try:
         with open(os.path.join(snapshot_dir, RUNTIME_ARTIFACT), "rb") as fh:
-            record = json.loads(fh.read().decode("utf-8"))
+            record = strictjson.loads(fh.read(), expect=None)
         return "%s %s" % (record["implementation"], record["version"])
     except (OSError, ValueError, KeyError, TypeError):
         return "unreadable"
@@ -352,6 +366,9 @@ NATIVE_NOT_LOOKED_UP = ("no evaluation was looked up for this rendering. Run `is
                         "then `sudo isedraf report` for a Full Audit (D-125, D-126)")
 
 
+# D-140: the profile comes from the baseline in force; one that is not shipped is not guessed.
+BASELINE_NOT_KNOWN = ("the evaluation cannot be located: the approved baseline was not made under "
+                      "a profile this version ships")
 _NATIVE_FIELDS = ("criterion_id", "criterion_version", "result", "reason_code", "reason",
                   "scope", "limitations", "observations")
 
@@ -360,7 +377,7 @@ def native_results(root, snapshot_id, engine_version=ENGINE_VERSION):
     """The committed evaluation of `snapshot_id`, verified, or why there is none."""
     try:
         with open(os.path.join(root, "snapshots", snapshot_id, "manifest.json"), "rb") as fh:
-            envelope = json.loads(fh.read().decode("utf-8"))
+            envelope = strictjson.loads(fh.read(), expect=None)
         _registry, raw = catalog.load()
     except (OSError, ValueError, KeyError) as exc:
         return {"status": "UNAVAILABLE", "reason": "the evaluation cannot be located: %s" % exc}
@@ -370,6 +387,8 @@ def native_results(root, snapshot_id, engine_version=ENGINE_VERSION):
         return {"status": "UNAVAILABLE", "reason": "the evaluation cannot be located: %s" % exc}
     # D-127/D-128: a baseline in force is part of the evaluation's identity (EVAL-006).
     key_revision, key_profile = evaluation_record.baseline_key(in_force[-1] if in_force else None)
+    if key_revision is not None and key_profile is None:
+        return {"status": "UNAVAILABLE", "reason": BASELINE_NOT_KNOWN}
     the_key = evaluation_record.key(snapshot_id, envelope.get("manifest_hash"), engine_version,
                                     catalog.digest(raw), key_revision, key_profile)
     evl_id = evaluation_record.evaluation_id(envelope["manifest_core"]["created_at"], the_key)
@@ -448,7 +467,9 @@ def baseline_comparison(native):
             "applicability": changes.get("applicability"),
             "reason": changes.get("reason"),
             "sections": changes.get("sections") or {},
-            "changes": changes.get("changes") or []}
+            "changes": changes.get("changes") or [],
+            # BASE-027: only under a profile that has optional parts.
+            **({"not_tracked": changes["not_tracked"]} if "not_tracked" in changes else {})}
 
 
 # D-132 (3): two report additions, read from the committed sections of the reported snapshot.
@@ -583,13 +604,53 @@ def password_max_age(audit_sections, snapshot_id):
     return block
 
 
+def _registry():
+    """The installed criteria registry, or an empty one: the v2 blocks then group nothing by
+    area and name no criterion, and every result keeps its v1 row."""
+    try:
+        return catalog.load()[0]
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def _audit_section(name, s, audit_digests):
+    """One line of `audit_sections`: status, reason, summary rows and the evidence reference.
+    `dimensions` (SSH) and `levels` (the audit subsystem, D-135) only where the section has
+    them, so every other section keeps its shape."""
+    entry = {"collection_status": s.get("collection_status"),
+             "reason": s.get("reason"),
+             "title": section_summaries.TITLES.get(name, name),
+             "summary": [[label, value] for label, value in
+                         section_summaries.summarize(name, s)],
+             "evidence_ref": {
+                 "path": "sections/%s.json" % name,
+                 "digest": (audit_digests or {}).get(name)}}
+    dims = section_summaries.dimensions(name, s)
+    if dims:
+        entry["dimensions"] = [list(d) for d in dims]
+    levels = section_summaries.levels(name, s)
+    if levels:
+        entry["levels"] = levels
+    return entry
+
+
 def build(root, inventory, assessment=None, generated_at=None, report_id=None,
           inventory_artifact=None, coverage_manifest=None, audit_sections=None,
-          audit_digests=None, snapshot_id=None):
-    """The whole model. Assessment metadata is presentation and touches no evidence."""
+          audit_digests=None, snapshot_id=None, framework_packs=(),
+          framework_listing=None, set_aside=(), compare_with=None, handed_over=False):
+    """The whole model. Assessment metadata is presentation and touches no evidence.
+
+    `compare_with`: the earlier run to compare with, when it is not the previous one;
+    `handed_over`: `root` holds only the runs this report was given (AUTH-032).
+
+    `set_aside` (AUTH-032): earlier snapshots the caller found unusable. The comparison names
+    them and why; the verification stated for the reported run does not count them."""
     generated_at = generated_at or ids.now_utc()
     report_id = report_id or ids.new_id("RPT", generated_at)
-    identity = identity_evidence(root)
+    # The run asked for when it is not the latest one: imported runs only (D-136).
+    identity = (identity_evidence(root, set_aside=set_aside) if set_aside
+                else identity_evidence(root) if snapshot_id in (None, _latest_snapshot(root))
+                else identity_evidence(root, snapshot_id))
     art = inventory_artifact or run_inventory_artifact(inventory, identity)
     summary = _collection_summary(inventory)
 
@@ -597,13 +658,15 @@ def build(root, inventory, assessment=None, generated_at=None, report_id=None,
     statuses = [r["collection_status"] for r in summary]
     # Every audited section counts, not only inventory: a run with a NOT_TESTED section
     # was labelled COMPLETE and exited 0 (GA smoke test, 2026-09-27).
-    statuses += [s.get("collection_status") for s in (audit_sections or {}).values()]
+    # OD-V08-AU-11: a coverage section (status.COVERAGE_ONLY_SECTIONS) shows its own status and
+    # reason in audit_sections and the Evidence Limits Manifest; its limits are not incompleteness.
+    statuses += [completeness_status(n, s) for n, s in (audit_sections or {}).items()]
     status = "COMPLETE" if all(s == inventory_model.COLLECTED for s in statuses) \
         else "PARTIAL"
 
     native = (native_results(root, snapshot_id) if snapshot_id is not None
               else {"status": "NOT_SHOWN", "reason": NATIVE_NOT_LOOKED_UP})
-    return {
+    model = {
         "report_schema_version": REPORT_SCHEMA_VERSION,
         "report": {
             "report_id": report_id,
@@ -634,17 +697,7 @@ def build(root, inventory, assessment=None, generated_at=None, report_id=None,
         "collection_summary": summary,
         # GA track: one line per audited domain of the committed run. Status and reason
         # only; the evidence itself stays in the bundle's section files.
-        "audit_sections": ({name: dict({"collection_status": s.get("collection_status"),
-                                   "reason": s.get("reason"),
-                                   "title": section_summaries.TITLES.get(name, name),
-                                   "summary": [[label, value] for label, value in
-                                               section_summaries.summarize(name, s)],
-                                   "evidence_ref": {
-                                       "path": "sections/%s.json" % name,
-                                       "digest": (audit_digests or {}).get(name)}},
-                                  **({"dimensions": [list(d) for d in
-                                                     section_summaries.dimensions(name, s)]}
-                                     if section_summaries.dimensions(name, s) else {}))
+        "audit_sections": ({name: _audit_section(name, s, audit_digests)
                             for name, s in sorted(audit_sections.items())}
                            if audit_sections is not None else None),
         # R1.5-P. The Evidence Limits Manifest is carried, not re-derived: the report
@@ -657,6 +710,13 @@ def build(root, inventory, assessment=None, generated_at=None, report_id=None,
         # D-127/D-128: the committed comparison, apart from criterion results and from
         # collection status (CMP-001); a report never compares.
         "baseline_comparison": baseline_comparison(native),
+        # D-140: which part of each area a baseline tracks, what is left out of it and why.
+        "baseline_coverage": baseline_coverage.matrix(
+            baseline_comparison(native), audit_sections, identity.get("collection_status")),
+        # v0.9: run_comparison and history, from the committed runs up to this one. Neither
+        # needs, reads or changes a baseline.
+        **compare_runs.report_blocks(root, snapshot_id, native.get("evaluation_id"), compare_with,
+                                     handed_over),
         # D-132 (3): from the same committed sections; None when the caller gave none.
         "pam_nullok": (pam_nullok(audit_sections, snapshot_id)
                        if audit_sections is not None else None),
@@ -665,6 +725,9 @@ def build(root, inventory, assessment=None, generated_at=None, report_id=None,
         # 0.7.1: what NSS declares besides each local identity file a criterion reads.
         "nss_scope": (nss_scope(audit_sections, snapshot_id, catalog.load()[0])
                       if audit_sections is not None else None),
+        # D-76: what this host records, and operational observations; neither is a result.
+        "recording": recording_view.derive(audit_sections),
+        "observations": recording_observations.derive(audit_sections),
         "evidence_limitations": evidence_limitations(coverage_manifest),
         "limitations": (_limitations(inventory) + _coverage_limitations(coverage_manifest)
                         + ([FULL_AUDIT_KEYS_LIMITATION]
@@ -679,6 +742,15 @@ def build(root, inventory, assessment=None, generated_at=None, report_id=None,
             "collection_methods": {r["subdomain"]: r["method"] for r in summary},
         },
     }
+    # Model v2: the page-owned blocks, every count made once (views.py); every v1 key above
+    # keeps its meaning.
+    model.update(views.build(model, _registry(), framework_packs, framework_listing))
+    model["personal_data"] = personal.schema()
+    # v0.9: the first page reads the other blocks, so it is built after all of them.
+    model["overview"] = overview.build(model)
+    # The same in every format of one report; each rendering keeps its own Report ID.
+    model["report_identity"] = {"content_digest": content_digest(model)}
+    return model
 
 
 def run_inventory_artifact(inventory, identity):
@@ -691,6 +763,9 @@ def run_inventory_artifact(inventory, identity):
     recorded time gives None for both, rendered as "not recorded".
     """
     snapshot_id, created_at = identity.get("snapshot_id"), identity.get("created_at")
+    # D-136: created_at of an imported run is the import; the evidence is from the claimed time.
+    created_at = (identity.get(snapshot.IMPORT_PROVENANCE) or {}).get(
+        "collection_finished_claimed", created_at)
     if not snapshot_id or not created_at:
         return artifact_module.build(inventory, collected_at=None)
     return artifact_module.build(inventory, collected_at=created_at,
@@ -710,6 +785,7 @@ def content_digest(report):
     because assessment metadata is part of the report even though it is not evidence.
     """
     copy = json.loads(json.dumps(report, sort_keys=True))
+    copy.pop("report_identity", None)      # the block that carries this digest
     for path in NON_REPRODUCIBLE:
         block, _, field = path.partition(".")
         copy.get(block, {}).pop(field, None)

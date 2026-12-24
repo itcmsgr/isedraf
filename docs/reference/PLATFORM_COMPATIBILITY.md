@@ -96,6 +96,31 @@ Not run in this campaign:
 - the EL10 family;
 - every ARM64 target.
 
+## v0.9 package results in containers
+
+Development build `7532f64`, 2026-12-23, x86_64, by `scripts/ci/package_lifecycle.sh`: install the
+published 0.7.1, upgrade, then as an ordinary user a Standard Audit, `evaluate`, `report --html` and
+`verify`, then remove the package and check that the files in `/var/lib/isedraf` are still there.
+
+| Image | Release in the image | Result |
+|---|---|---|
+| `debian:12`, `debian:13` | 12, 13 | PASS |
+| `ubuntu:22.04`, `ubuntu:24.04`, `ubuntu:26.04` | 22.04.5, 24.04.5, 26.04.1 | PASS |
+| `almalinux:8`, `almalinux:9`, `almalinux:10` | 8.10, 9.9, 10.3 | PASS |
+| `rockylinux:9`, `rockylinux:10` | 9.9, 10.3 | PASS |
+| `ubi9/ubi`, `ubi10/ubi` | RHEL 9.9, 10.3 | PASS |
+| `opensuse/leap:15.6` | 15.6 | NOT_TESTED: the distribution's download server refused its `python3-base` package on every try, so nothing could be installed |
+
+A container has the userland of its distribution and the kernel of the lab host, and no service manager.
+These rows are therefore about the package and the Standard Audit. They do not change a tier above, they
+say nothing about the Full Audit, and the UBI rows are not a result on an installed RHEL.
+
+openSUSE was then tested on a virtual machine, with the same steps and the RPM of the same build:
+
+| System | Kernel | Python | Result |
+|---|---|---|---|
+| openSUSE Leap 15.6, x86_64, systemd 254 | `6.4.0-150600.23.100-default` | 3.6.15 | PASS. The Full Audit was refused with exit 70, as designed (PRIV-006), and nothing was collected |
+
 ## Architecture
 
 | Architecture | Target class | Status | Notes |
