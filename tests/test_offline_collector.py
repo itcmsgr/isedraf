@@ -34,6 +34,7 @@ from isedraf import audit, hostio                                      # noqa: E
 from isedraf.inventory import collectors as inventory, software        # noqa: E402
 from isedraf.importer import bundle                                    # noqa: E402
 from isedraf.offline import definitions, reduction, script             # noqa: E402
+from isedraf.timesync import acquire as time_sources                   # noqa: E402
 
 NOT_ROOT = os.geteuid() != 0
 
@@ -228,8 +229,14 @@ class OneRegister(unittest.TestCase):
             inventory.RESOLVER_QUERY + (s,) for s in inventory.RESOLVED_SETTINGS)
         files |= set((software.APT_LIST,) + software.DNF_MAIN)
         folders += tuple(d + "/" for d in (software.APT_DIRECTORY,) + software.REPO_DIRECTORIES)
+        # A mirror list that an apt source names is one of the apt files. Whether chronyd runs is
+        # asked of a live host only; these reads depend on the machine the test runs on.
+        chrony = "|".join(re.escape("%s/%s/cgroup.procs" % (g, u)) for g in time_sources.SERVICE_GROUPS
+                          for u in time_sources.CHRONY_UNITS)
+        machine = re.compile(r"etc/apt/[^/]+|proc/[0-9]+/cmdline|" + chrony)
         left = " ".join(what for what, _why, _shown in definitions.LEFT_OUT)
         unknown = sorted(p for p in reads if p not in files and not p.startswith(folders)
+                         and not machine.fullmatch(p)
                          and "authorized_keys" not in p and not p.startswith("sys/block/"))
         self.assertEqual(unknown, [], left)
         self.assertEqual(sorted(c for c in commands if c not in known), [])
