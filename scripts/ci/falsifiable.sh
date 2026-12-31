@@ -1442,6 +1442,137 @@ inject "ISE-LOG evidence that was not collected is judged" \
   'sed -i "s|    if status != COLLECTED:\$|    if status == \"NEVER\":|" lib/isedraf/evaluate/criteria.py' \
   'FAILED|Error'
 
+# v0.10: where the audit trail is blind. One rule of each criterion, and what may not be guessed.
+inject "ISE-LOG-007 a kernel without a rule passes" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s|    if not rules:\$|    if rules is None:|" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-007 a rule that could not be read is passed over" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s|    if unread:\$|    if False:|" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-008 a rule with a condition records every start" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s|r\[\"kind\"\] == \"RULE\" and not _conditions(r)|r[\"kind\"] == \"RULE\"|" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-008 a call named by number reads as not recorded" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s|    if numbers and words|    if False and words|" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-009 a login identity that can be changed passes" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s|(0, 1)) == 1:|(0, 1)) >= 0:|" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-009 a value the tool does not report reads as not locked" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s|    if value is None:|    if value == \"x\":|" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-010 never,task beside recording rules is not a failure" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s|    if _defeated(rules) and _kernel_side(rules):|    if False:|" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-010 a rate limit is not mentioned as suppression" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s/    if hidden or rate:/    if hidden:/" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-011 a rule for writes alone covers every change" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s|    whole = wanted == set(\"wa\")|    whole = bool(wanted)|" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-011 a path that only begins the same is covered" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s|above.rstrip(\"/\") + \"/\"|above.rstrip(\"/\")|" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-012 a repeated rule passes" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s|        if _same(r) in first:|        if False:|" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-012 a file that was not read hides a repetition silently" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s|    if status != COLLECTED:\$|    if False:|" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-013 an ignored warning passes" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s#^    if quiet:#    if False:#" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-014 a rotation that deletes passes as kept" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s#    if action == .KEEP_LOGS.:#    if action in (\"KEEP_LOGS\", \"ROTATE\"):#" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-LOG-015 a journal in memory passes" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s#    if word == .PERSISTENT.:#    if word in (\"PERSISTENT\", \"VOLATILE\"):#" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-PRIV-005 a policy file every user can write passes" \
+  'python3 tests/test_criteria_v10.py' \
+  'sed -i "s#if mode . 0o002 else#if False else#" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-SW-001 a source with another address passes" \
+  'python3 tests/test_software.py' \
+  'sed -i "s#^    if other:#    if False:#" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-NET-001 a resolver with DNSSEC off passes" \
+  'python3 tests/test_software.py' \
+  'sed -i "s#    if .no. in values:#    if \"off\" in values:#" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "ISE-NET-002 a name file of another account passes" \
+  'python3 tests/test_software.py' \
+  'sed -i "s#if uid != 0 else#if False else#" lib/isedraf/evaluate/criteria_v10.py' \
+  'FAILED|Error'
+
+inject "a package source keeps the password in its address" \
+  'python3 tests/test_software.py' \
+  'sed -i "s#host.lower() or None,#host.lower() or None, \"raw\": text,#" lib/isedraf/inventory/software.py' \
+  'FAILED|Error'
+
+inject "a source that was not read leaves a list that looks complete" \
+  'python3 tests/test_software.py' \
+  'sed -i "s#None if files.problems else sources#sources#" lib/isedraf/inventory/software.py' \
+  'FAILED|Error'
+
+inject "sources with different reasons share one card" \
+  'python3 tests/test_report_guidance.py Alike' \
+  'sed -i "s#        key = .*common)#        key = section#" lib/isedraf/report/layout.py' \
+  'FAILED|Error'
+
+inject "CMP-030 a loss is counted across a start of the system" \
+  'python3 tests/test_compare.py AuditLoss' \
+  'sed -i "s/    if up_b < up_a or up_b <= apart + TOLERANCE:/    if up_b < up_a:/" lib/isedraf/compare/loss.py' \
+  'FAILED|Error'
+
+inject "CMP-030 a window of some seconds is called stable" \
+  'python3 tests/test_compare.py AuditLoss' \
+  'sed -i "s|^SHORTEST_WINDOW = 60|SHORTEST_WINDOW = 0|" lib/isedraf/compare/loss.py' \
+  'FAILED|Error'
+
+inject "CMP-030 a counter that was reset gives a negative loss" \
+  'python3 tests/test_compare.py AuditLoss' \
+  'sed -i "s|    if lost_b < lost_a:|    if False:|" lib/isedraf/compare/loss.py' \
+  'FAILED|Error'
+
+inject "CMP-030 a refused query is read as a counter" \
+  'python3 tests/test_compare.py AuditLoss' \
+  'sed -i "s|if source.get(\"status\") == \"COLLECTED\" else None|if source else None|" lib/isedraf/compare/loss.py' \
+  'FAILED|Error'
+
 # v0.9: one case for each new criterion, and one for the first page of the report.
 inject "ISE-SSH-006 a user environment that is allowed is not a failure" \
   'python3 tests/test_criteria_v09.py' \
@@ -1536,6 +1667,21 @@ inject "ISE-ACCOUNT-008 a member without an account passes" \
 inject "ISE-TIME-001 a clock that is not synchronized passes" \
   'python3 tests/test_criteria_v09.py' \
   'sed -i "s|    if answer == \"REPORTED_SYNCHRONIZED\":|    if answer != \"NOT_ESTABLISHED\":|" lib/isedraf/evaluate/criteria_v09.py' \
+  'FAILED|Error'
+
+inject "ISE-SW-001 the servers of a mirror list are not read" \
+  'python3 tests/test_software.py' \
+  'sed -i "s|            places += rows or \[place\]|            places += [place]|" lib/isedraf/inventory/software.py' \
+  'FAILED|Error'
+
+inject "ISE-TIME-001 the flag of the kernel answers for a chronyd that never clears it" \
+  'python3 tests/test_timesync.py' \
+  'sed -i "s|                and flag.get(\"rtcsync_at\"))|                )|" lib/isedraf/timesync/sources.py' \
+  'FAILED|Error'
+
+inject "ISE-TIME-001 a chronyd without rtcsync fails a correct clock" \
+  'python3 tests/test_timesync.py' \
+  'sed -i "s|        if kernel_synchronized is False and chrony_flag.get|        if None and chrony_flag.get|" lib/isedraf/timesync/sources.py' \
   'FAILED|Error'
 
 inject "ISE-LOG-006 a full log disk that is ignored passes" \
@@ -6944,6 +7090,11 @@ inject "SCOPE-022 a user name in Greek capitals is taken for a sudo alias" \
   'python3 tests/test_locale_independence.py Words' \
   'sed -i "s#^    elif _ALIAS_NAME.match(value):#    elif value.isupper():#" lib/isedraf/sudo/sources.py' \
   'FAILED|Error'
+
+inject "OUT-020 a package named like a host stops every sanitized copy" \
+  'python3 tests/test_export.py Sanitized' \
+  'sed -i "s#^        for package in software.get(.packages.) or ():#        for package in ():#" lib/isedraf/export/sanitize.py' \
+  'IDENTIFIER_SCAN_HIT'
 
 rm -f /tmp/sd_msg_a /tmp/sd_msg_b
 harness_summary

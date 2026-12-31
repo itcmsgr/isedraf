@@ -19,9 +19,9 @@
     "ISE-UPDATE":  "update and support posture"
   },
   "check_types": {
-    "ISE-ASSET": [], "ISE-SW": [], "ISE-ACCOUNT": ["local account identity", "local credential storage"], "ISE-AUTH": ["password hashing policy", "declared authentication stack", "login policy"], "ISE-PRIV": ["local sudo delegation"],
+    "ISE-ASSET": [], "ISE-SW": ["package sources"], "ISE-ACCOUNT": ["local account identity", "local credential storage"], "ISE-AUTH": ["password hashing policy", "declared authentication stack", "login policy"], "ISE-PRIV": ["local sudo delegation"],
     "ISE-SSH": ["effective daemon configuration"], "ISE-SVC": [], "ISE-KERNEL": [], "ISE-LOG": ["audit subsystem state", "audit operational health"], "ISE-TIME": ["clock synchronization"],
-    "ISE-CRYPTO": [], "ISE-STORAGE": ["mount protection options"], "ISE-NET": [], "ISE-UPDATE": []
+    "ISE-CRYPTO": [], "ISE-STORAGE": ["mount protection options"], "ISE-NET": ["name resolution"], "ISE-UPDATE": []
   },
   "$check_types_comment": "D-111 extended 2026-10-14: the groups a criterion's check_type may name, per family. ISEDRAF-authored names, never a framework's categories. Empty until criteria are authored; declaring a check type authors no criterion. 2026-11-01: ISE-ACCOUNT declares \"local account identity\".",
   "reserved_families": {
@@ -3566,7 +3566,7 @@
         "reason": "the kernel's flag and the time service's own answer are readable without privilege"
       },
       "check_type": "clock synchronization",
-      "purpose": "Clock Reported Synchronized: whether the kernel and the time service of the host both reported a synchronized clock at the time of the run.",
+      "purpose": "Clock Reported Synchronized: whether the kernel and the time service of the host reported a synchronized clock at the time of the run.",
       "rationale": "Every record of what happened on a host carries its time. When the clock drifts, events on several hosts can no longer be put in order, certificates can be refused, and an investigation loses its timeline.",
       "facts_required": [
         "the answer the time section derived from the kernel's flag and the time service",
@@ -3589,7 +3589,7 @@
           },
           {
             "result": "PASS",
-            "when": "the answer is REPORTED_SYNCHRONIZED: the kernel and the time service agree."
+            "when": "the answer is REPORTED_SYNCHRONIZED: the kernel and the time service agree, or the time service is a running chronyd with rtcsync, whose own statement the kernel's flag then is."
           },
           {
             "result": "FAIL",
@@ -3604,7 +3604,7 @@
       },
       "applicability": "Every Linux host. Role-independent. This criterion never yields NOT_APPLICABLE.",
       "limitations": [
-        "In a Full Audit on a host that uses chrony, the audit cannot reach the time daemon, so the result there is usually NOT_EVALUATED. A Standard Audit can read it.",
+        "In a Full Audit on a host that uses chrony, the audit cannot ask the time daemon. The kernel's flag then decides, if chronyd is running and its configuration has rtcsync; the source and the offset stay unknown. Without rtcsync the result is NOT_EVALUATED. A Standard Audit can ask the daemon.",
         "What the host reported, not a measurement: the time is not compared with another clock.",
         "A host that started a moment ago can report no synchronization for a short time.",
         "A virtual machine whose host sets the clock without telling the kernel is reported as not synchronized."
@@ -3723,7 +3723,1102 @@
       "default_severity": "medium",
       "manual_verification": "Read-only, as root: `grep -i disk_full_action /etc/audit/auditd.conf` prints the value. The command changes nothing.",
       "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Choose between keeping the newest records (rotate) and stopping the host (single or halt) according to what this host is for, and give the log a file system of its own."
+    },
+    {
+      "criterion_id": "ISE-LOG-007",
+      "version": 1,
+      "title": "Recording Rules Loaded in the Kernel",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.10.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "a Standard Audit has no authority to read the kernel's audit status and rules"
+      },
+      "check_type": "audit subsystem state",
+      "purpose": "Recording Rules Loaded in the Kernel: whether the kernel holds at least one audit rule that records a file or a call.",
+      "rationale": "Auditing can be on while no rule is loaded. The host then looks audited, and a change to a file or a call of a program leaves no audit record.",
+      "facts_required": [
+        "whether the loaded rules were collected",
+        "the rules the kernel holds"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "not evaluated",
+        "active": "the rules the kernel reports as loaded at the time of the run"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "the loaded rules were COLLECTED",
+          "every loaded rule could be read"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the loaded rules were not collected (every Standard Audit, a run made before this section existed, a refused or failed query), or one of them has a form this version does not read. A refused query is never read as an empty list."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and at least one loaded rule records a file or a call."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and the kernel holds no rule, no rule that records a file or a call, or the rule never,task that keeps such rules from having an effect. Whether this host needs records is a decision."
+          }
+        ],
+        "never_produced": [
+          "FAIL",
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the loaded audit rules were read. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Kernel state at the time of the run only. It does not show that an event was recorded, written or kept.",
+        "Only a Full Audit asks the kernel. A Standard Audit gives NOT_EVALUATED.",
+        "One recording rule is enough to pass; what the rules cover is judged by other criteria.",
+        "Programs such as sudo and sshd write audit records of their own without any rule."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_sources/rules/status",
+          "role": "whether the loaded rules were collected"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/loaded_rules",
+          "role": "the rules the kernel holds, in its order"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only, as root: `auditctl -l` lists the rules the kernel holds. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing and proposes no rule set. Decide first which events this host has to record, and measure how much log they produce."
+    },
+    {
+      "criterion_id": "ISE-LOG-008",
+      "version": 1,
+      "title": "Program Starts Recorded by Audit Rules",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.10.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "a Standard Audit has no authority to read the kernel's audit status and rules"
+      },
+      "check_type": "audit subsystem state",
+      "purpose": "Program Starts Recorded by Audit Rules: whether the loaded rules record the start of every program, for 64-bit and 32-bit programs.",
+      "rationale": "Without records of program starts the audit trail cannot answer what ran. A reader who does not know that may take the missing records for proof that nothing ran.",
+      "facts_required": [
+        "whether the loaded rules were collected",
+        "the rules for the calls execve and execveat, with their architecture and conditions",
+        "rules that suppress records"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "not evaluated",
+        "active": "the rules the kernel reports as loaded at the time of the run"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "the loaded rules were COLLECTED",
+          "every loaded rule could be read",
+          "no rule that could decide names a call by number"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the loaded rules were not collected (every Standard Audit, a run made before this section existed, a refused or failed query), or one of them has a form this version does not read. A refused query is never read as an empty list. Also when a rule names a call by number and the other rules do not decide."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient, execve and execveat are recorded for both architectures without a condition, and no loaded rule suppresses records."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and program starts are recorded in part or not at all. Recording all of them can produce a large log, so it is a decision."
+          }
+        ],
+        "never_produced": [
+          "FAIL",
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the loaded audit rules were read. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Kernel state at the time of the run only. It does not show that an event was recorded, written or kept.",
+        "Only a Full Audit asks the kernel. A Standard Audit gives NOT_EVALUATED.",
+        "A rule with a condition, for example on a user, counts as partly recorded even when the condition is intended.",
+        "A host that cannot run 32-bit programs is still shown as partly recorded when it has no 32-bit rule.",
+        "A record of a start says nothing about the exit status of the program.",
+        "A rule or watch for one program file counts as partly recorded: it covers that file only."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_sources/rules/status",
+          "role": "whether the loaded rules were collected"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/loaded_rules",
+          "role": "the rules the kernel holds, in its order"
+        }
+      ],
+      "default_severity": "low",
+      "manual_verification": "Read-only, as root: `auditctl -l` lists the rules the kernel holds. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Decide whose programs have to be recorded, and test the log volume on a comparable host before a rule is loaded."
+    },
+    {
+      "criterion_id": "ISE-LOG-009",
+      "version": 1,
+      "title": "Login Identity Locked",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.10.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "a Standard Audit has no authority to read the kernel's audit status and rules"
+      },
+      "check_type": "audit subsystem state",
+      "purpose": "Login Identity Locked: whether the kernel lets a process change its login identity after it was set.",
+      "rationale": "The login identity ties a record to the person who logged in, also after a change to root. Where it can be changed, a later record can name somebody else.",
+      "facts_required": [
+        "whether the kernel audit status was collected",
+        "the value loginuid_immutable"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "not evaluated",
+        "active": "what the kernel reports about auditing at the time of the run"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "the kernel audit status was COLLECTED",
+          "the status reports loginuid_immutable"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the kernel audit status was not collected, or the audit tool of the host does not report the value."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and loginuid_immutable is 1."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and loginuid_immutable is 0, the usual default. Some container and login services need it."
+          }
+        ],
+        "never_produced": [
+          "FAIL",
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the kernel audit status was read. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Kernel state at the time of the run only. It does not show that an event was recorded, written or kept.",
+        "Only a Full Audit asks the kernel. A Standard Audit gives NOT_EVALUATED.",
+        "A process needs a privilege to change the identity; whether one does is not evaluated.",
+        "A process without a login, such as a service, has no login identity. That is normal and is not evaluated here."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_sources/status/status",
+          "role": "whether the kernel audit status was collected"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_settings/<i>/loginuid_immutable",
+          "role": "0 can be changed, 1 locked"
+        }
+      ],
+      "default_severity": "low",
+      "manual_verification": "Read-only, as root: `auditctl -s` prints the status; look at the line that starts with loginuid_immutable.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Check first whether containers or login services on this host set the identity again; a locked identity can stop them from working."
+    },
+    {
+      "criterion_id": "ISE-LOG-010",
+      "version": 1,
+      "title": "Audit Records Not Suppressed",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.10.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "a Standard Audit has no authority to read the kernel's audit status and rules"
+      },
+      "check_type": "audit operational health",
+      "purpose": "Audit Records Not Suppressed: whether a loaded rule or a rate limit keeps audit records from being written.",
+      "rationale": "A rule that suppresses records is often added to reduce the log and then forgotten. What it hides cannot be found later, and the rest of the trail does not show the gap.",
+      "facts_required": [
+        "whether the kernel audit status and the loaded rules were collected",
+        "the rate limit",
+        "the loaded rules with the action never or the list exclude"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "not evaluated",
+        "active": "what the kernel reports about auditing, and the rules it holds, at the time of the run"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "the kernel audit status and the loaded rules were COLLECTED",
+          "every loaded rule could be read"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the kernel audit status or the loaded rules were not collected, a loaded rule has a form this version does not read, or nothing suppresses records and the rate limit is not reported."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient, no loaded rule suppresses records and the rate limit is 0."
+          },
+          {
+            "result": "FAIL",
+            "when": "the evidence is sufficient and the rule never,task is loaded together with rules that record files or calls: those rules have no effect on new processes."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and a rule suppresses records or a rate limit is set. An exclusion can be intended."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the kernel audit status and the loaded rules were read. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Kernel state at the time of the run only. It does not show that an event was recorded, written or kept.",
+        "Only a Full Audit asks the kernel. A Standard Audit gives NOT_EVALUATED.",
+        "How many records a rule suppressed is not known: a suppressed record is not counted anywhere.",
+        "A host with no rule at all passes, because nothing is suppressed; whether rules are loaded is another criterion.",
+        "Filters in the audit daemon or in a log collector are not evaluated."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_sources/status/status",
+          "role": "whether the kernel audit status was collected"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_settings/<i>/rate_limit",
+          "role": "records in a second above which the kernel drops them; 0 for no limit"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_sources/rules/status",
+          "role": "whether the loaded rules were collected"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/loaded_rules",
+          "role": "the rules the kernel holds, in its order"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only, as root: `auditctl -l` lists the rules; look for never and exclude. `auditctl -s` prints rate_limit.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Find out who added each rule and what it was meant to hide. Do not remove one before you know how much log follows."
+    },
+    {
+      "criterion_id": "ISE-LOG-011",
+      "version": 1,
+      "title": "Changes to Security Files Recorded",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.10.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "a Standard Audit has no authority to read the kernel's audit status and rules"
+      },
+      "check_type": "audit subsystem state",
+      "purpose": "Changes to Security Files Recorded: whether the loaded rules record changes to the files that decide who may log in, who may act as root and what is audited.",
+      "rationale": "A new account or a new sudo rule can be made by editing one file. Without a rule for that file no audit record names the person who did it.",
+      "facts_required": [
+        "whether the loaded rules were collected",
+        "the rules for /etc/passwd, /etc/group, /etc/shadow, /etc/gshadow, /etc/sudoers, /etc/sudoers.d, /etc/ssh/sshd_config, /etc/pam.d and /etc/audit",
+        "rules that suppress records"
+      ],
+      "dimensions": {
+        "declared": "not evaluated",
+        "resolved": "not evaluated",
+        "active": "the rules the kernel reports as loaded at the time of the run"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "the loaded rules were COLLECTED",
+          "every loaded rule could be read"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the loaded rules were not collected (every Standard Audit, a run made before this section existed, a refused or failed query), or one of them has a form this version does not read. A refused query is never read as an empty list."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient, writes and attribute changes of all nine are recorded for both architectures without a condition, and no loaded rule suppresses records."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the evidence is sufficient and some or all of the nine are not recorded, or are recorded in part only. Another control, such as a file integrity check, may cover them."
+          }
+        ],
+        "never_produced": [
+          "FAIL",
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the loaded audit rules were read. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Kernel state at the time of the run only. It does not show that an event was recorded, written or kept.",
+        "Only a Full Audit asks the kernel. A Standard Audit gives NOT_EVALUATED.",
+        "A record says that a file was changed and by whom, not what was changed in it.",
+        "Other files that matter on this host, such as drop-in directories of the SSH daemon, are not in the list.",
+        "Each rule is judged alone: several rules that only together cover every change are shown as partly recorded.",
+        "A rule for a path that does not exist yet can be listed and still have no effect.",
+        "Whether another product watches these files is not evaluated."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/kernel_sources/rules/status",
+          "role": "whether the loaded rules were collected"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/loaded_rules",
+          "role": "the rules the kernel holds, in its order"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only, as root: `auditctl -l` lists the rules the kernel holds. The command changes nothing.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing and proposes no rule. Decide which of the files need a record on this host and what covers them today."
+    },
+    {
+      "criterion_id": "ISE-LOG-012",
+      "version": 1,
+      "title": "No Audit Rule Declared Twice",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.10.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "/etc/audit is readable only by root on common distributions"
+      },
+      "check_type": "audit subsystem state",
+      "purpose": "No Audit Rule Declared Twice: whether the same audit rule is declared more than once on disk.",
+      "rationale": "The kernel refuses a rule it already holds. Depending on its options the loader then stops, and the rules after that line are missing, or goes on and hides the error.",
+      "facts_required": [
+        "whether the declared audit rules were read",
+        "each declared rule with its file and line"
+      ],
+      "dimensions": {
+        "declared": "the audit rule files as read in the committed snapshot",
+        "resolved": "not evaluated",
+        "active": "not evaluated"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "every declared rule file was read",
+          "every declared line could be read"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "no repeated rule was found and a declared file or line could not be read."
+          },
+          {
+            "result": "NOT_APPLICABLE",
+            "when": "the evidence is sufficient and no audit rule is declared."
+          },
+          {
+            "result": "PASS",
+            "when": "the evidence is sufficient and no rule repeats another one word for word."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "a rule repeats an earlier one. The observations give both places. A repeated rule that was read is a fact whatever else was not read."
+          }
+        ],
+        "never_produced": [
+          "FAIL"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host with declared audit rules. NOT_APPLICABLE where none is declared.",
+      "limitations": [
+        "On most hosts only root can read the audit configuration: a Full Audit reads it, and a Standard Audit gives NOT_EVALUATED there.",
+        "Only the same words count as a repetition. Two spellings of one rule are not found.",
+        "Where the rules directory holds rules, it is the source and the compiled file is not compared with itself.",
+        "Whether the loader reported an error at the last start is not known."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/levels/declared/collection_status",
+          "role": "whether the declared configuration was read"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/rules",
+          "role": "the declared rules, each with its file and line"
+        }
+      ],
+      "default_severity": "low",
+      "manual_verification": "Read-only, as root: `cat /etc/audit/rules.d/*.rules | grep -v '^#' | sort | uniq -d` prints lines that occur more than once.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Keep the rule in the file that owns it, and find out which package or person maintains the other file."
+    },
+    {
+      "criterion_id": "ISE-LOG-013",
+      "version": 1,
+      "title": "Low Space and Disk Errors Not Ignored",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.10.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "/etc/audit is readable only by root on common distributions"
+      },
+      "check_type": "audit operational health",
+      "purpose": "Low Space and Disk Errors Not Ignored: what the audit daemon is told to do when the log disk runs low or fails.",
+      "rationale": "The daemon can warn before the disk is full. When it is told to ignore the warning, records are lost before anyone knows.",
+      "facts_required": [
+        "space_left_action",
+        "admin_space_left_action",
+        "disk_error_action"
+      ],
+      "dimensions": {
+        "declared": "/etc/audit/auditd.conf as read in the committed snapshot",
+        "resolved": "not evaluated",
+        "active": "not evaluated"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "/etc/audit/auditd.conf was COLLECTED",
+          "every line of it could be read"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "/etc/audit/auditd.conf was not read (every Standard Audit on most hosts), a line of it could not be read, a setting is declared twice, or a value is not known."
+          },
+          {
+            "result": "PASS",
+            "when": "all three are set, and each one reports or acts."
+          },
+          {
+            "result": "FAIL",
+            "when": "one of the three is ignore."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "one of the three is not set: the default depends on the installed version."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the configuration of the audit daemon was read. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "The declared settings only; whether the running daemon uses them is not evaluated.",
+        "SYSLOG and EMAIL count as a report; whether someone reads it is not known.",
+        "The thresholds themselves are not judged.",
+        "What happens when the disk is full is judged by ISE-LOG-006."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/files/<i>/path",
+          "role": "the configuration file read"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/files/<i>/status",
+          "role": "whether it was read"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/daemon_malformed",
+          "role": "lines that could not be read"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/daemon_settings/<i>/key",
+          "role": "the setting name"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/daemon_settings/<i>/value",
+          "role": "the setting value"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only, as root: `grep -E '^(space_left_action|admin_space_left_action|disk_error_action)' /etc/audit/auditd.conf` prints the three lines.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Decide who receives the warning, and check that the message arrives there, before a stronger action is chosen."
+    },
+    {
+      "criterion_id": "ISE-LOG-014",
+      "version": 1,
+      "title": "Old Audit Logs Kept",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.10.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "/etc/audit is readable only by root on common distributions"
+      },
+      "check_type": "audit operational health",
+      "purpose": "Old Audit Logs Kept: whether the audit daemon deletes its oldest log files.",
+      "rationale": "A daemon that rotates its logs deletes the oldest file. On a busy host that can be a few days, or hours, and an investigation finds nothing older.",
+      "facts_required": [
+        "max_log_file_action",
+        "num_logs"
+      ],
+      "dimensions": {
+        "declared": "/etc/audit/auditd.conf as read in the committed snapshot",
+        "resolved": "not evaluated",
+        "active": "not evaluated"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "/etc/audit/auditd.conf was COLLECTED",
+          "every line of it could be read"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "/etc/audit/auditd.conf was not read (every Standard Audit on most hosts), a line of it could not be read, a setting is declared twice, or a value is not known."
+          },
+          {
+            "result": "PASS",
+            "when": "max_log_file_action is keep_logs."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the daemon rotates and deletes, does not rotate at all, or the action is not set. How long records are needed is a decision."
+          }
+        ],
+        "never_produced": [
+          "FAIL",
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the configuration of the audit daemon was read. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "The declared settings only; whether the running daemon uses them is not evaluated.",
+        "How many days the kept files cover depends on the load and is not computed.",
+        "Copies on another host or in a backup are not known.",
+        "keep_logs can fill the disk; that is judged by ISE-LOG-006 and ISE-LOG-013."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/files/<i>/path",
+          "role": "the configuration file read"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/files/<i>/status",
+          "role": "whether it was read"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/daemon_malformed",
+          "role": "lines that could not be read"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/daemon_settings/<i>/key",
+          "role": "the setting name"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/daemon_settings/<i>/value",
+          "role": "the setting value"
+        }
+      ],
+      "default_severity": "low",
+      "manual_verification": "Read-only, as root: `grep -E '^(max_log_file|max_log_file_action|num_logs)' /etc/audit/auditd.conf`, and `ls -l /var/log/audit` for the age of the oldest file.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Decide first how long records are needed. Look at the dates of the kept files to see how far back they go today."
+    },
+    {
+      "criterion_id": "ISE-LOG-015",
+      "version": 1,
+      "title": "System Journal Kept over a Restart",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.10.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "/etc/audit is readable only by root on common distributions"
+      },
+      "check_type": "audit operational health",
+      "purpose": "System Journal Kept over a Restart: whether the system journal is stored on disk.",
+      "rationale": "A journal that lives in memory is gone after a restart, and a restart is often the first thing that happens when something is wrong.",
+      "facts_required": [
+        "the Storage setting of the journal",
+        "whether /var/log/journal exists"
+      ],
+      "dimensions": {
+        "declared": "the configuration files of the journal, and whether its directory exists",
+        "resolved": "not evaluated",
+        "active": "not evaluated"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/auditsys.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "every configuration file of the journal could be read",
+          "whether /var/log/journal exists is known where it decides"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the audit section holds no journal part, a configuration file could not be read, or the setting and the directory do not agree."
+          },
+          {
+            "result": "PASS",
+            "when": "the journal is stored on disk."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the journal is kept in memory only, or not at all. A log daemon may write the same messages to files."
+          }
+        ],
+        "never_produced": [
+          "FAIL",
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host where the journal configuration was read. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "No journal entry is read, and how far back the journal goes is not known.",
+        "Whether a log daemon writes the same messages to files is not evaluated.",
+        "The size limit of the journal is not judged."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1auditsys.json",
+          "role": "the digest that binds the auditsys section"
+        },
+        {
+          "artifact": "sections/auditsys.json",
+          "pointer": "/evidence/journal",
+          "role": "the journal's settings, and whether its directory for keeping logs exists"
+        }
+      ],
+      "default_severity": "low",
+      "manual_verification": "Read-only: `ls -ld /var/log/journal` shows whether the directory exists; `journalctl --list-boots` lists the starts the journal still holds.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Check first whether a log daemon already keeps these messages, and how much space the journal may use."
+    },
+    {
+      "criterion_id": "ISE-PRIV-005",
+      "version": 1,
+      "title": "Sudo Policy Files Changed by Root Only",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.10.0",
+      "minimum_run": {
+        "route": "FULL_AUDIT",
+        "reason": "/etc/sudoers and its includes are read only by a Full Audit (read_sudoers_graph_v1)"
+      },
+      "check_type": "local sudo delegation",
+      "purpose": "Sudo Policy Files Changed by Root Only: whether an account other than root can change a file of the sudo policy.",
+      "rationale": "Whoever can write one of these files can give themselves every right on the host.",
+      "facts_required": [
+        "owner, group and mode of /etc/sudoers and of every included file"
+      ],
+      "dimensions": {
+        "declared": "the policy files as observed in the committed snapshot",
+        "resolved": "not evaluated",
+        "active": "not evaluated"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/sudo.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "the declared policy was COLLECTED with every include",
+          "owner and mode of every policy file were observed"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the declared policy was not read completely, or the owner and mode of a file were not observed."
+          },
+          {
+            "result": "PASS",
+            "when": "every policy file belongs to root, and neither another group nor every user may write to it."
+          },
+          {
+            "result": "FAIL",
+            "when": "a policy file belongs to another account, or another group or every user may write to it."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE",
+          "MANUAL_REVIEW"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host with a sudo policy that a Full Audit read. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "Access lists (ACL) and the directories above the files are not evaluated.",
+        "Read access for everyone is not judged: it shows the policy, it does not change it.",
+        "sudo itself refuses some of these states; the criterion does not depend on that."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1sudo.json",
+          "role": "the digest that binds the sudo section"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/collection_status",
+          "role": "the collection status of the declared sudo policy"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/coverage/<i>/status",
+          "role": "status of the coverage entry for /etc/sudoers read by read_sudoers_graph_v1"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/coverage/<i>/operation_id",
+          "role": "the fixed operation that selects that coverage entry"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/coverage/<i>/source",
+          "role": "the file of that coverage entry (/etc/sudoers)"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/coverage/<i>/access_outcome",
+          "role": "why /etc/sudoers was not read, when it was not"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/include_status",
+          "role": "whether every include was read"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/malformed_count",
+          "role": "lines that could not be read"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/kind",
+          "role": "DEFAULTS marks a Defaults setting"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/source_path",
+          "role": "the file of the setting"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/records/<i>/source_line",
+          "role": "the line of the setting"
+        },
+        {
+          "artifact": "sections/sudo.json",
+          "pointer": "/evidence/provenance/files",
+          "role": "each policy file read, with its owner, group and mode"
+        }
+      ],
+      "default_severity": "high",
+      "manual_verification": "Read-only, as root: `ls -ln /etc/sudoers /etc/sudoers.d/` prints owner, group and mode as numbers.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Find out which package or tool set the owner or mode, and keep a root console open while sudo policy is changed."
+    },
+    {
+      "criterion_id": "ISE-SW-001",
+      "version": 1,
+      "title": "Package Sources of the Distribution",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.10.0",
+      "minimum_run": {
+        "route": "STANDARD_AUDIT",
+        "reason": "the configuration of the package manager is readable without privilege on common distributions"
+      },
+      "check_type": "package sources",
+      "purpose": "Package Sources of the Distribution: whether every package source in use is a known host of the distribution.",
+      "rationale": "A package from any source in use is installed with full rights. A source that nobody remembers adding is a way in, and one that replaced the usual source can deliver changed programs.",
+      "facts_required": [
+        "every configured package source: file, address, switched on or off",
+        "which distribution this is"
+      ],
+      "dimensions": {
+        "declared": "the configuration files of apt or of dnf, yum and zypper",
+        "resolved": "not evaluated",
+        "active": "not evaluated"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/inventory.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "every configuration file of the package sources could be read"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "the package sources were not collected, or a file or line could not be read."
+          },
+          {
+            "result": "NOT_APPLICABLE",
+            "when": "no source is switched on."
+          },
+          {
+            "result": "PASS",
+            "when": "every address of every source in use is a known host of this distribution."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "a source in use has another address, or this version holds no list for the distribution. The observations give file and address."
+          }
+        ],
+        "never_produced": [
+          "FAIL"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host with apt, dnf, yum or zypper. NOT_APPLICABLE where no source is in use.",
+      "limitations": [
+        "A company mirror and a supplier's own source are listed too: the criterion cannot know who chose them.",
+        "The name in the configuration is compared. Which server answered, and what it delivered, is not known.",
+        "Whether signatures are checked is shown in the list of sources and is not judged here.",
+        "Programs installed in another way, such as snap, Flatpak, containers, pip or by hand, are not covered.",
+        "A user name and password in an address are removed before anything is stored."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1inventory.json",
+          "role": "the digest that binds the inventory section"
+        },
+        {
+          "artifact": "sections/inventory.json",
+          "pointer": "/evidence/subdomains/platform/data/id",
+          "role": "which distribution this is"
+        },
+        {
+          "artifact": "sections/inventory.json",
+          "pointer": "/evidence/subdomains/software/collection_status",
+          "role": "whether the package sources were read"
+        },
+        {
+          "artifact": "sections/inventory.json",
+          "pointer": "/evidence/subdomains/software/data/sources",
+          "role": "the configured package sources and their addresses"
+        }
+      ],
+      "default_severity": "medium",
+      "manual_verification": "Read-only: `apt-cache policy` on Debian and Ubuntu, or `dnf repolist -v` on the others, lists the sources; the second one can contact them.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Find out who added the source and which packages came from it before it is switched off."
+    },
+    {
+      "criterion_id": "ISE-NET-001",
+      "version": 1,
+      "title": "DNS Answers Checked on This Host",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.10.0",
+      "minimum_run": {
+        "route": "STANDARD_AUDIT",
+        "reason": "resolv.conf and the state of the local resolver are readable without privilege"
+      },
+      "check_type": "name resolution",
+      "purpose": "DNS Answers Checked on This Host: whether this host checks the DNSSEC signature of the answers it gets.",
+      "rationale": "A false DNS answer sends users and programs to another server. DNSSEC lets the host see that an answer was changed, but only if something on the host checks it.",
+      "facts_required": [
+        "the DNS servers of the host",
+        "who answers: the local systemd resolver, another local program, or a remote server",
+        "the DNSSEC setting the running resolver reports, for each link"
+      ],
+      "dimensions": {
+        "declared": "not evaluated: the setting in use is read, not the file",
+        "resolved": "the DNS servers in resolv.conf, or those behind the local resolver",
+        "active": "what the running resolver reported at the time of the run"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/inventory.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "at least one DNS server was read",
+          "where the local systemd resolver answers, it reported its DNSSEC setting"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "no DNS server was read, the running resolver gave no answer, or the value is not known."
+          },
+          {
+            "result": "PASS",
+            "when": "the local resolver checks DNSSEC on every link."
+          },
+          {
+            "result": "FAIL",
+            "when": "DNSSEC is off for the host or for a link, or programs ask a remote server directly, so nothing on this host checks an answer."
+          },
+          {
+            "result": "MANUAL_REVIEW",
+            "when": "the resolver gives up DNSSEC when a server seems not to support it, or another program on this host answers and its configuration is not read."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host with a DNS server. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "No name is asked for: whether an answer was false cannot be seen here.",
+        "A DNS server in the network can check DNSSEC itself. That helps, but the way from it to this host stays open.",
+        "Most distributions ship with DNSSEC off, so FAIL is the usual result on a new host.",
+        "Names of a domain that is not signed cannot be checked by anyone.",
+        "The records of your own domain at its provider are outside a host audit."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1inventory.json",
+          "role": "the digest that binds the inventory section"
+        },
+        {
+          "artifact": "sections/inventory.json",
+          "pointer": "/evidence/subdomains/dns/data/servers",
+          "role": "the DNS servers of the host"
+        },
+        {
+          "artifact": "sections/inventory.json",
+          "pointer": "/evidence/subdomains/dns/data/resolver",
+          "role": "who answers: the local systemd resolver, another local program, or a remote server"
+        },
+        {
+          "artifact": "sections/inventory.json",
+          "pointer": "/evidence/subdomains/dns/data/settings",
+          "role": "what the running resolver reported about DNSSEC, for the host and for each link"
+        }
+      ],
+      "default_severity": "low",
+      "manual_verification": "Read-only: `resolvectl dnssec` prints the setting for each link; `cat /etc/resolv.conf` shows the DNS servers.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Test on one host first: with DNSSEC on, a name whose signature is broken no longer resolves, and some company DNS servers do not support it."
+    },
+    {
+      "criterion_id": "ISE-NET-002",
+      "version": 1,
+      "title": "Name Files Changed by Root Only",
+      "lifecycle": "EXPERIMENTAL",
+      "introduced_in": "0.10.0",
+      "minimum_run": {
+        "route": "STANDARD_AUDIT",
+        "reason": "the owner and mode of these files can be seen by every user"
+      },
+      "check_type": "name resolution",
+      "purpose": "Name Files Changed by Root Only: whether an account other than root can change a file that decides where a name leads.",
+      "rationale": "A line in /etc/hosts or another DNS server in /etc/resolv.conf redirects names on this host without any attack on the network.",
+      "facts_required": [
+        "owner, group and mode of /etc/resolv.conf, /etc/hosts and /etc/nsswitch.conf, and of the file a link leads to"
+      ],
+      "dimensions": {
+        "declared": "the three files as observed in the committed snapshot",
+        "resolved": "not evaluated",
+        "active": "not evaluated"
+      },
+      "evaluation_semantics": {
+        "input": "the committed, verified snapshot only: sections/inventory.json whose digest matches the snapshot manifest.",
+        "evidence_sufficient_when": [
+          "the owner and mode of all three files were observed"
+        ],
+        "rules": [
+          {
+            "result": "NOT_EVALUATED",
+            "when": "one of the files was not there or was not observed, and none of the others can be changed."
+          },
+          {
+            "result": "PASS",
+            "when": "only root can change the files. The file the systemd resolver writes may belong to its own account."
+          },
+          {
+            "result": "FAIL",
+            "when": "a file belongs to another account, or another group or every user may write to it."
+          }
+        ],
+        "never_produced": [
+          "NOT_APPLICABLE",
+          "MANUAL_REVIEW"
+        ],
+        "determinism": "the result is a function of the committed evidence alone; evaluating the same snapshot again yields the same result and the same evidence references."
+      },
+      "applicability": "Every Linux host. Role-independent. This criterion never yields NOT_APPLICABLE.",
+      "limitations": [
+        "What the files say is not judged. The DNS servers are listed in the report for a person to check.",
+        "Access lists (ACL) and the directories above the files are not evaluated.",
+        "A program that runs as root, such as a network manager or a DHCP client, can write these files."
+      ],
+      "evidence_pointers": [
+        {
+          "artifact": "manifest.json",
+          "pointer": "/manifest_core/auxiliary_artifacts/sections~1inventory.json",
+          "role": "the digest that binds the inventory section"
+        },
+        {
+          "artifact": "sections/inventory.json",
+          "pointer": "/evidence/subdomains/dns/data/files",
+          "role": "owner, group and mode of /etc/resolv.conf, /etc/hosts and /etc/nsswitch.conf"
+        }
+      ],
+      "default_severity": "high",
+      "manual_verification": "Read-only: `ls -lnL /etc/resolv.conf /etc/hosts /etc/nsswitch.conf` prints owner, group and mode as numbers.",
+      "remediation_guidance": "Guidance only; ISEDRAF changes nothing. Find out which program writes the file before its owner or mode is changed."
     }
   ],
-  "$criteria_comment": "2026-11-01 (D-111): the first native criterion, ISE-ACCOUNT-001, admitted to the catalog; 2026-11-04: ISE-ACCOUNT-002, ISE-ACCOUNT-003, ISE-ACCOUNT-004 and ISE-SSH-001; 2026-11-05: ISE-ACCOUNT-005, ISE-AUTH-001 and ISE-SSH-002; 2026-11-23 (D-131): ISE-PRIV-001 and ISE-PRIV-002, introduced in 0.6.0; 2026-11-24 (D-132): ISE-SSH-003, ISE-SSH-004, ISE-SSH-005 and ISE-STORAGE-001, introduced in 0.6.0; 2026-12-01 (D-134): ISE-STORAGE-002 and ISE-ACCOUNT-006, introduced in 0.7.1; 2026-12-22 (D-138): ISE-LOG-001 to ISE-LOG-005, introduced in 0.8.0; 0.9.0 (admission by the owner pending): ISE-SSH-006 to ISE-SSH-012, ISE-AUTH-002 to ISE-AUTH-004, ISE-PRIV-003, ISE-PRIV-004, ISE-STORAGE-003 to ISE-STORAGE-006, ISE-ACCOUNT-007, ISE-ACCOUNT-008, ISE-TIME-001 and ISE-LOG-006. Admission authors the record; evaluation is implemented separately, after the owner approves it. Every criterion carries the required fields; the gate checks namespace, fields, check type and independence."
+  "$criteria_comment": "2026-11-01 (D-111): the first native criterion, ISE-ACCOUNT-001, admitted to the catalog; 2026-11-04: ISE-ACCOUNT-002, ISE-ACCOUNT-003, ISE-ACCOUNT-004 and ISE-SSH-001; 2026-11-05: ISE-ACCOUNT-005, ISE-AUTH-001 and ISE-SSH-002; 2026-11-23 (D-131): ISE-PRIV-001 and ISE-PRIV-002, introduced in 0.6.0; 2026-11-24 (D-132): ISE-SSH-003, ISE-SSH-004, ISE-SSH-005 and ISE-STORAGE-001, introduced in 0.6.0; 2026-12-01 (D-134): ISE-STORAGE-002 and ISE-ACCOUNT-006, introduced in 0.7.1; 2026-12-22 (D-138): ISE-LOG-001 to ISE-LOG-005, introduced in 0.8.0; 0.9.0 (admission by the owner pending): ISE-SSH-006 to ISE-SSH-012, ISE-AUTH-002 to ISE-AUTH-004, ISE-PRIV-003, ISE-PRIV-004, ISE-STORAGE-003 to ISE-STORAGE-006, ISE-ACCOUNT-007, ISE-ACCOUNT-008, ISE-TIME-001 and ISE-LOG-006; 0.10.0 (admission by the owner pending): ISE-LOG-007 to ISE-LOG-015, ISE-PRIV-005, ISE-SW-001, ISE-NET-001 and ISE-NET-002. Admission authors the record; evaluation is implemented separately, after the owner approves it. Every criterion carries the required fields; the gate checks namespace, fields, check type and independence."
 }

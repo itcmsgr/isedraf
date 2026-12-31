@@ -30,6 +30,9 @@ ARTICLES = (
         "The HTML report has one reading-level switch (Management, Administrator, Auditor). It "
         "shows the pages and guidance parts of that level, and a printout follows it. Every "
         "level reads the same model: a level hides nothing from the JSON or Markdown report.",
+        "A reading level is not a protected copy: the file holds the names, addresses and "
+        "evidence of every level. To give a report to someone outside, make a sanitized package "
+        "with isedraf export.",
     )),
     ("figure-kinds", "Figure kinds", (
         "No score, percentage or saving is computed in this report.",

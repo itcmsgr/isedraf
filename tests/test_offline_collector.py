@@ -31,6 +31,7 @@ sys.path.insert(0, HERE)
 
 import offline_fixtures as fx                                          # noqa: E402
 from isedraf import audit, hostio                                      # noqa: E402
+from isedraf.inventory import collectors as inventory, software        # noqa: E402
 from isedraf.importer import bundle                                    # noqa: E402
 from isedraf.offline import definitions, reduction, script             # noqa: E402
 
@@ -222,6 +223,11 @@ class OneRegister(unittest.TestCase):
         folders = tuple(i["path"] + "/" for i in definitions.ITEMS
                         if i["kind"] == definitions.DIRECTORY)
         known = set(tuple(i["argv"]) for i in definitions.ITEMS if i["argv"])
+        # Left out by name (LEFT_OUT): the packages, their sources and the resolver's settings.
+        known |= set((software.DPKG_QUERY, software.RPM_QUERY)) | set(
+            inventory.RESOLVER_QUERY + (s,) for s in inventory.RESOLVED_SETTINGS)
+        files |= set((software.APT_LIST,) + software.DNF_MAIN)
+        folders += tuple(d + "/" for d in (software.APT_DIRECTORY,) + software.REPO_DIRECTORIES)
         left = " ".join(what for what, _why, _shown in definitions.LEFT_OUT)
         unknown = sorted(p for p in reads if p not in files and not p.startswith(folders)
                          and "authorized_keys" not in p and not p.startswith("sys/block/"))

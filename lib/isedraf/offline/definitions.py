@@ -263,6 +263,10 @@ LEFT_OUT = (
      "it needs the audit-control capability", "auditsys: active level NOT_TESTED"),
     ("audit and system log content", "a log holds other people's data",
      "auditsys: observed level NOT_TESTED"),
+    ("the installed packages and their sources (dpkg-query, rpm, the apt and dnf files), and the "
+     "DNSSEC setting of the local resolver (resolvectl)",
+     "a source address can hold a password, which the shell script cannot remove safely; the rest "
+     "follows with it", "inventory: PARTIAL, software NOT_TESTED"),
     ("free space of the mounted filesystems, and the disks under /sys/block",
      "they change from minute to minute and no criterion uses them", "inventory: PARTIAL"),
     ("private keys, and any password hash",

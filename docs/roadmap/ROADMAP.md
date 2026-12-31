@@ -439,9 +439,9 @@ pack alone, before it ships.
 Reusing the same collection → normalization → state/observation → snapshot → baseline → comparability →
 delta → export engine, never as separate scanners or databases:
 
-**Software inventory** — package name, version, architecture, package manager, locally determinable origin
-and signature facts, native version comparison, normalized delta. Full inventory at baseline, delta
-routinely. Designed so an organization can ingest exported JSON/JSONL into its own database and ask
+**Software inventory, the next part** — 0.10 lists the packages and the package sources. Still to come: the
+origin and signature facts of each package, native version comparison, normalized delta. Full inventory at
+baseline, delta routinely. Designed so an organization can ingest exported JSON/JSONL into its own database and ask
 *which hosts have package X version Y* — without ISEDRAF containing a database connector.
 CVE matching and remote patch availability remain external enrichment.
 
@@ -571,6 +571,11 @@ v0.9.0  delivered in 0.9.0: one consolidated release on the v0.8 base (D-136, it
       defects only.
       Superseded plan for v0.9: "Further frameworks: none chosen (D-65 moved the Annex to
       Commission Implementing Regulation (EU) 2024/2690 to v0.8); separately scoped (D-129)."
+
+v0.10.0  delivered in 0.10.0 (D-144). Acceptance: docs/development/V0_10_RELEASE_ACCEPTANCE.md.
+      Thirteen more native criteria, fifty-four in all (where the audit
+      trail is blind, the sudo policy files, package sources, DNS); installed software and its
+      sources; audit records lost between two runs; the clock of a chrony host in a Full Audit.
 
 later pruning, retention and checkpoints (STORE-012/014/018, deferred and registered);
       delegated reporting (an operator group reading exported reports); APT/DNF package

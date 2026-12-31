@@ -80,7 +80,8 @@ class Scenario(baseline_.Store):
     def prepare(self, sid):
         """Run the engine for the scenario; the store then holds what the report reads."""
         host = LONG_HOST if sid == "S13" else "synthetic-%s" % sid.lower()
-        files = {"etc/hostname": host + "\n", "proc/sys/kernel/hostname": host + "\n"}
+        files = {"etc/hostname": host + "\n", "proc/sys/kernel/hostname": host + "\n",
+                 "var/log/journal/kept": ""}          # a journal that survives a restart
         if sid == "S12":
             files["etc/passwd"] = baseline_.FILES["etc/passwd"] + "".join(
                 "user%03d:x:%d:%d::/home/user%03d:/bin/sh\n" % (i, 2000 + i, 2000 + i, i)

@@ -23,7 +23,7 @@ import sys
 from .. import ledger, stateroot, summary
 from ..exitcodes import OK, PRIVILEGE_REFUSED, STATE_ROOT_UNUSABLE, USAGE_OR_ENGINE
 from ..importer import store as imported
-from . import evolution, runs
+from . import evolution, loss, runs
 
 NOTHING_WRITTEN = "Nothing was written."
 SHOWN_ROWS = 40                                 # of each answer; the total is always stated
@@ -125,6 +125,8 @@ def comparison_text(found):
         _bounded(results["changes"], _result_row, lines)
         lines.append("Findings in both runs (%d):" % counts["persistent_findings"])
         _bounded(results["persistent"], _result_row, lines)
+    lines.append("")
+    add("Audit records lost between the runs: ", loss.text(found["audit_loss"]))
     return "\n".join(lines) + "\n"
 
 

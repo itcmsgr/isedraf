@@ -75,7 +75,7 @@ class FirstPage(pages_.Parity, unittest.TestCase):
         m["posture"] = views.posture(m)
         m = self.rebuilt(m)
         notice = layout.coverage_notice(m)
-        self.assertTrue(notice.startswith("41 of 41 native criteria evaluated. "
+        self.assertTrue(notice.startswith("54 of 54 native criteria evaluated. "
                                           "Evidence collection: PARTIAL (11 COLLECTED, 1 PARTIAL"))
         first = render.to_markdown(m).split("# 2. Host Profile\n")[0]
         for words in ("COMPLETE", "Complete evaluation", "complete evaluation"):
@@ -95,10 +95,30 @@ class FirstPage(pages_.Parity, unittest.TestCase):
         levels = m["audit_visibility"]["levels"]
         for lv, state in zip(levels, ("COLLECTED", "COLLECTED", "NOT_TESTED", "ERROR")):
             lv["status"] = state
-        head, detail = tiles(self.rebuilt(m))["Audit visibility"]
-        self.assertEqual(text(head), "2 of 4 levels collected (DERIVED)")
+        head, detail = tiles(self.rebuilt(m))["Audit evidence"]
+        self.assertEqual(text(head), "2 of 4 evidence levels collected (DERIVED)")
         self.assertEqual(text(detail), "declared COLLECTED · active COLLECTED · observed "
                                        "NOT_TESTED · operational health ERROR")
+
+    def test_collected_levels_do_not_hide_an_event_nobody_records(self):
+        """All levels collected and two kinds of event not recorded: both are on the first page."""
+        m = self.fresh("S02")
+        for lv in m["audit_visibility"]["levels"]:
+            lv["status"] = "COLLECTED"
+
+        def said(*answers):
+            m["recording"] = {"classes": [{"title": "Kind %d" % i, "answer": a}
+                                          for i, a in enumerate(answers)]}
+            found = tiles(self.rebuilt(m))
+            self.assertIn("4 of 4 evidence levels", text(found["Audit evidence"][0]))
+            return [text(c) for c in found["Recording of security events"]]
+        head, detail = said("OBSERVED", "NOT_CONFIGURED", "CONFIGURED_IN_PART", "NOT_CONFIGURED")
+        self.assertEqual(head, "**REVIEW REQUIRED** 2 of 4 event kinds not configured (DERIVED)")
+        self.assertIn("not configured: Kind 1, Kind 3 · recorded in part: Kind 2", detail)
+        head, _detail = said("OBSERVED", "NOT_ESTABLISHED")
+        self.assertEqual(head, "**REVIEW REQUIRED** 1 of 2 event kinds not established (DERIVED)")
+        head, _detail = said("OBSERVED", "NOT_OBSERVED_IN_WINDOW", "CONFIGURED")
+        self.assertEqual(head, "3 of 3 event kinds without a gap")
 
     def test_a_missing_block_is_said_and_a_present_one_is_read_by_name(self):
         m = self.fresh("S01")
@@ -106,8 +126,9 @@ class FirstPage(pages_.Parity, unittest.TestCase):
             m.pop(block, None)                   # as in a report made before the block existed
         m = self.rebuilt(m)
         for name in ("Comparison with an earlier run", "Run history",
-                     "Recording of security events", "Framework views"):
+                     "Recording of security events"):
             self.assertEqual(text(tiles(m)[name][1]), "not available in this report", name)
+        self.assertIn("no view was asked for", text(tiles(m)["Framework views"][1]))
         for line, block in overview.OPTIONAL:
             m[block] = {"status": "COMPARED", "summary": "one line about %s" % block}
         m = self.rebuilt(m)

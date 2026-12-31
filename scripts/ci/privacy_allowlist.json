@@ -22,7 +22,13 @@
     "cisecurity.org": "the publisher's site of the CIS Controls and Benchmarks, named in the source records that keep both out of distribution (OD-08)",
     "opi.gr": "the Hellenic Copyright Organization, where Law 2121/1993 was read for two source records (OD-08)",
     "adae.gov.gr": "the Greek authority ADAE, official source of its Decision 304/2025 (D-65, OD-08)",
-    "developercertificate.org": "the Developer Certificate of Origin text that CONTRIBUTING.md asks contributors to certify"
+    "developercertificate.org": "the Developer Certificate of Origin text that CONTRIBUTING.md asks contributors to certify",
+    "ubuntu.com": "a distribution's own package hosts, compared with the configured package sources (ISE-SW-001); public names, never contacted",
+    "rockylinux.org": "a distribution's own package hosts, compared with the configured package sources (ISE-SW-001); public names, never contacted",
+    "almalinux.org": "a distribution's own package hosts, compared with the configured package sources (ISE-SW-001); public names, never contacted",
+    "centos.org": "a distribution's own package hosts, compared with the configured package sources (ISE-SW-001); public names, never contacted",
+    "fedoraproject.org": "a distribution's own package hosts, compared with the configured package sources (ISE-SW-001); public names, never contacted",
+    "redhat.com": "a distribution's own package hosts, compared with the configured package sources (ISE-SW-001); public names, never contacted"
   },
   "synthetic_ranges": {
     "192.0.2.0/24": "RFC 5737 TEST-NET-1",

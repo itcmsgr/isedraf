@@ -105,7 +105,7 @@ FINAL_EVENTS = (SIGNAL_RECEIVED, RUN_ENDED)      # written even when the log is 
 
 # The programs collectors run through hostio.run (a test compares the list with the collectors);
 # another name is logged as OTHER_TOOL, never as it is.
-TOOLS = ("chronyc", "ip", "systemd-detect-virt", "timedatectl")
+TOOLS = ("chronyc", "dpkg-query", "ip", "resolvectl", "rpm", "systemd-detect-virt", "timedatectl")
 OTHER_TOOL = "other-tool"
 ACTIVITIES = frozenset(TOOLS + (OTHER_TOOL,) + tuple(contracts.CONTRACTS)
                        + tuple(contracts.PROBE_CONTRACTS))

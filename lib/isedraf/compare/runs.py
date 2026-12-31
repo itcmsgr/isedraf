@@ -24,7 +24,7 @@
 """Comparison of committed runs, and their history."""
 from .. import ledger
 from ..status import COLLECTED
-from . import delta, evidence, evolution, findings
+from . import delta, evidence, evolution, findings, loss
 
 COMPARED, NOT_COMPARABLE = "COMPARED", "NOT_COMPARABLE"
 NO_EARLIER_RUN, NOT_SHOWN = "NO_EARLIER_RUN", "NOT_SHOWN"
@@ -169,6 +169,7 @@ def _compare(root, records, first, second, skipped, mappings, evaluation_id=None
     evaluated = results["status"] == COMPARED
     out = {"status": COMPARED, "reason": None, "skipped": list(skipped), "parts": parts,
            "host_changes": host, "coverage_changes": coverage, "results": results,
+           "audit_loss": loss.between(*loaded),
            "mappings": findings.compare_mappings(*(mappings or (None, None))),
            "counts": {
                "host_changes": len(host), "coverage_changes": len(coverage),

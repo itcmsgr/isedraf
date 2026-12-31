@@ -669,6 +669,14 @@ def _render_inventory(inv, out):
     servers = field("dns", "servers") or []
     out.write("  dns               : %s\n" % (", ".join(servers) or "-"))
 
+    out.write("\nSOFTWARE\n")
+    count, sources = field("software", "package_count"), field("software", "sources")
+    out.write("  packages          : %s (%s)\n" % ("unknown" if count is None else count,
+                                                  field("software", "manager") or "-"))
+    for s in [x for x in sources or [] if x["enabled"]]:
+        out.write("  package source    : %s  %s\n"
+                  % (s["name"], ", ".join(a["url"] for a in s["addresses"]) or "-"))
+
     out.write("\nTIME\n")
     out.write("  timezone          : %s\n" % (field("time", "timezone") or "-"))
     out.write("  ntp provider      : %s\n" % (field("time", "provider") or "none detected"))

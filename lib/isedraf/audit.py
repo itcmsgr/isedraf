@@ -85,7 +85,7 @@ COLLECTORS = {
 # numbers and aliases are ASCII, and a path is looked for by its bytes in every locale. accounts,
 # nss and hostname read their files that way already. auditsys stays 3: no release wrote 3 yet.
 PARSER_VERSIONS = {"pam": "3", "auditsys": "3", "sudo": "2", "ssh": "2", "loginpolicy": "2",
-                   "mounts": "2", "inventory": "2", "authorizedkeys": "2", "time": "2"}
+                   "mounts": "2", "inventory": "2", "authorizedkeys": "2", "time": "3"}
 METHODS = dict((name, {"collector_id": "isedraf." + name, "collector_version": "1",
                        "parser_version": PARSER_VERSIONS.get(name, "1")}) for name in SECTIONS)
 if set(METHODS) != set(COLLECTORS):

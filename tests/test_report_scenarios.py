@@ -91,9 +91,9 @@ class Scenarios(pages_.Parity, guidance_.Checks, unittest.TestCase):
                 self.assertEqual(page["levels"], list(views.LEVELS))
 
     def test_coverage_is_stated_from_the_counts(self):
-        for sid, words in (("S01", "8 of 41 native criteria evaluated."),
-                           ("S02", "41 of 41 native criteria evaluated."),
-                           ("S05", "33 of 41 native criteria evaluated. A criterion that was not"),
+        for sid, words in (("S01", "9 of 54 native criteria evaluated."),
+                           ("S02", "54 of 54 native criteria evaluated."),
+                           ("S05", "43 of 54 native criteria evaluated. A criterion that was not"),
                            ("S10", "No evaluation is shown"),
                            ("S11", "No evaluation is shown")):
             self.assertTrue(layout.coverage_notice(self.built[sid]).startswith(words),
@@ -353,7 +353,7 @@ class PrintedManagement(unittest.TestCase):
         one, two, three, four = self.sheets(self.large)
         for part, text in ((scenarios.LONG_HOST, one), ("Evidence integrity", one),
                            ("No score, percentage or saving is computed", one),
-                           ("41 of 41 native criteria evaluated", one),
+                           ("54 of 54 native criteria evaluated", one),
                            ("Changes since the earlier run", two), ("SDS-EARLIER", two),
                            ("Changes since the approved baseline", two), ("Audit visibility", two),
                            ("What this host records", two), ("not a compliance result", three),

@@ -1,14 +1,14 @@
 {
  "synthetic": true,
  "host": "web01.example.test",
- "version": "0.9.0",
+ "version": "0.10.0",
  "pictures": [
   {
    "file": "management-overview.png",
    "report": "week-2",
    "reading_level": "management",
-   "report_sha256": "f541379b027f73d5ef3c07f9ed8ec5bf958acd160e5a7fb5bfcac570164dad4b",
-   "sha256": "6d7cb79e44e9ec87e80a5ff31fb7d7d7f8a2b7e43adb006955cbdc697b5d783b",
+   "report_sha256": "aa719e5081620babd73922f1c44737f6819a7d6f77a963e91f19e448bedd5113",
+   "sha256": "a53579f1628d6cf193b7b3e987cb9381ec52decd8d132d5c7adeec71805ec5af",
    "width": 1360,
    "height": 900
   },
@@ -16,8 +16,8 @@
    "file": "security-assessment.png",
    "report": "week-2",
    "reading_level": "auditor",
-   "report_sha256": "f541379b027f73d5ef3c07f9ed8ec5bf958acd160e5a7fb5bfcac570164dad4b",
-   "sha256": "476cc36cd31cd65a12e58703681b19fb9652d55c26e7869866da442175dd6687",
+   "report_sha256": "aa719e5081620babd73922f1c44737f6819a7d6f77a963e91f19e448bedd5113",
+   "sha256": "cf97d227d81261c1096445b9c356d8fc21457800d01abd46234855658a21afd6",
    "width": 1360,
    "height": 900
   },
@@ -25,8 +25,8 @@
    "file": "administrator-work-list.png",
    "report": "week-2",
    "reading_level": "administrator",
-   "report_sha256": "f541379b027f73d5ef3c07f9ed8ec5bf958acd160e5a7fb5bfcac570164dad4b",
-   "sha256": "b7ba8c155ee4bbd70f73f7ff86db6ff3ee7d0cd342c489ff036d575b28ab0ae2",
+   "report_sha256": "aa719e5081620babd73922f1c44737f6819a7d6f77a963e91f19e448bedd5113",
+   "sha256": "71ad7a6903c7caec863d8e946a13f943ca5a15277425e583cf2047ce74f0489b",
    "width": 1360,
    "height": 900
   },
@@ -34,8 +34,8 @@
    "file": "baseline-and-changes.png",
    "report": "week-2",
    "reading_level": "administrator",
-   "report_sha256": "f541379b027f73d5ef3c07f9ed8ec5bf958acd160e5a7fb5bfcac570164dad4b",
-   "sha256": "92294639e6a1eb22d934767e7820a39bb32f5f380f470ab68bf43d1640235ba0",
+   "report_sha256": "aa719e5081620babd73922f1c44737f6819a7d6f77a963e91f19e448bedd5113",
+   "sha256": "53c6a4369e752e7f173b6472a26cbc5cd9c2b58ec6d6f42cfb7332b510a5bc7f",
    "width": 1360,
    "height": 900
   },
@@ -43,8 +43,8 @@
    "file": "what-was-resolved.png",
    "report": "week-3",
    "reading_level": "administrator",
-   "report_sha256": "89c99c369d10082f637d6c91805ad352390059d486052d51282b5396514fd7b9",
-   "sha256": "9c636221142c2ba0009230f65ee6b757b10d5191b339e926381bb15d69ab8903",
+   "report_sha256": "a4abec148f49a8f400549c0b7a84b3e58ab2948cebf77a71e69babd67895b3b4",
+   "sha256": "6c92107ee3bb53c5ed074cf42480597d6f80699c9ec6f362e2d8cf9b067f287d",
    "width": 1360,
    "height": 900
   },
@@ -52,8 +52,8 @@
    "file": "audit-and-visibility.png",
    "report": "week-4",
    "reading_level": "auditor",
-   "report_sha256": "ef30b3f39fd359a6691f99e2efdd236d3c53bda11c6290ae54b6215299ae87c9",
-   "sha256": "41970bc5dd3669b0598e73c3683cdc33928568f37cb5264db1707cbc66bbbab7",
+   "report_sha256": "2975937c023666fa044a841746e989db25837278e2ebe3330d7ae62ff03bdaee",
+   "sha256": "898c116474e0d1825f0d2ca2941c0703df3b0f435570ed87533e10cb89f6c9d9",
    "width": 1360,
    "height": 900
   },
@@ -61,8 +61,8 @@
    "file": "technical-evidence.png",
    "report": "week-4",
    "reading_level": "auditor",
-   "report_sha256": "ef30b3f39fd359a6691f99e2efdd236d3c53bda11c6290ae54b6215299ae87c9",
-   "sha256": "2972e14a6a6fcb76b5496ac00331edf0063b1f4d7bf52ae5e40790813067351a",
+   "report_sha256": "2975937c023666fa044a841746e989db25837278e2ebe3330d7ae62ff03bdaee",
+   "sha256": "b8859a75df05a8a73ffb42c96c23064d39050c701e234a51027ad7ef2a6c49ac",
    "width": 1360,
    "height": 900
   },
@@ -70,8 +70,8 @@
    "file": "knowledge-centre.png",
    "report": "week-4",
    "reading_level": "auditor",
-   "report_sha256": "ef30b3f39fd359a6691f99e2efdd236d3c53bda11c6290ae54b6215299ae87c9",
-   "sha256": "dd6d54996dd701f4637a4a628088f9824937821437a908d9728b221eb6ec58d0",
+   "report_sha256": "2975937c023666fa044a841746e989db25837278e2ebe3330d7ae62ff03bdaee",
+   "sha256": "9cac86a037e9ce264ea00f1ac9fa94c6b12a1e6199f1691eacc4c63c7f06ee73",
    "width": 1360,
    "height": 900
   },
@@ -79,8 +79,8 @@
    "file": "frameworks-draft.png",
    "report": "week-4",
    "reading_level": "auditor",
-   "report_sha256": "ef30b3f39fd359a6691f99e2efdd236d3c53bda11c6290ae54b6215299ae87c9",
-   "sha256": "e49b00dfddb8d8d0cd8c5a466fe7e35a87a1032f053aafddb2be897d98a1013a",
+   "report_sha256": "2975937c023666fa044a841746e989db25837278e2ebe3330d7ae62ff03bdaee",
+   "sha256": "f74d9ecf1f52bd6389c0dc657dd48eba784486ad21e8cd984d3712a2e4174cbe",
    "width": 1360,
    "height": 900
   }

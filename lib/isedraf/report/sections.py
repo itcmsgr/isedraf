@@ -233,6 +233,15 @@ def _ns(value, unit_label="ns"):
     return None if value is None else "%+d %s" % (value, unit_label)
 
 
+def _chrony_flag(flag):
+    if not flag:
+        return None
+    return "service %s; rtcsync %s" % (
+        {True: "running (%s)" % flag.get("service_unit"), False: "not running",
+         None: "not established"}[flag.get("service_running")],
+        "set in %s" % flag["rtcsync_at"] if flag.get("rtcsync_at") else "not found")
+
+
 def _time(e):
     """v0.7.x (owner decisions 2026-12-01): what the host reported about its clock."""
     kernel = e.get("kernel") or {}
@@ -257,6 +266,7 @@ def _time(e):
         ("Answer", "%s - %s" % (e.get("answer"), e.get("answer_explanation"))),
         ("Mechanism", (e.get("mechanism") or {}).get("name")),
         ("Kernel flag", "%s (timedatectl NTPSynchronized)" % flag),
+        ("chronyd and this flag", _chrony_flag(chrony.get("kernel_flag"))),
         ("Selected source", source),
         ("Offset (measurement, local - reference)", _ns(offset)),
         ("Last offset (chrony, separate measurement)", _ns(tracking.get("last_offset_ns"))),

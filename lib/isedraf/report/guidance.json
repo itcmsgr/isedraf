@@ -99,6 +99,42 @@
       "explains": "Explains criterion ISE-TIME-001: what it reads, how its result is reached and what a result does not establish."},
     "EXPLAIN_ISE_LOG_006": {"command": "isedraf explain ISE-LOG-006", "privilege": "UNPRIVILEGED",
       "explains": "Explains criterion ISE-LOG-006: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_007": {"command": "isedraf explain ISE-LOG-007", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-007: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_008": {"command": "isedraf explain ISE-LOG-008", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-008: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_009": {"command": "isedraf explain ISE-LOG-009", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-009: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_010": {"command": "isedraf explain ISE-LOG-010", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-010: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_011": {"command": "isedraf explain ISE-LOG-011", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-011: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_012": {"command": "isedraf explain ISE-LOG-012", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-012: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_013": {"command": "isedraf explain ISE-LOG-013", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-013: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_014": {"command": "isedraf explain ISE-LOG-014", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-014: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_LOG_015": {"command": "isedraf explain ISE-LOG-015", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-LOG-015: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_PRIV_005": {"command": "isedraf explain ISE-PRIV-005", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-PRIV-005: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_SW_001": {"command": "isedraf explain ISE-SW-001", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-SW-001: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_NET_001": {"command": "isedraf explain ISE-NET-001", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-NET-001: what it reads, how its result is reached and what a result does not establish."},
+    "EXPLAIN_ISE_NET_002": {"command": "isedraf explain ISE-NET-002", "privilege": "UNPRIVILEGED",
+      "explains": "Explains criterion ISE-NET-002: what it reads, how its result is reached and what a result does not establish."},
+    "AUDITD_SPACE": {"command": "sudo grep -E '^(space_left|admin_space_left|disk_error|max_log_file|num_logs)' /etc/audit/auditd.conf", "privilege": "ADMINISTRATOR",
+      "explains": "Prints what the audit daemon is told to do about space, errors and old log files."},
+    "JOURNAL_BOOTS": {"command": "journalctl --list-boots", "privilege": "UNPRIVILEGED",
+      "explains": "Lists the system starts the journal still holds. It changes nothing."},
+    "PACKAGE_SOURCES": {"command": "grep -rE '^(deb|URIs|baseurl|mirrorlist|metalink)' /etc/apt /etc/yum.repos.d", "privilege": "UNPRIVILEGED",
+      "explains": "Prints the addresses of the package sources and the file of each one. It contacts none of them."},
+    "DNS_SETTINGS": {"command": "resolvectl status", "privilege": "UNPRIVILEGED",
+      "explains": "Shows the DNS servers and the DNSSEC setting of the local systemd resolver, for each link."},
+    "NAME_FILES": {"command": "ls -lnL /etc/resolv.conf /etc/hosts /etc/nsswitch.conf", "privilege": "UNPRIVILEGED",
+      "explains": "Lists the files that decide where a name leads, with owner and mode as numbers."},
     "PASSWD_UID0": {"command": "awk -F: '$3 == 0' /etc/passwd", "privilege": "UNPRIVILEGED",
       "explains": "Prints every entry of the local passwd file whose UID is 0. It reads the file only."},
     "PASSWD_DUPLICATE_UID": {"command": "cut -d: -f3 /etc/passwd | sort -n | uniq -d", "privilege": "UNPRIVILEGED",
@@ -831,6 +867,240 @@
       ],
       "prerequisites": "Decide whether this host should stop, or lose its oldest records, when the log disk is full.",
       "verify_next": "Read disk_full_action in the daemon's configuration and check how much space the log's file system has left.",
+      "suggested_role": "SECURITY_OFFICER"
+    },
+    "ISE-LOG-007": {
+      "sections": [
+        "auditsys"
+      ],
+      "problem": "The kernel may hold no rule that records a file or a call.",
+      "related": [
+        "/etc/audit/rules.d/",
+        "auditd.service"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_LOG_007",
+        "AUDIT_KERNEL_RULES",
+        "AUDIT_KERNEL_STATUS",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Decide which events this host has to record before a rule is loaded.",
+      "verify_next": "List the rules the kernel holds now. A refused command is not an empty list.",
+      "suggested_role": "SECURITY_OFFICER"
+    },
+    "ISE-LOG-008": {
+      "sections": [
+        "auditsys"
+      ],
+      "problem": "The audit trail may not show which programs ran.",
+      "related": [
+        "/etc/audit/rules.d/"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_LOG_008",
+        "AUDIT_KERNEL_RULES",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Decide whose programs have to be recorded and how much log is acceptable.",
+      "verify_next": "Look in the list for rules that name execve and execveat, and at their conditions. Do not read missing records as proof that nothing ran.",
+      "suggested_role": "SECURITY_OFFICER"
+    },
+    "ISE-LOG-009": {
+      "sections": [
+        "auditsys"
+      ],
+      "problem": "Audit records may name a login identity that was changed after the login.",
+      "related": [
+        "/etc/audit/rules.d/"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_LOG_009",
+        "AUDIT_KERNEL_STATUS",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Find out whether containers or login services on this host need to set the login identity again.",
+      "verify_next": "Read loginuid_immutable in the kernel audit status.",
+      "suggested_role": "SECURITY_OFFICER"
+    },
+    "ISE-LOG-010": {
+      "sections": [
+        "auditsys"
+      ],
+      "problem": "Audit records may be kept from being written.",
+      "related": [
+        "/etc/audit/rules.d/"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_LOG_010",
+        "AUDIT_KERNEL_RULES",
+        "AUDIT_KERNEL_STATUS",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Find out who added each suppressing rule, and why, before anything is changed.",
+      "verify_next": "Look in the list for never and exclude, and for a rate_limit above 0. Stop there if nobody can say why a rule exists.",
+      "suggested_role": "SECURITY_OFFICER"
+    },
+    "ISE-LOG-011": {
+      "sections": [
+        "auditsys"
+      ],
+      "problem": "Changes to account, sudo, SSH, PAM or audit files may leave no audit record.",
+      "related": [
+        "/etc/audit/rules.d/",
+        "/etc/passwd",
+        "/etc/sudoers",
+        "/etc/pam.d/"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_LOG_011",
+        "AUDIT_KERNEL_RULES",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Find out whether another control records changes to these files.",
+      "verify_next": "Compare the list of loaded rules with the paths shown in the observations.",
+      "suggested_role": "SECURITY_OFFICER"
+    },
+    "ISE-LOG-012": {
+      "sections": [
+        "auditsys"
+      ],
+      "problem": "The same audit rule is declared in two places.",
+      "related": [
+        "/etc/audit/rules.d/",
+        "/etc/audit/audit.rules"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_LOG_012",
+        "AUDIT_KERNEL_RULES",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Find out which package or person maintains each of the two files.",
+      "verify_next": "Open both places shown in the observations, and check whether the rules after the second one are loaded.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"
+    },
+    "ISE-LOG-013": {
+      "sections": [
+        "auditsys"
+      ],
+      "problem": "Nobody may be told that the audit log runs out of space.",
+      "related": [
+        "/etc/audit/auditd.conf",
+        "auditd.service"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_LOG_013",
+        "AUDITD_SPACE",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Decide who receives the warning and check that it arrives.",
+      "verify_next": "Read the three actions in the file, and the free space of the log disk.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"
+    },
+    "ISE-LOG-014": {
+      "sections": [
+        "auditsys"
+      ],
+      "problem": "The oldest audit records may be deleted sooner than expected.",
+      "related": [
+        "/etc/audit/auditd.conf",
+        "/var/log/audit/"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_LOG_014",
+        "AUDITD_SPACE",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Decide how long this host has to keep its records.",
+      "verify_next": "Look at the date of the oldest file in /var/log/audit.",
+      "suggested_role": "SECURITY_OFFICER"
+    },
+    "ISE-LOG-015": {
+      "sections": [
+        "auditsys"
+      ],
+      "problem": "The system journal may be lost at the next restart.",
+      "related": [
+        "/etc/systemd/journald.conf",
+        "/var/log/journal/"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_LOG_015",
+        "JOURNAL_BOOTS",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Check whether a log daemon keeps the same messages in files.",
+      "verify_next": "List the starts the journal still holds; only the current one means that earlier ones are gone.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"
+    },
+    "ISE-PRIV-005": {
+      "sections": [
+        "sudo"
+      ],
+      "problem": "An account other than root may be able to change who can become root.",
+      "related": [
+        "/etc/sudoers",
+        "/etc/sudoers.d"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_PRIV_005",
+        "SUDOERS_FILES",
+        "SUDOERS_SYNTAX",
+        "FULL_AUDIT"
+      ],
+      "prerequisites": "Keep a root console open while sudo policy is changed.",
+      "verify_next": "Look at the owner and mode of the file shown, and at when it was last changed.",
+      "suggested_role": "SECURITY_OFFICER"
+    },
+    "ISE-SW-001": {
+      "sections": [
+        "inventory"
+      ],
+      "problem": "Software may be installed from a source nobody here chose.",
+      "related": [
+        "/etc/apt/sources.list.d/",
+        "/etc/yum.repos.d/"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_SW_001",
+        "PACKAGE_SOURCES"
+      ],
+      "prerequisites": "Find out who added the source and which packages came from it.",
+      "verify_next": "Open the file shown and check whether the address belongs to a supplier or mirror you know.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"
+    },
+    "ISE-NET-001": {
+      "sections": [
+        "inventory"
+      ],
+      "problem": "A false DNS answer would be used like a true one.",
+      "related": [
+        "/etc/resolv.conf (DNS servers)",
+        "/etc/systemd/resolved.conf"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_NET_001",
+        "DNS_SETTINGS"
+      ],
+      "prerequisites": "Find out whether the DNS servers of the network support DNSSEC, and test on one host first.",
+      "verify_next": "Check that the DNS servers shown are the ones this host is meant to use.",
+      "suggested_role": "SYSTEM_ADMINISTRATOR"
+    },
+    "ISE-NET-002": {
+      "sections": [
+        "inventory"
+      ],
+      "problem": "An account other than root may be able to redirect names on this host.",
+      "related": [
+        "/etc/resolv.conf (DNS servers)",
+        "/etc/hosts (fixed names)",
+        "/etc/nsswitch.conf (order of sources)"
+      ],
+      "commands": [
+        "EXPLAIN_ISE_NET_002",
+        "NAME_FILES"
+      ],
+      "prerequisites": "Find out which program writes the file.",
+      "verify_next": "Look at the owner and mode of the file shown, then read its content for lines nobody expects.",
       "suggested_role": "SECURITY_OFFICER"
     }
   }

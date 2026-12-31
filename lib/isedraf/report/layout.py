@@ -28,7 +28,7 @@ A span is a plain string (backticks mark code, as in the recorded text), or ("co
 the colour key of a bar beside its count, which Markdown leaves out.
 """
 from .. import recordingtext
-from ..compare import evolution
+from ..compare import evolution, loss
 from ..shared import text as prose
 from . import framework_page, knowledge, overview, run_summary
 from . import views
@@ -364,9 +364,10 @@ def _tiles(m):
          " · ".join("%d %s" % (r["count"], r["result"]) for r in results["by_result"]
                     if r["count"] or r["result"] == "FAIL")],
         ["Evidence collection", status(_state(m, "EVIDENCE_COLLECTION")), _areas_line(m)],
-        ["Audit visibility",
-         fig(m, "overview.audit_levels.collected", "%d of %d levels collected"
+        ["Audit evidence",
+         fig(m, "overview.audit_levels.collected", "%d of %d evidence levels collected"
              % (counted.get("collected", 0), counted.get("total", 0))), levels or "—"],
+        ["Recording of security events"] + _recording_tile(m),
         ["Evidence integrity", integrity(m, checks.get("evidence_state")),
          ["stored evidence and ledger; displayed evaluation: "]
          + integrity(m, checks.get("evaluation_state"))],
@@ -376,16 +377,38 @@ def _tiles(m):
          else prose.clause(cmp_.get("reason")) or "—"],
         ["Comparison with an earlier run"] + _optional(m, "RUN_COMPARISON"),
         ["Framework views", status((m.get("frameworks") or {}).get("status")),
-         _framework_counts(m) or MISSING],
+         _framework_counts(m) or NOT_ASKED],
         ["Items that need attention"] + _attention_tile(m),
         ["Run history"] + _optional(m, "RUN_HISTORY"),
-        ["Recording of security events"] + _optional(m, "EVENT_RECORDING"),
     ]
 
 
 LEVEL_NAMES = {"DECLARED": "declared", "ACTIVE": "active", "OBSERVED": "observed",
                "OPERATIONAL_HEALTH": "operational health"}
 MISSING = "not available in this report"
+NOT_ASKED = ["no view was asked for; ", link("how to add one", "framework-views")]
+GAP_WORDS = {"NOT_CONFIGURED": "not configured", "CONFIGURED_IN_PART": "recorded in part",
+             "NOT_ESTABLISHED": "not established", "NOT_TESTED": "not tested"}
+
+
+def _recording_tile(m):
+    """What the host is set to record, beside what was collected about it: two different things."""
+    block = (m.get("overview") or {}).get("event_recording")
+    if not block:
+        return _optional(m, "EVENT_RECORDING")
+    open_ = [(i, g) for i, g in enumerate(block["gaps"]) if g["count"]]
+    if not open_:
+        return ["%d of %d event kinds without a gap" % (block["total"], block["total"]),
+                [link("What this host records", "recording")]]
+    i, first = open_[0]
+    names = []
+    for _i, g in open_:
+        names += ([" · "] if names else []) + ["%s: %s" % (
+            GAP_WORDS[g["answer"]], ", ".join(resolve(m, r)["title"] for r in g["items"]))]
+    return [[strong("REVIEW REQUIRED"), " "] + fig(
+        m, "overview.event_recording.gaps.%d.count" % i, "%d of %d event kinds %s" % (
+            first["count"], block["total"], GAP_WORDS[first["answer"]])),
+            names + [" — see ", link("What this host records", "recording")]]
 
 
 def _framework_counts(m):
@@ -912,7 +935,7 @@ def _coverage(m):
 
 CATEGORIES = {"SYSTEM": "System", "PROCESSOR_AND_MEMORY": "Processor and memory",
               "VIRTUALIZATION": "Virtualization", "STORAGE": "Storage",
-              "NETWORK": "Network", "TIME": "Time synchronization"}
+              "NETWORK": "Network", "TIME": "Time synchronization", "SOFTWARE": "Software"}
 ITEMS = {"OPERATING_SYSTEM": "Operating system", "KERNEL": "Kernel",
          "ARCHITECTURE": "Architecture", "INIT_SYSTEM": "Init system", "PROCESSOR": "Processor",
          "LOGICAL_CPUS": "Logical CPUs", "MEMORY": "Memory", "VIRTUALIZED": "Machine",
@@ -921,7 +944,9 @@ ITEMS = {"OPERATING_SYSTEM": "Operating system", "KERNEL": "Kernel",
          "INTERFACE": "Interface", "IPV4_ADDRESS": "IPv4 address",
          "DEFAULT_GATEWAY": "Default gateway", "DNS_SERVER": "DNS server", "FQDN": "FQDN",
          "TIME_SYNCHRONIZED": "Clock synchronized", "TIME_PROVIDER": "Time provider",
-         "NTP_ENABLED": "Network time enabled", "TIMEZONE": "Time zone"}
+         "NTP_ENABLED": "Network time enabled", "TIMEZONE": "Time zone",
+         "PACKAGE_MANAGER": "Package manager", "INSTALLED_PACKAGES": "Installed packages",
+         "SOURCE_IN_USE": "Package source in use"}
 
 
 def _profile_value(item, value):
@@ -948,9 +973,29 @@ def _profile_value(item, value):
     if item == "IPV4_ADDRESS":
         return "%s/%s (%s)" % (value.get("address"), value.get("prefix_length"),
                                value.get("interface"))
+    if item == "SOURCE_IN_USE":
+        return "%s · %s" % (value.get("name"), ", ".join(a["url"] for a in value["addresses"])
+                            or "no address")
+    if item == "DNS_SERVER":
+        return "%s (%s)" % (value, _placed(value))
     if item == "DEFAULT_GATEWAY":
         return "%s (%s)" % (value.get("gateway") or "—", value.get("interface") or "—")
     return "%s" % (value,)
+
+
+def _placed(server):
+    """Where a DNS server is, from its address alone; who runs it is not known from that."""
+    text = server.lower().split("%", 1)[0]
+    if text.startswith("127.") or text == "::1":
+        return "this host"
+    parts = text.split(".")
+    if len(parts) == 4 and all(p.isdigit() for p in parts):
+        a, b = int(parts[0]), int(parts[1])
+        private = a == 10 or (a, b) in ((192, 168), (169, 254)) or (a == 172 and 16 <= b < 32) \
+            or (a == 100 and 64 <= b < 128)
+        return "private network" if private else "public address"
+    return "private network" if text[:2] in ("fc", "fd") or text.startswith("fe8") \
+        else "public address"
 
 
 def _host_profile(m):
@@ -1141,10 +1186,21 @@ def _evidence_limitations(m):
     limits = m.get("evidence_limitations") or {"recorded": False, "items": [], "note": None}
     blocks = [para(em(limits.get("note")))]
     rows = [limits["items"][i] for i in views.limitation_indexes(m)]
+    groups, order = {}, []
+    for i in rows:                      # one row for the sources that share every other column
+        reason = _without(dash(i["reason"]), i["source"]) if i["source"] else dash(i["reason"])
+        key = (dash(i["section"]), dash(i["status"]), reason, " ".join(i["impact"]))
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(i)
     if rows:
-        blocks.append(("table", ["Section", "Source", "Status", "Reason", "Impact"],
-                       [[dash(i["section"]), dash(i["source"]), dash(i["status"]),
-                         dash(i["reason"]), " ".join(i["impact"])] for i in rows]))
+        blocks.append(("table", ["Section", "Source", "Status", "Reason", "Impact"], [
+            [k[0], dash(groups[k][0]["source"]), k[1], dash(groups[k][0]["reason"]), k[3]]
+            if len(groups[k]) == 1 else
+            [k[0], ["%d sources: " % len(groups[k])] + _listed([dash(i["source"])
+                                                               for i in groups[k]]),
+             k[1], k[2].replace(EACH_SOURCE, "each of these sources"), k[3]] for k in order]))
     apart = views.collected_without_coverage(m)
     if apart:
         blocks.append(para("Collected, without a record of each source read: %s. This does not "
@@ -1350,6 +1406,9 @@ def _run_comparison(m):
             blocks.append(("table", ["Part", "Coverage", "Before", "Now"],
                            [[r["part"], r["change"], status(r["old_status"]),
                              status(r["new_status"])] for r in coverage]))
+        if cmp_.get("audit_loss"):                 # a run compared by an earlier version has none
+            blocks.append(para(strong("Audit records lost between the two runs:"), " ",
+                               loss.text(cmp_["audit_loss"])))
         blocks += _run_results(m, cmp_)
         apart = [p for p in cmp_["parts"] if p["result"] == "NOT_COMPARABLE"]
         if apart:
@@ -1509,12 +1568,62 @@ def _worklist(m):
         if shared:
             blocks.append(("card", "Applies to each of the %d: %s" % (len(items), words.lower()),
                            shared, levels, True))
-        for item, rows in zip(items, cards):
+        for title, rows in _alike(m, items, cards):
             n += 1
             rows = [row for row in rows if row not in shared]
-            blocks.append(("card", "%d. %s" % (n, subject(m, item["subject_ref"])),
-                           rows, levels, cat["category"] in OPEN_CARDS))
+            blocks.append(("card", "%d. %s" % (n, title), rows, levels,
+                           cat["category"] in OPEN_CARDS))
     return blocks if group == GROUP_LIMITS else blocks + _observation_cards(m, levels)
+
+
+EACH_SOURCE = "each source listed below"
+
+
+def _without(node, source):
+    """The content of a card with one source name taken out, so that two cards can be compared."""
+    if isinstance(node, str):
+        return node.replace(source, EACH_SOURCE)
+    if isinstance(node, (list, tuple)):
+        return type(node)(_without(x, source) for x in node)
+    return node
+
+
+def _alike(m, items, cards):
+    """[(title, rows)] of a category. Sources that were not observed for the same reason share one
+    card that names all of them; every other item keeps its own. The model still holds each one."""
+    out, groups = [], {}
+    for item, rows in zip(items, cards):
+        ref = item["subject_ref"]
+        source = resolve(m, ref).get("source") if ref.startswith("evidence_limitations.items.") \
+            else None
+        if not source:
+            out.append([subject(m, ref), rows, None])
+            continue
+        section = dash(resolve(m, ref).get("section"))
+        common = _without(rows, source)
+        key = "%s\n%r" % (section, common)
+        if key not in groups:
+            groups[key] = [section, rows, []]
+            out.append(groups[key])
+            groups[key].append(common)
+        groups[key][2].append(source)
+    done = []
+    for entry in out:
+        if entry[2] is None or len(entry[2]) == 1:
+            title = entry[0] if entry[2] is None else "%s: %s" % (entry[0], entry[2][0])
+            done.append((title, entry[1]))
+            continue
+        rows = [row for row in entry[3] if row[1] != HOST_VALUES]
+        done.append(("%s: %d sources, the same outcome" % (entry[0], len(entry[2])),
+                     rows + [("observation", "Sources", _listed(entry[2]))]))
+    return done
+
+
+def _listed(names):
+    out = []
+    for i, name in enumerate(names):
+        out += ([" · "] if i else []) + [code(name)]
+    return out
 
 
 def _observation_cards(m, levels):
@@ -1532,6 +1641,7 @@ OPEN_CARDS = ("VERIFICATION_PROBLEMS", "FAILED_CRITERIA", "BASELINE_CHANGES", "M
 
 # The first five labels are the five answers every item gives, on the Overview and here.
 FIVE_ANSWERS = ("observation", "problem", "supports", "uncertain", "verify_next")
+HOST_VALUES = "Host values (as recorded, never part of a command)"
 GUIDANCE_LABELS = (("observation", "What was observed"), ("since", "Since the earlier run"),
                    ("problem", "Why it matters"),
                    ("supports", "What supports it"), ("uncertain", "What remains unknown"),
@@ -1539,7 +1649,7 @@ GUIDANCE_LABELS = (("observation", "What was observed"), ("since", "Since the ea
                    ("expected", "Expected by the criterion"), ("evidence", "Recorded values"),
                    ("reasoning", "Why it is listed"), ("related", "Related file or service"),
                    ("investigation", "Investigation (read-only)"),
-                   ("host_values", "Host values (as recorded, never part of a command)"),
+                   ("host_values", HOST_VALUES),
                    ("action_prerequisites", "Suggested next step and prerequisites"),
                    ("verification", "How to verify afterwards"),
                    ("limits_impact", "Limits and operational impact"),
@@ -1596,7 +1706,7 @@ def _commands(m, ids):
 
 
 # Parts a card leaves out when the report holds nothing for them, instead of printing a dash.
-OPTIONAL_PARTS = ("observation", "since", "expected", "evidence", "verify_next")
+OPTIONAL_PARTS = ("observation", "since", "expected", "evidence", "verify_next", "host_values")
 
 
 def _criterion_parts(m, ref):
@@ -1636,7 +1746,9 @@ def card_rows(m, item):
               "verify_next": g.get("verify_next"),
               "related": ", ".join(g.get("related") or []) or "—",
               "investigation": _commands(m, inv.get("commands") or []),
-              "host_values": host_spans or "none recorded",
+              # A criterion's recorded values are these same values: they are printed once.
+              "host_values": None if evidence and evidence == "; ".join(hosts)
+              else host_spans or "none recorded",
               "action_prerequisites": " ".join(g.get("action_prerequisites") or []) or "—",
               "verification": g.get("verification"),
               "limits_impact": g.get("limits_impact"),
@@ -1868,8 +1980,73 @@ def _network(m):
     if dns.get("method"):
         blocks.append(para("Source: ", code(dns["method"]),
                            " (%s)" % dns["note"] if dns.get("note") else ""))
+    settings = dns.get("settings") or []
+    if dns.get("resolver"):
+        scopes = []
+        for s in settings:
+            if s["scope"] not in scopes:
+                scopes.append(s["scope"])
+        said = dict(((s["scope"], s["setting"]), s["value"]) for s in settings)
+        blocks.append(para(strong("Protection of DNS answers"), " — ", RESOLVERS[dns["resolver"]]))
+        if scopes:
+            blocks.append(("table", ["Where", "DNSSEC checked", "DNS over TLS",
+                                     "LLMNR (local names)", "Multicast DNS"],
+                           [[scope] + [dash(said.get((scope, k)))
+                                       for k in ("dnssec", "dnsovertls", "llmnr", "mdns")]
+                            for scope in scopes]))
+    if dns.get("files"):
+        blocks.append(("table", ["File that decides a name", "Leads to", "Owner uid", "Mode"],
+                       [[code(f["path"]), code(f["leads_to"]) if f.get("leads_to") else "—",
+                         dash(f["uid"]), dash(f["mode_octal"])] for f in dns["files"]]))
     blocks.append(para("Addresses and routes describe local configuration. They do not prove that "
                        "anything outside this host can reach it."))
+    return blocks
+
+
+RESOLVERS = {
+    "SYSTEMD_RESOLVED": "the local systemd resolver answers, and these are its settings.",
+    "LOCAL": "another DNS program on this host answers; its configuration is not read.",
+    "REMOTE": "programs ask the servers above directly; nothing on this host checks an answer."}
+SIGNATURES = {"REQUIRED": "checked", "SWITCHED_OFF": "NOT CHECKED", "DEFAULT": "checked (default)",
+              "NOT_SET": "not set: the program's default applies"}
+
+
+def _software(m):
+    sub = ((m.get("inventory") or {}).get("subdomains") or {}).get("software")
+    if not sub:
+        return [para("Not recorded: this run was made by a version that did not collect it.")]
+    data, blocks = sub.get("data") or {}, []
+    if sub.get("reason"):
+        blocks.append(para(status(sub.get("collection_status")), " ", prose.sentence(sub["reason"])))
+    sources = data.get("sources")
+    if sources is not None:
+        on = [s for s in sources if s["enabled"]]
+        off = [s for s in sources if not s["enabled"]]
+        blocks.append(para(strong("Where software comes from"), " — %d source(s) in use, %d switched "
+                           "off." % (len(on), len(off))))
+        if on:
+            blocks.append(("table", ["Source", "Type", "Address", "Signatures", "File"],
+                           [[[code(s["name"]), " %s" % (s.get("detail") or "")], s["kind"],
+                             (_listed([a["url"] for a in s["addresses"]]) or ["—"])
+                             + ([" from the list ", code(s["mirror_list"])]
+                                if s.get("mirror_list") else []),
+                             SIGNATURES.get(s["signatures"], s["signatures"]), code(s["file"])]
+                            for s in on]))
+        if off:
+            blocks.append(para("Switched off: ", *(_listed([s["name"] for s in off]) + ["."])))
+    packages = data.get("packages")
+    if packages is not None:
+        blocks.append(para(strong("Installed packages"), " — ",
+                           *(fig(m, "inventory.subdomains.software.data.package_count")
+                             + [", from the database of ", code(data.get("manager")), "."])))
+        blocks.append(("table", ["Package", "Version", "Architecture", "Supplier"],
+                       [[code(p["name"]), code(p["version"]), dash(p["architecture"]),
+                         "%s%s" % (dash(p["supplier"]), "" if p["state"] == "INSTALLED"
+                                   else " (installation not complete)")] for p in packages]))
+    blocks.append(para("Programs installed in another way (snap, Flatpak, containers, pip, or by "
+                       "hand) are not in this list. The supplier is the one the package names; which "
+                       "source a package came from is not recorded by every package manager. Whether a "
+                       "version is current or has a known defect is not judged."))
     return blocks
 
 
@@ -1942,6 +2119,7 @@ SECTIONS = {
     "framework-views": _frameworks, "worklist": _worklist, "evidence": _evidence,
     "audit-sections": _audit_sections, "platform": _platform,
     "compute-and-memory": _compute, "storage": _storage, "network": _network, "time": _time,
+    "software": _software,
     "collection-completeness": _collection_completeness, "limitations": _limitations,
 }
 
@@ -1963,7 +2141,8 @@ TITLES = {
     "framework-views": "Framework views", "worklist": "Work list", "evidence": "Evidence",
     "audit-sections": "Audit sections", "platform": "Platform",
     "compute-and-memory": "Compute and memory", "storage": "Storage", "network": "Network",
-    "time": "Time", "collection-completeness": "Collection completeness",
+    "time": "Time", "software": "Software and its sources",
+    "collection-completeness": "Collection completeness",
     "limitations": "Limitations",
 }
 

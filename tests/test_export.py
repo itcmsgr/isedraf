@@ -38,6 +38,7 @@ sys.path.insert(0, HERE)
 import report_scenarios as scenarios                                   # noqa: E402
 from isedraf import report, stateroot                                  # noqa: E402
 from isedraf.export import package, sanitize                           # noqa: E402
+from isedraf.inventory import model as inventory_model                 # noqa: E402
 from isedraf.report import workbook                                    # noqa: E402
 
 PASSWD = ("root:x:0:0:root:/root:/bin/sh\n"
@@ -94,6 +95,21 @@ class Sanitized(Case):
         self.assertEqual(clean["target"]["hostname"], "HOST-0001")
         self.assertIsNone(clean["assessment"]["logo"])
         self.assertGreaterEqual(counts["USER"], 2)
+
+    def test_a_reading_level_is_no_sanitized_copy_and_the_two_do_not_depend_on_each_other(self):
+        """The full page keeps the names at every level; the sanitized one has none at any."""
+        model = self.model()
+        model["assessment"]["logo"] = None                  # the one of this fixture is no image
+        full = report.render.to_html(model)
+        _clean, rendered, _counts = sanitize.sanitize(model, self.run_["sections"])
+        pages = [text for text in rendered.values() if "<html" in text[:400]]
+        self.assertEqual(len(pages), 1)
+        for page in (full, pages[0]):
+            for level in ("Management", "Administrator", "Auditor"):
+                self.assertIn(">%s<" % level, page)
+        self.assertIn("jdoe", full)
+        self.assertNotIn("jdoe", pages[0])
+        self.assertIn("A reading level is not a protected copy", full)
 
     def test_results_and_numbers_are_unchanged(self):
         before = self.model()
@@ -204,6 +220,30 @@ class Sanitized(Case):
         self.assertEqual(names[3:], ["sshd", "isedraf"])
         self.assertNotRegex(json.dumps(clean), r"DOMAIN-0002|GROUP-")
         self.assertRegex(names[1], r"\AUSER-[0-9]{4}\Z")
+
+    def test_a_package_with_the_shape_of_a_host_name_does_not_stop_the_copy(self):
+        """0.10.0-rc1 refused every sanitized report on Debian 12 and AlmaLinux 9: the software list
+        holds pci.ids and versions that end in .alma."""
+        software = inventory_model.subdomain(inventory_model.COLLECTED, {
+            "manager": "rpm", "package_count": 3, "sources": [], "packages": [
+                {"name": name, "version": version, "architecture": "noarch", "supplier": "AlmaLinux",
+                 "state": "INSTALLED"}
+                for name, version in (("bash", "5.1.8-9.el9"), ("pci.ids", "0.0~2023.04.11-1"),
+                                      ("libreport-filesystem", "2.15.2-6.el9.alma"))]},
+            method="rpm")
+        model = self.model()
+        model["inventory"]["subdomains"]["software"] = software
+        sections = json.loads(json.dumps(self.run_["sections"]))
+        sections["inventory"]["evidence"]["subdomains"]["software"] = software
+        clean, rendered, _counts = sanitize.sanitize(model, sections)
+        rows = clean["inventory"]["subdomains"]["software"]["data"]["packages"]
+        self.assertEqual((rows[0]["name"], rows[0]["version"]), ("bash", "5.1.8-9.el9"))
+        self.assertEqual(rows[2]["name"], "libreport-filesystem")
+        for value in (rows[1]["name"], rows[2]["version"]):
+            self.assertRegex(value, r"TEXT-[0-9]{4}\Z")
+        for name, text in rendered.items():
+            for original in ("pci.ids", "el9.alma"):
+                self.assertNotIn(original, text, name)
 
     def test_a_host_that_only_a_mount_names(self):
         model = self.model()

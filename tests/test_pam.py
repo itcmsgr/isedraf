@@ -365,7 +365,7 @@ class AtInclude(Base):
         self.assertEqual(dict((n, m["parser_version"]) for n, m in audit.METHODS.items()
                               if n != "pam" and m["parser_version"] != "1"),
                          {"auditsys": "3", "sudo": "2", "ssh": "2", "loginpolicy": "2",
-                          "mounts": "2", "inventory": "2", "authorizedkeys": "2", "time": "2"})
+                          "mounts": "2", "inventory": "2", "authorizedkeys": "2", "time": "3"})
 
 
 if __name__ == "__main__":

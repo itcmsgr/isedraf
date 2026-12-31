@@ -58,6 +58,7 @@ isedraf.compare.evidence,lib/isedraf/compare/evidence.py,evaluations,FS_READ,lis
 isedraf.compare.evolution,lib/isedraf/compare/evolution.py,_less,FS_WRITE,remove,no
 isedraf.compare.findings,lib/isedraf/compare/findings.py,_last_known,SUBPROCESS,run,yes
 isedraf.compare.findings,lib/isedraf/compare/findings.py,compare_results,SUBPROCESS,run,yes
+isedraf.compare.loss,lib/isedraf/compare/loss.py,_reading,CLOCK,time,yes
 isedraf.compare.runs,lib/isedraf/compare/runs.py,_compare,SUBPROCESS,run,yes
 isedraf.compare.runs,lib/isedraf/compare/runs.py,previous,SUBPROCESS,run,yes
 isedraf.evaluate.criteria,lib/isedraf/evaluate/criteria.py,ise_storage_001,FS_READ,read,yes
@@ -104,6 +105,7 @@ isedraf.importer.store,lib/isedraf/importer/store.py,_manifest,FS_READ,open read
 isedraf.importer.store,lib/isedraf/importer/store.py,find,SUBPROCESS,run,yes
 isedraf.importer.store,lib/isedraf/importer/store.py,import_bundle,FS_WRITE,makedirs,no
 isedraf.importer.store,lib/isedraf/importer/store.py,imported_runs,FS_READ,listdir,no
+isedraf.inventory.collectors,lib/isedraf/inventory/collectors.py,_dns_settings,SUBPROCESS,run,yes
 isedraf.inventory.collectors,lib/isedraf/inventory/collectors.py,_osrelease,FS_READ,read_file,no
 isedraf.inventory.collectors,lib/isedraf/inventory/collectors.py,_same_filesystem_statvfs,FS_READ,fstat open,no
 isedraf.inventory.collectors,lib/isedraf/inventory/collectors.py,collect_machine,SUBPROCESS,run,yes
@@ -114,6 +116,10 @@ isedraf.inventory.collectors,lib/isedraf/inventory/collectors.py,collect_time,SU
 isedraf.inventory.collectors,lib/isedraf/inventory/collectors.py,file,FS_READ,read_file,no
 isedraf.inventory.collectors,lib/isedraf/inventory/collectors.py,lines,FS_READ,read_lines,no
 isedraf.inventory.collectors,lib/isedraf/inventory/collectors.py,selinux_enforcing,FS_READ,read_file,no
+isedraf.inventory.software,lib/isedraf/inventory/software.py,__init__,FS_READ,read,yes
+isedraf.inventory.software,lib/isedraf/inventory/software.py,_packages,SUBPROCESS,run,yes
+isedraf.inventory.software,lib/isedraf/inventory/software.py,collect_software,FS_READ,read,yes
+isedraf.inventory.software,lib/isedraf/inventory/software.py,text,FS_READ,read read_file,no
 isedraf.launcher.approver,lib/isedraf/launcher/approver.py,decide,FS_WRITE,mkdir write,no
 isedraf.launcher.approver,lib/isedraf/launcher/approver.py,main,FS_READ,read,yes
 isedraf.launcher.approver,lib/isedraf/launcher/approver.py,main,FS_WRITE,write,yes

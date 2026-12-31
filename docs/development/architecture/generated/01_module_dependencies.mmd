@@ -180,6 +180,7 @@ graph TD
     isedraf_compare_command --> isedraf
     isedraf_compare_command --> isedraf_compare
     isedraf_compare_command --> isedraf_compare_evolution
+    isedraf_compare_command --> isedraf_compare_loss
     isedraf_compare_command --> isedraf_compare_runs
     isedraf_compare_command --> isedraf_exitcodes
     isedraf_compare_command --> isedraf_importer
@@ -204,12 +205,15 @@ graph TD
     isedraf_compare_evidence --> isedraf_verify
     isedraf_compare_findings --> isedraf_compare
     isedraf_compare_findings --> isedraf_compare_evolution
+    isedraf_compare_loss --> isedraf
+    isedraf_compare_loss --> isedraf_shared_text
     isedraf_compare_runs --> isedraf
     isedraf_compare_runs --> isedraf_compare
     isedraf_compare_runs --> isedraf_compare_delta
     isedraf_compare_runs --> isedraf_compare_evidence
     isedraf_compare_runs --> isedraf_compare_evolution
     isedraf_compare_runs --> isedraf_compare_findings
+    isedraf_compare_runs --> isedraf_compare_loss
     isedraf_compare_runs --> isedraf_ledger
     isedraf_compare_runs --> isedraf_status
     isedraf_coverage --> isedraf
@@ -222,6 +226,10 @@ graph TD
     isedraf_evaluate_criteria_v09 --> isedraf_evaluate
     isedraf_evaluate_criteria_v09 --> isedraf_evaluate_criteria
     isedraf_evaluate_criteria_v09 --> isedraf_status
+    isedraf_evaluate_criteria_v10 --> isedraf_evaluate
+    isedraf_evaluate_criteria_v10 --> isedraf_evaluate_criteria
+    isedraf_evaluate_criteria_v10 --> isedraf_evaluate_criteria_v09
+    isedraf_evaluate_criteria_v10 --> isedraf_status
     isedraf_evaluate_record --> isedraf
     isedraf_evaluate_record --> isedraf_baseline
     isedraf_evaluate_record --> isedraf_baseline_profile
@@ -311,9 +319,16 @@ graph TD
     isedraf_inventory_collectors --> isedraf_hostio
     isedraf_inventory_collectors --> isedraf_inventory
     isedraf_inventory_collectors --> isedraf_inventory_model
+    isedraf_inventory_collectors --> isedraf_shared_filemeta
     isedraf_inventory_collectors --> isedraf_shared_text
     isedraf_inventory_collectors --> isedraf_textbytes
     isedraf_inventory_model --> isedraf_status
+    isedraf_inventory_software --> isedraf
+    isedraf_inventory_software --> isedraf_coverage
+    isedraf_inventory_software --> isedraf_hostio
+    isedraf_inventory_software --> isedraf_inventory
+    isedraf_inventory_software --> isedraf_inventory_model
+    isedraf_inventory_software --> isedraf_textbytes
     isedraf_launcher_approver --> isedraf
     isedraf_launcher_approver --> isedraf_baseline
     isedraf_launcher_approver --> isedraf_evaluate
@@ -515,6 +530,7 @@ graph TD
     isedraf_report_layout --> isedraf
     isedraf_report_layout --> isedraf_compare
     isedraf_report_layout --> isedraf_compare_evolution
+    isedraf_report_layout --> isedraf_compare_loss
     isedraf_report_layout --> isedraf_recordingtext
     isedraf_report_layout --> isedraf_report
     isedraf_report_layout --> isedraf_report_framework_page

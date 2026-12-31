@@ -171,11 +171,12 @@ The time synchronization area says what the host's time mechanism (chrony or sys
 the kernel reported about the clock at the moment of collection. Its answer is one of three:
 
 - `REPORTED_SYNCHRONIZED`: the kernel's flag and the mechanism, which names a selected source, both
-  reported synchronization;
+  reported synchronization. Where chrony could not be asked, the flag is enough if chronyd runs with
+  `rtcsync`: then chronyd itself sets it;
 - `REPORTED_NOT_SYNCHRONIZED`: one of them reported none. The area then adds `CLOCK_UNSYNCHRONIZED`,
   a reservation on this run's event times;
-- `NOT_ESTABLISHED`: nothing usable could be read, only the kernel flag was, or the two disagreed. A
-  disagreement is shown with both values.
+- `NOT_ESTABLISHED`: nothing usable could be read, only a kernel flag that chronyd may not have set was, or
+  the two disagreed. A disagreement is shown with both values.
 
 The offset is a measurement in nanoseconds, signed local − reference; a negative value means the
 host's clock was behind. A Full Audit on an SELinux-enforcing RHEL-family host cannot ask chrony and
@@ -193,8 +194,8 @@ criteria whose minimum route is a Full Audit, in a run that was not one. The sec
 NOT_EVALUATED, with its reason code. A Debian 13 Standard Audit, for example, ends with:
 
 ```text
-- 32 of 41 criteria are NOT_EVALUATED; not evaluated is never a pass or a failure.
-- 31 need a Full Audit (`sudo isedraf audit`), which this run was not: ISE-ACCOUNT-002, ...
+- 42 of 54 criteria are NOT_EVALUATED; not evaluated is never a pass or a failure.
+- 41 need a Full Audit (`sudo isedraf audit`), which this run was not: ISE-ACCOUNT-002, ...
 - 1 not evaluated for the reason in its row: ISE-AUTH-001 (PLATFORM_SUPPORT_NOT_EVIDENCED).
 ```
 
@@ -246,7 +247,7 @@ The latest run is always the one reported. Two earlier Full Audit runs cannot be
 other. When the named run is not an earlier run of this host, or does not verify, no report is made.
 
 A finding that is in both runs has an extent: what it concerns now and what it concerned before. The extent
-is measured for 13 of the 41 criteria, the ones that record a list of failing things.
+is measured for 13 of the 54 criteria, the ones that record a list of failing things.
 
 | Word | Meaning |
 |---|---|
@@ -297,8 +298,8 @@ Markdown and JSON reports carry the same pages and content as the HTML report.
 
 The Overview opens with the host, its platform and the audit mode. It says how many criteria were
 evaluated and, beside it, whether the evidence was collected completely; the two are never one word.
-Separate tiles show criterion results, evidence collection, audit visibility by level, evidence
-integrity, the approved baseline, the comparison with an earlier run, the number of frameworks and
+Separate tiles show criterion results, evidence collection, audit evidence by level, the recording of
+security events, evidence integrity, the approved baseline, the comparison with an earlier run, the number of frameworks and
 references shown, and the items that need attention. A part this report does not hold reads "not
 available in this report".
 

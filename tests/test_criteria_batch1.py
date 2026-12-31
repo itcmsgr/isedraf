@@ -342,7 +342,10 @@ class Catalog(unittest.TestCase):
                           "ISE-AUTH-003", "ISE-AUTH-004", "ISE-PRIV-003", "ISE-PRIV-004",
                           "ISE-STORAGE-003", "ISE-STORAGE-004", "ISE-STORAGE-005",
                           "ISE-STORAGE-006", "ISE-ACCOUNT-007", "ISE-ACCOUNT-008",
-                          "ISE-TIME-001", "ISE-LOG-006"])
+                          "ISE-TIME-001", "ISE-LOG-006", "ISE-LOG-007", "ISE-LOG-008",
+                          "ISE-LOG-009", "ISE-LOG-010", "ISE-LOG-011", "ISE-LOG-012",
+                          "ISE-LOG-013", "ISE-LOG-014", "ISE-LOG-015", "ISE-PRIV-005",
+                          "ISE-SW-001", "ISE-NET-001", "ISE-NET-002"])
         for c in registry["criteria"]:
             _fn, pointers, _needs = criteria.EVALUATORS[c["criterion_id"]]
             self.assertTrue(criteria.pointers_match(c, pointers), c["criterion_id"])

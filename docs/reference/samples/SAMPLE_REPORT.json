@@ -1266,6 +1266,29 @@
         ]
       },
       {
+        "category": "SOFTWARE",
+        "items": [
+          {
+            "item": "PACKAGE_MANAGER",
+            "ref": null,
+            "source_ref": null,
+            "status_ref": null
+          },
+          {
+            "item": "INSTALLED_PACKAGES",
+            "ref": null,
+            "source_ref": null,
+            "status_ref": null
+          },
+          {
+            "item": "SOURCE_IN_USE",
+            "ref": null,
+            "source_ref": null,
+            "status_ref": null
+          }
+        ]
+      },
+      {
         "category": "TIME",
         "items": [
           {
@@ -1679,6 +1702,41 @@
       "collected": 0,
       "total": 4
     },
+    "event_recording": {
+      "gaps": [
+        {
+          "answer": "NOT_CONFIGURED",
+          "count": 0,
+          "items": []
+        },
+        {
+          "answer": "CONFIGURED_IN_PART",
+          "count": 0,
+          "items": []
+        },
+        {
+          "answer": "NOT_ESTABLISHED",
+          "count": 0,
+          "items": []
+        },
+        {
+          "answer": "NOT_TESTED",
+          "count": 9,
+          "items": [
+            "recording.classes.0",
+            "recording.classes.1",
+            "recording.classes.2",
+            "recording.classes.3",
+            "recording.classes.4",
+            "recording.classes.5",
+            "recording.classes.6",
+            "recording.classes.7",
+            "recording.classes.8"
+          ]
+        }
+      ],
+      "total": 9
+    },
     "lines": [
       {
         "line": "CRITERION_RESULTS",
@@ -1890,6 +1948,10 @@
           {
             "fold": true,
             "id": "network"
+          },
+          {
+            "fold": true,
+            "id": "software"
           },
           {
             "fold": true,
@@ -2184,6 +2246,34 @@
       },
       {
         "class": "NETWORK_ADDRESS",
+        "path": "inventory.subdomains.software.data.sources.*.addresses.*.url"
+      },
+      {
+        "class": "NETWORK_ADDRESS",
+        "path": "inventory.subdomains.software.data.sources.*.addresses.*.host"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "inventory.subdomains.software.data.sources.*.name"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "inventory.subdomains.software.data.sources.*.detail"
+      },
+      {
+        "class": "HOME_PATH",
+        "path": "inventory.subdomains.software.data.sources.*.file"
+      },
+      {
+        "class": "HOME_PATH",
+        "path": "inventory.subdomains.software.data.sources.*.mirror_list"
+      },
+      {
+        "class": "FREE_TEXT",
+        "path": "inventory.subdomains.software.data.packages.*.supplier"
+      },
+      {
+        "class": "NETWORK_ADDRESS",
         "path": "inventory.subdomains.time.data.source"
       },
       {
@@ -2386,7 +2476,7 @@
       "storage": "/sys/block + /proc/self/mounts + statvfs(2)",
       "time": "timedatectl show"
     },
-    "engine_version": "0.9.0",
+    "engine_version": "0.10.0",
     "inventory_schema_version": 1,
     "report_schema_version": 9
   },
@@ -2666,13 +2756,13 @@
     }
   },
   "report": {
-    "engine_version": "0.9.0",
+    "engine_version": "0.10.0",
     "generated_at": "2026-09-20T17:15:48Z",
     "report_id": "RPT-20260920T171548Z-71072fdd5e6cd97e",
     "status": "COMPLETE"
   },
   "report_identity": {
-    "content_digest": "sha256:1cba864217a6e76ff7dc8e1bbbe79ed16e53c8d0308efaed323b42f9b246303b"
+    "content_digest": "sha256:dff85be9b10452ce99f5ea1dbac0cc66a7652661a9f749c4c8db6031bda6bb74"
   },
   "report_schema_version": 9,
   "run_comparison": {
