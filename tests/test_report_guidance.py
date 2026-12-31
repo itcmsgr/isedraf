@@ -320,5 +320,26 @@ class SampleRun(Checks, v2.Checks, unittest.TestCase):
         self.assert_all(v2.sample_model())
 
 
+class Alike(unittest.TestCase):
+    """Sources that were not observed for one reason are one card, and none of them is lost."""
+
+    def test_one_card_for_one_reason(self):
+        limits = [("a", "/k/%d" % i, "DENIED: /k/%d was not observed" % i) for i in range(3)] + [
+            ("a", "/z", "GONE: /z was not observed"), ("b", "/k/9", "DENIED: /k/9 was not observed")]
+        m = {"evidence_limitations": {"items": [
+            {"section": s, "source": p, "reason": r} for s, p, r in limits]}}
+        items = [{"subject_ref": "evidence_limitations.items.%d" % i} for i in range(len(limits))]
+        cards = [[("observation", "What was observed", r),
+                  ("investigation", layout.HOST_VALUES, [("code", p)])] for _s, p, r in limits]
+        found = layout._alike(m, items, cards)
+        self.assertEqual([title for title, _rows in found],
+                         ["a: 3 sources, the same outcome", "a: /z", "b: /k/9"])
+        rows = found[0][1]
+        self.assertIn("each source listed below", rows[0][2])
+        self.assertEqual([x for x in rows[-1][2] if isinstance(x, tuple)],
+                         [("code", "/k/0"), ("code", "/k/1"), ("code", "/k/2")])
+        self.assertEqual(found[1][1], cards[3])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=0)

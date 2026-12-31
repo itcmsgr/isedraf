@@ -219,6 +219,8 @@ def _collection_summary(inventory):
     rows = []
     for name in inventory_model.SUBDOMAINS:
         block = inventory.get("subdomains", {}).get(name, {})
+        if not block and name in inventory_model.LATER_SUBDOMAINS:
+            continue            # an older run: not collected then is not a gap of that run
         rows.append({"subdomain": name,
                      "collection_status": block.get("collection_status"),
                      "reason": block.get("reason"),

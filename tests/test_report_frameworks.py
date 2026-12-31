@@ -244,8 +244,9 @@ class Rules(Directory):
 
 
 class Review(unittest.TestCase):
-    """The packs of the repository beside docs/development/V0_9_CRITERIA_MAPPING_REVIEW.md."""
-    REVIEW = os.path.join(REPO, "docs", "development", "V0_9_CRITERIA_MAPPING_REVIEW.md")
+    """The packs of the repository beside docs/development/V0_*_CRITERIA_MAPPING_REVIEW.md."""
+    REVIEWS = {"0.9.0": "V0_9_CRITERIA_MAPPING_REVIEW.md",
+               "0.10.0": "V0_10_CRITERIA_MAPPING_REVIEW.md"}
     NAMES = {"ISO 27001": "ISO-27001-2022", "ISO 27002": "ISO-27002-2022",
              "NIST SP 800-53": "NIST-800-53", "NIS 2 (EU)": "NIS2-EU",
              "NIS 2 (Greece)": "NIS2-GR-5160", "EU 2024/2690": "EU-2024-2690",
@@ -256,9 +257,13 @@ class Review(unittest.TestCase):
         self.packs = dict((p["framework"], p) for p in (
             frameworks.load(path, CRITERIA)
             for path in glob.glob(os.path.join(REPO, "frameworks", "*", "pack.json"))))
-        with open(self.REVIEW, encoding="utf-8") as fh:
-            found = [[c.strip() for c in line.strip().strip("|").split("|")]
-                     for line in fh if line.startswith("| `ISE-")]
+        self.reviewed, found = {}, []
+        for version, name in self.REVIEWS.items():
+            with open(os.path.join(REPO, "docs", "development", name), encoding="utf-8") as fh:
+                rows = [[c.strip() for c in line.strip().strip("|").split("|")]
+                        for line in fh if line.startswith("| `ISE-")]
+            self.reviewed[version] = set(r[0].strip("`") for r in rows)
+            found += rows
         self.assertEqual([r for r in found if len(r) != 4], [])
         self.rows = dict((r[0].strip("`"), r[1:]) for r in found)
         self.assertEqual(len(self.rows), len(found), "a criterion has two rows")
@@ -278,11 +283,12 @@ class Review(unittest.TestCase):
             self.assertIn(self.rows[cid][0], self.STATES[1:], cid)
             self.assertTrue(self.rows[cid][2], "%s: no reason" % cid)
 
-    def test_the_review_has_one_row_for_each_criterion_of_0_9_0(self):
-        added = set(c["criterion_id"] for c in REGISTRY["criteria"]
-                    if c["introduced_in"] == "0.9.0")
-        self.assertEqual(set(self.rows), added)
-        self.assertEqual(len(added), 20)
+    def test_the_review_has_one_row_for_each_criterion_since_0_9_0(self):
+        for version, count in (("0.9.0", 20), ("0.10.0", 13)):
+            added = set(c["criterion_id"] for c in REGISTRY["criteria"]
+                        if c["introduced_in"] == version)
+            self.assertEqual(self.reviewed[version], added)
+            self.assertEqual(len(added), count)
 
     def test_the_review_and_the_packs_name_the_same_items(self):
         for cid, (status, linked, reasons) in self.rows.items():

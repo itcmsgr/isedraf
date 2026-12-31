@@ -24,5 +24,5 @@ GENERATED from `scripts/ci/falsifiable.sh`. A large total is not coverage if mos
 | packaging / release | 16 |
 | governance / gates | 13 |
 | docs truth | 14 |
-| other / cross-cutting | 653 |
-| **total** | **866** |
+| other / cross-cutting | 683 |
+| **total** | **896** |

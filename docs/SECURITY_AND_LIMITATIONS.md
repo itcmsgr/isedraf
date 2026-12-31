@@ -87,7 +87,7 @@ promised here.
 
 - beyond the one approved baseline: accepting a single change, exit codes that report a change
   (`check`), and per-domain judgements of a change;
-- scores, and any judgement beyond the forty-one native criteria;
+- scores, and any judgement beyond the fifty-four native criteria;
 - a statement that a framework or standard is met: the installed framework packs relate native
   results to item numbers, their mappings are drafts, and no pack states compliance;
 - connection-specific SSH settings: `sshd -T` gives the global effective configuration,
@@ -102,12 +102,14 @@ promised here.
 - on SELinux-enforcing Rocky Linux and AlmaLinux, the time source details from `chronyc`
   in Full Audit: the tool is not run there, and the time area says so;
 - signed evidence and signed exports, and PDF files (a browser prints the HTML report);
-- kernel parameters, mandatory access control, services, scheduled jobs and software
-  inventory.
+- kernel parameters, mandatory access control, services and scheduled jobs;
+- software installed outside the system package manager (snap, Flatpak, containers, pip, by hand), the
+  source each package came from, and whether a version is current or has a known defect;
+- whether a DNS answer was false: no name is asked for.
 
 ## Limits of the results in this release
 
-- **How a finding evolved** is measured for 13 of the 41 criteria, the ones that record a list of
+- **How a finding evolved** is measured for 13 of the 54 criteria, the ones that record a list of
   failing things. The others say `NOT_MEASURED`: they show that a finding is new, still there or
   resolved, not whether it grew.
 - **A baseline does not track everything.** It always tracks host identity, accounts, login policy, PAM
@@ -120,9 +122,12 @@ promised here.
   There is no NIST CSF pack.
 - **Sanitized copies.** Sanitization replaces identified private values. Some filenames composed entirely
   of recognized system or product vocabulary may remain visible, for example `50-isedraf-lab.rules`.
-  Review sanitized reports before sharing them externally.
-- **Clock synchronization** is usually NOT_EVALUATED in a Full Audit of a host with chrony, because the
-  sandbox cannot ask the time service. A Standard Audit can.
+  The list of installed packages stays, with names and versions; a package your organization built can carry
+  its name. Review sanitized reports before sharing them externally.
+- **Clock synchronization** in a Full Audit of a host with chrony comes from the flag of the kernel, because
+  the sandbox cannot ask the time service. chronyd clears that flag only with `rtcsync` in its configuration;
+  without it, or when chronyd does not run, the result is NOT_EVALUATED. The time source and the offset are
+  not known on this route. A Standard Audit can ask chrony.
 
 ## Outside the scope of ISEDRAF
 

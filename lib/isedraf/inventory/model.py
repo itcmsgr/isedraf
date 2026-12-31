@@ -107,7 +107,9 @@ INVENTORY_SCHEMA_VERSION = 1
 # Every subdomain the inventory declares. Present in the output even when empty, because
 # a missing key and an empty result are different statements (NORM-034).
 SUBDOMAINS = ("host", "platform", "machine", "compute", "memory", "storage",
-              "network", "dns", "time")
+              "network", "dns", "time", "software")
+# Added after 0.9.0: a run made before does not hold them, and that does not make it incomplete.
+LATER_SUBDOMAINS = ("software",)
 
 # The classification of every field the inventory emits. An unclassified field is a
 # defect, not a default (SCOPE-045), and `test_inventory.py` asserts this table covers
@@ -145,6 +147,13 @@ CLASSIFICATION = {
     "dns.servers": NETWORK_CONFIGURATION,
     "dns.method": NETWORK_CONFIGURATION,
     "dns.note": NETWORK_CONFIGURATION,
+    "dns.resolver": NETWORK_CONFIGURATION,
+    "dns.settings": NETWORK_CONFIGURATION,
+    "dns.files": NETWORK_CONFIGURATION,
+    "software.manager": PLATFORM_FACT,
+    "software.packages": INVENTORY_FACT,
+    "software.package_count": INVENTORY_FACT,
+    "software.sources": INVENTORY_FACT,
     "time.timezone": NETWORK_CONFIGURATION,
     "time.provider": NETWORK_CONFIGURATION,
     "time.ntp_enabled": NETWORK_CONFIGURATION,

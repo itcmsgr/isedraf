@@ -290,6 +290,60 @@ class Collector(unittest.TestCase):
         self.assertEqual(ev["collection_status"], "PARTIAL")
         self.assertIn("MAC_DOMAIN_TRANSITION_UNAVAILABLE", ev["reason"])
 
+    def blocked(self, kernel, rtcsync=True, unit="chronyd.service", pid="663",
+                command="/usr/sbin/chronyd\0-F\0002\0"):
+        """A Full Audit on EL9: chronyc is not run; the service is seen in the kernel's list."""
+        root, self.root = self.root, tempfile.mkdtemp(prefix="isedraf-timesync-")
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.make("run/chrony")
+        self.make("etc/chrony.conf", "pool ntp.example.test iburst\n"
+                  + ("rtcsync\n" if rtcsync else "#rtcsync\n"))
+        self.make("sys/fs/cgroup/system.slice")
+        if unit:
+            self.make("sys/fs/cgroup/system.slice/%s/cgroup.procs" % unit, pid + "\n")
+            self.make("proc/%s/cmdline" % pid, command)
+        with mock.patch.object(acquire.inventory_collectors, "selinux_enforcing", lambda: True), \
+                mock.patch.object(acquire.inventory_collectors, "selinux_label",
+                                  lambda p: "system_u:object_r:chronyc_exec_t:s0"):
+            ev, calls = self.collect({("timedatectl", "show"): hostio.Outcome(value=kernel)},
+                                     sandboxed=True)
+        self.root = root
+        self.assertEqual(calls, [("timedatectl", "show")])                 # nothing more is run
+        self.assertEqual(ev["collection_status"], "PARTIAL")      # source and offset not observed
+        return ev
+
+    def test_the_kernel_flag_of_a_running_chronyd_with_rtcsync_answers(self):
+        """ISE-TIME-001 on EL9: chronyd itself clears the flag, so no question to it is needed."""
+        for unit in acquire.CHRONY_UNITS:
+            ev = self.blocked(SHOW_SYNCED, unit=unit)
+            self.assertEqual(ev["answer"], sources.REPORTED_SYNCHRONIZED)
+            self.assertEqual(ev["chrony"]["kernel_flag"], {
+                "service_unit": unit, "service_running": True, "controls_clock": True,
+                "rtcsync_at": "/etc/chrony.conf:2"})
+            self.assertIn("The source and the offset were not read", ev["answer_explanation"])
+        self.assertEqual(self.blocked(SHOW_NOT)["answer"], sources.REPORTED_NOT_SYNCHRONIZED)
+
+    def test_the_kernel_flag_alone_never_answers_for_chrony(self):
+        for case in ({"rtcsync": False}, {"unit": None}, {"command": ""},
+                     {"command": "/usr/sbin/chronyd\0-x\0"},
+                     {"command": "/usr/sbin/chronyd\0-4x\0"}, {"pid": "none"}):
+            ev = self.blocked(SHOW_SYNCED, **case)
+            self.assertEqual(ev["answer"], sources.NOT_ESTABLISHED, case)
+
+    def test_a_flag_chronyd_never_clears_is_no_failure(self):
+        """Without rtcsync the flag stays at not synchronized on a clock that follows a source."""
+        ev = self.blocked(SHOW_NOT, rtcsync=False)
+        self.assertEqual(ev["answer"], sources.NOT_ESTABLISHED)
+        self.assertIn("rtcsync", ev["answer_explanation"])
+        self.assertEqual(self.blocked(SHOW_NOT, rtcsync=False, unit=None)["answer"],
+                         sources.REPORTED_NOT_SYNCHRONIZED)      # nothing keeps the clock
+
+    def test_a_process_named_chronyd_outside_the_service_is_not_the_service(self):
+        self.make("proc/4242/comm", "chronyd\n")
+        self.make("proc/4242/cmdline", "chronyd\0")
+        self.assertFalse(self.blocked(SHOW_SYNCED, unit=None)["chrony"]["kernel_flag"][
+            "service_running"])
+
     def test_timesyncd_synced_and_after_boot(self):
         self.make("run/systemd/timesync")
         self.make("run/systemd/timesync/synchronized", "")

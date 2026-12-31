@@ -20,7 +20,7 @@ What comes next, and where every other source of truth is: [`roadmap/ROADMAP.md`
 | | |
 |---|---|
 | Project stage | **PREVIEW** |
-| Public release | **0.9.0** |
+| Public release | **0.10.0** |
 | Production Python floor | 3.6 |
 | Tooling Python floor | 3.9 |
 | Execution model | unprivileged by default (`isedraf audit`, user evidence store); Full Audit (`sudo isedraf audit`) from 0.2.0 |
@@ -49,7 +49,7 @@ Engineering status is not a release: an item marked NOT RELEASED is in no publis
 | read_sshd_declared_config_v1 | IMPLEMENTED and corpus-validated in engineering (AUTH-030; lab proof 2026-10-09) - in 0.2.0 |
 | resolve_sshd_effective_config_v1 | IMPLEMENTED and corpus-validated in engineering (AUTH-031; lab proof 2026-10-09) - the global effective configuration only, Match not resolved - in 0.2.0 |
 | Full Audit mounts and storage | engine reads PID 1's mount table with no added privilege (IQ-055); space only where the device matches; four-platform lab proof PASSED 2026-10-09 |
-| Full Audit time on SELinux-enforcing EL9 | chronyc not executed; recorded as MAC_DOMAIN_TRANSITION_UNAVAILABLE |
+| Full Audit time on SELinux-enforcing EL9 | chronyc not executed; recorded as MAC_DOMAIN_TRANSITION_UNAVAILABLE. The clock is answered from the kernel flag where chronyd runs with rtcsync; the source and the offset stay unknown |
 | Deferred past v0.2 (owner decision 2026-10-10) | inspect_mount_namespaces_v1 (PLANNED) and read_authorized_keys_v1 (DESIGN_OPEN) - post-v0.2 candidates, not v0.2 scope; Full Audit does not collect other users' authorized_keys |
 | 0.3.0 | PUBLISHED 2026-11-09 - native criteria: isedraf evaluate and sudo isedraf evaluate (eight ISEDRAF-authored criteria, EXPERIMENTAL), isedraf explain |
 | v0.4 slice 1 | DONE - in 0.4.0: DEV baseline approval and comparison inside evaluate (D-127) |
@@ -65,7 +65,10 @@ Engineering status is not a release: an item marked NOT RELEASED is in no publis
 | v0.5 release | 0.5.0 prepared 2026-11-20 from 0.5.0-rc4 (version only); rc4 acceptance PASSED 2026-11-20: full falsification 601/601, installed packages on Ubuntu 24.04, Debian 12 and AlmaLinux 9.7, 109 cases each on both routes in an 80-column terminal; upgrade from the published 0.4.0 tested with rc1 on Rocky 9.7, Debian 12 and AlmaLinux 8.10; published 2026-11-21 as 0.5.0 (tag v0.5.0 -> public main 0f087bd, tree e36fac0b; release run 44919508226; attestations verified; tag-built packages smoke-tested on Debian 12 and Rocky 9.7; published assets re-downloaded and verified) |
 | 0.6.0 | PUBLISHED 2026-11-24 - native audit coverage: fourteen native criteria in five families, the criteria catalogue CSV, PAM @include on Debian-family hosts, nullok and maximum password age in the report |
 | v0.6 release | 0.6.0 prepared 2026-11-24 from 0.6.0-rc1 (version only); rc1 acceptance PASSED 2026-11-24: full falsification 620/620, installed packages upgraded from the published 0.5.0 with a Full Audit on Debian 12, Ubuntu 24.04, Rocky Linux 9.7 and AlmaLinux 9.7, 115 cases each on both routes in an 80-column terminal; published 2026-11-24 as 0.6.0 (tag v0.6.0 -> public main 9269f22, tree c06ec9df; release run 45465685156; attestations verified; tag-built packages smoke-tested on Debian 12 and Rocky 9.7; published assets, NATIVE_CRITERIA.csv included, re-downloaded and verified) |
-| 0.9.0 | RELEASE of this tree, prepared 2026-12-24 from 0.9.0-rc1; its release page holds the date of publication - twenty-five more native criteria (forty-one in all), the audit subsystem, history and comparison, eight framework packs as drafts, the new report with a workbook, offline collection, sanitized copies (report schema 9). Since the candidate: the version, bytes of the DEB that no longer depend on the umask, corrected documents, the report gallery, and stricter handling of the environment, of staged runs and of host values in a report; no change of what is collected or how it is evaluated |
+| 0.10.0 | RELEASE of this tree, prepared from 0.10.0-rc2; its release page holds the date of publication - thirteen more native criteria (fifty-four in all), installed software and its sources, DNS, audit records lost between two runs, a shorter report (report schema 9). Since the candidate: the version and documents; no change of what is collected or how it is evaluated |
+| 0.10.0-rc2 | RELEASE CANDIDATE, NOT RELEASED - internal, without a tag: 0.10.0-rc1 with one defect corrected - a sanitized report was refused on Debian 12, Ubuntu 24.04 and AlmaLinux 9, because the names or versions of some packages have the shape of a host name; that part of a package row is now replaced |
+| 0.10.0-rc1 | RELEASE CANDIDATE, NOT RELEASED - internal, without a tag: thirteen more native criteria (fifty-four in all) on where the audit trail is blind, the sudo policy files, package sources and DNS, installed software and its sources in the Host Profile, audit records lost between two runs, one card per cause in the report, the clock of a chrony host answered in a Full Audit (report schema 9) |
+| 0.9.0 | PUBLISHED 2026-12-24 - twenty-five more native criteria (forty-one in all), the audit subsystem, history and comparison, eight framework packs as drafts, the new report with a workbook, offline collection, sanitized copies (report schema 9). Since the candidate: the version, bytes of the DEB that no longer depend on the umask, corrected documents, the report gallery, and stricter handling of the environment, of staged runs and of host values in a report; no change of what is collected or how it is evaluated |
 | 0.9.0-rc1 | RELEASE CANDIDATE, NOT RELEASED - internal, without a tag: twenty-five more native criteria (forty-one in all), the audit subsystem with the kernel queries of a Full Audit, history and comparison with an earlier run, how a finding evolved, a wider baseline profile with its coverage, eight framework packs, the assessment report with reading levels, a short Management print and a workbook, offline collection and import, restricted and sanitized export, a sanitized Full Audit report, progress lines and a private run log (report schema 9); acceptance recorded 2026-12-24 in docs/development/V0_9_RELEASE_ACCEPTANCE.md |
 | 0.7.1 | PUBLISHED 2026-12-06 - two more native criteria (ISE-STORAGE-002, ISE-ACCOUNT-006; sixteen in all), the time synchronization area, the verification matrix with "Verified on" in isedraf explain, the run summary at the top of the report, the NSS sources beside the identity criteria (report schema 8) |
 | v0.7.1 release | 0.7.1 prepared 2026-12-05 from 0.7.1-rc1 (version only); rc1 acceptance 2026-12-05: full falsification 632/632; installed packages upgraded from the published 0.7.0 with a Full Audit on Debian 12, Ubuntu 24.04, Rocky Linux 9.7 and AlmaLinux 9.7 (every 0.7.0 file unchanged, the 0.7.0 baseline compared with no change, a stored evaluation that does not verify said as such, explain "Verified on" from DEB and RPM); AlmaLinux 8.10 Python 3.6.8; 80-column sweep 125 cases each, one named exception (the explain ISE-ACCOUNT-006 manual check command in a code span) |
@@ -129,6 +132,7 @@ What exists and runs today. Nothing else on this page does.
 | `sbom` | `scripts/ci/generate_sbom.py` | — |
 | `scorecard` | `.github/workflows/scorecard.yml` | — |
 | `snapshot` | `lib/isedraf/snapshot.py` | — |
+| `software_inventory` | `tests/test_software.py` | `isedraf inventory` |
 | `ssh_state` | `lib/isedraf/ssh/` | `isedraf audit` |
 | `store_listing` | `lib/isedraf/listing.py` | `isedraf list [--all]` |
 | `store_verification` | `lib/isedraf/storecheck.py` | `isedraf verify` |
@@ -156,12 +160,6 @@ No evidence exists in either direction.
 - `arm64` — zero campaigns have run; planned second architecture
 - `framework_specific_reports` — not available: framework-specific output does not exist, and core reports are complete without it
 
-## Future
-
-Beyond the current roadmap horizon.
-
-- `software_inventory`
-
 ## Platforms
 
 | | |
@@ -178,10 +176,10 @@ Not asserted. Each number is counted at generation time.
 | | |
 |---|---|
 | Gates | 39 |
-| Falsification injections | 867 |
+| Falsification injections | 897 |
 | Golden vector cases | 15 |
 | Frozen artifacts | 7 |
-| Test files | 109 |
+| Test files | 111 |
 
 ## Release blockers
 

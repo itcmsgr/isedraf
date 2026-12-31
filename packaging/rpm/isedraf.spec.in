@@ -152,7 +152,12 @@ echo "Evidence of earlier runs, if there is any, was left as it is."
 %{_datadir}/isedraf/SOURCE
 
 %changelog
-* Thu Dec 24 2026 Antonios Voulvoulis <contact@itcms.gr> - @VERSION@-@RELEASE@
+* Thu Dec 31 2026 Antonios Voulvoulis <contact@itcms.gr> - @VERSION@-@RELEASE@
+- 0.10.0: thirteen more native criteria (fifty-four in all) on where the audit trail
+  is blind, package sources and DNS; installed software and its sources in the report; audit
+  records lost between two runs; an answer about the clock of a chrony host in a Full Audit.
+
+* Thu Dec 24 2026 Antonios Voulvoulis <contact@itcms.gr> - 0.9.0-1
 - 0.9.0: forty-one native criteria, the audit subsystem, history and comparison of runs, a wider
   baseline profile, eight framework packs as drafts, an assessment report with a workbook,
   offline collection and import, and sanitized export.

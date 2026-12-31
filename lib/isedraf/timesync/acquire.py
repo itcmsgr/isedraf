@@ -40,6 +40,10 @@ TIMESYNCD_DROPINS = ("etc/systemd/timesyncd.conf.d", "run/systemd/timesyncd.conf
                      "usr/lib/systemd/timesyncd.conf.d")
 FLAG_FILE = "run/systemd/timesync/synchronized"
 CHRONY_RUNTIME = "run/chrony"
+# The processes of the chrony service, by the kernel's own list. Any account can start a process
+# named chronyd; only the service manager puts one here. (The second directory: cgroup version 1.)
+CHRONY_UNITS = ("chronyd.service", "chrony.service")
+SERVICE_GROUPS = ("sys/fs/cgroup/system.slice", "sys/fs/cgroup/systemd/system.slice")
 TIMESYNCD_RUNTIME = "run/systemd/timesync"
 SHOW_QUERY = ("timedatectl", "show")
 STATUS_QUERY = ("timedatectl", "timesync-status")
@@ -121,6 +125,28 @@ def _chrony_mac_blocked(sandboxed):
     return None
 
 
+def _chrony_flag(root, live, rtcsync):
+    """What decides whether the kernel's flag is chronyd's own statement. World-readable files
+    only: no helper, no socket and no privilege."""
+    out = {"service_unit": None, "service_running": None, "controls_clock": None,
+           "rtcsync_at": rtcsync[0] if rtcsync else None}
+    if not live or hostio.recorded() is not None:
+        return out
+    for group in SERVICE_GROUPS:
+        for unit in CHRONY_UNITS:
+            pids = [p for p in textbytes.lines(_read(_path(root, "%s/%s/cgroup.procs"
+                                                           % (group, unit))) or "")
+                    if textbytes.number(p)]
+            if pids:
+                views = [sources.controls_the_clock(_read(_path(root, "proc/%s/cmdline" % p)))
+                         for p in pids]
+                out.update(service_unit=unit, service_running=True, controls_clock=(
+                    False if False in views else True if True in views else None))
+                return out
+    out["service_running"] = False if os.path.isdir(_path(root, SERVICE_GROUPS[0])) else None
+    return out
+
+
 def _expand(root, directory, patterns):
     """Regular files in one directory matching the patterns, never following links."""
     full = _path(root, directory.lstrip("/"))
@@ -134,7 +160,7 @@ def _expand(root, directory, patterns):
             if any(fnmatch.fnmatch(n, p) for p in patterns)]
 
 
-def _declared_chrony(root):
+def _declared_chrony(root, rtcsync):
     files, declared, unresolved = [], [], []
 
     def one(rel, follow):
@@ -142,6 +168,9 @@ def _declared_chrony(root):
         files.append({"path": "/" + rel.lstrip("/"), "read": text is not None})
         if text is None:
             return
+        line = sources.chrony_rtcsync(text)
+        if line is not None:
+            rtcsync.append("/%s:%d" % (rel.lstrip("/"), line))
         for number, directive, argument in sources.parse_chrony_conf(text):
             where = "/%s:%d" % (rel.lstrip("/"), number)
             if directive in sources.CHRONY_SOURCE_DIRECTIVES:
@@ -251,8 +280,11 @@ def collect(root="/", sandboxed=False, runner=None, live=None):
             limitations.append(reason)
         flag_file = os.path.exists(_path(root, FLAG_FILE))
 
+    chrony_flag = None
     if mechanism == sources.CHRONY:
-        files, declared, unresolved = _declared_chrony(root)
+        rtcsync = []
+        files, declared, unresolved = _declared_chrony(root, rtcsync)
+        chrony_flag = _chrony_flag(root, live, rtcsync)
     elif mechanism == sources.TIMESYNCD:
         files, declared, unresolved = _declared_timesyncd(root)
     else:
@@ -264,7 +296,7 @@ def collect(root="/", sandboxed=False, runner=None, live=None):
         timesyncd=timesyncd, flag_file=flag_file)
     the_answer, explanation = sources.answer(kernel["synchronized"], says,
                                              mechanism if mechanism != sources.NONE
-                                             else "no known mechanism")
+                                             else "no known mechanism", chrony_flag)
 
     read_any = any(q["status"] == READ for q in queries.values())
     if not read_any:
@@ -285,7 +317,7 @@ def collect(root="/", sandboxed=False, runner=None, live=None):
         "mechanism": {"name": mechanism, "found_by": found_by},
         "kernel": kernel,
         "chrony": None if mechanism != sources.CHRONY else
-        {"tracking": chrony, "sources": chrony_sources},
+        {"tracking": chrony, "sources": chrony_sources, "kernel_flag": chrony_flag},
         "timesyncd": None if mechanism != sources.TIMESYNCD else
         {"status": timesyncd, "synchronized_flag_file": flag_file},
         "declared": {"files": files, "sources": declared, "unresolved": unresolved},

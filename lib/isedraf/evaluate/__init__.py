@@ -18,9 +18,10 @@
 # meta:binaries=""
 # =============================================================================
 """D-125: native evaluation of committed evidence."""
-# The 0.9 criteria use the helpers of criteria.py, so criteria.py cannot import them. The package
-# joins the two tables: whoever imports criteria.EVALUATORS gets every admitted criterion.
-from . import criteria, criteria_v09
+# The later criteria use the helpers of criteria.py, so criteria.py cannot import them. The package
+# joins the tables: whoever imports criteria.EVALUATORS gets every admitted criterion.
+from . import criteria, criteria_v09, criteria_v10
 
-criteria.EVALUATORS.update(criteria_v09.EVALUATORS)
-criteria.SCOPE_DIMENSION.update(criteria_v09.SCOPE_DIMENSION)
+for later in (criteria_v09, criteria_v10):
+    criteria.EVALUATORS.update(later.EVALUATORS)
+    criteria.SCOPE_DIMENSION.update(later.SCOPE_DIMENSION)

@@ -128,6 +128,23 @@ def _material(report):
     return out
 
 
+# Answers of the recording view that leave something open, the plainest gap first. An event kind
+# that is only not seen in the window can still be recorded, so it is not one of them.
+GAPS = ("NOT_CONFIGURED", "CONFIGURED_IN_PART", "NOT_ESTABLISHED", "NOT_TESTED")
+
+
+def _event_recording(report):
+    """How many of the assessed kinds of event the host is set to record. That an evidence level
+    was collected says nothing about this. None when the run holds no recording view."""
+    kinds = (report.get("recording") or {}).get("classes")
+    if not isinstance(kinds, list) or not kinds:
+        return None
+    return {"total": len(kinds),
+            "gaps": [{"answer": word, "count": sum(1 for k in kinds if k["answer"] == word),
+                      "items": ["recording.classes.%d" % i for i, k in enumerate(kinds)
+                                if k["answer"] == word]} for word in GAPS]}
+
+
 def build(report):
     """The `overview` block: run it last, after every block it reads is in the model."""
     posture, audit = report.get("posture") or {}, report.get("audit_visibility") or {}
@@ -157,5 +174,6 @@ def build(report):
     return {"lines": lines,
             "audit_levels": {"total": len(levels), "collected": sum(
                 1 for lv in levels if lv["status"] == "COLLECTED")},
+            "event_recording": _event_recording(report),
             "attention": attention,
             "material": _material(report)}

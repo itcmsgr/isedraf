@@ -76,8 +76,8 @@ Every feature statement is `IMPLEMENTED` · `EXPERIMENTAL` · `PLANNED` · `FUTU
 Present tense only for the first two. `PLANNED` and `FUTURE` belong in `docs/roadmap/ROADMAP.md` or a
 clearly labelled architecture reservation.
 
-Wrong: *ISEDRAF inventories all installed software.*
-Right: *Future direction: a local software inventory module is planned to reuse the same
+Wrong: *ISEDRAF inventories all listening services.*
+Right: *Future direction: a local service inventory module is planned to reuse the same
 snapshot → baseline → delta model.*
 
 ## Limitations

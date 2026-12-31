@@ -223,6 +223,36 @@ def parse_chrony_conf(text):
     return out
 
 
+def chrony_rtcsync(text):
+    """The line number of the `rtcsync` directive, or None."""
+    for number, line in enumerate(textbytes.lines(text or ""), 1):
+        stripped = line.strip(textbytes.SPACES)
+        if stripped and not stripped.startswith(("#", "!", ";", "%")) and \
+                textbytes.words(stripped, 1)[0].lower() == "rtcsync":
+            return number
+    return None
+
+
+# chronyd options that take no value; -x (do not control the clock) can stand among them.
+_NO_CLOCK_CONTROL = re.compile(r"^-[46dmnpRrsU]*x")
+
+
+def controls_the_clock(command_line):
+    """False when chronyd was started with -x; None when the command line was not read."""
+    if not command_line:
+        return None
+    return not any(_NO_CLOCK_CONTROL.match(word) for word in command_line.split("\0")[1:])
+
+
+def flag_is_chronys(flag):
+    """Whether the kernel's flag is chronyd's own statement. On Linux chronyd marks the clock not
+    synchronized when it starts, and clears the mark only with `rtcsync` and while it follows a
+    source. It leaves the mark as it is when it stops, so the service must be running."""
+    flag = flag or {}
+    return bool(flag.get("service_running") and flag.get("controls_clock")
+                and flag.get("rtcsync_at"))
+
+
 def parse_timesyncd_conf(text):
     """-> [(lineno, key, value)] for NTP= and FallbackNTP= inside [Time]."""
     out, section, blanks = [], None, textbytes.SYSTEMD_BLANKS
@@ -262,8 +292,19 @@ def mechanism_synchronized(mechanism, chrony=None, sources=None, timesyncd=None,
     return None
 
 
-def answer(kernel_synchronized, mechanism_says, mechanism_name):
-    """(answer, explanation). Design section 3.3, including conflicting signals."""
+def answer(kernel_synchronized, mechanism_says, mechanism_name, chrony_flag=None):
+    """(answer, explanation). Design section 3.3, including conflicting signals. `chrony_flag` is
+    what was read about chronyd and the kernel's flag; None for any other time service."""
+    if chrony_flag is not None and mechanism_says is None:
+        if kernel_synchronized is True and flag_is_chronys(chrony_flag):
+            return REPORTED_SYNCHRONIZED, (
+                "the kernel reported the clock synchronized; chronyd is running with rtcsync, so "
+                "this flag is what chronyd itself reports. The source and the offset were not read")
+        if kernel_synchronized is False and chrony_flag.get("service_running") and \
+                not chrony_flag.get("rtcsync_at"):
+            return NOT_ESTABLISHED, (
+                "chronyd is running and no rtcsync line was read, and without it chronyd leaves "
+                "the kernel's flag at not synchronized even when the clock follows a source")
     if kernel_synchronized is True and mechanism_says is True:
         return REPORTED_SYNCHRONIZED, ("%s reported a selected source and the kernel reported the "
                                        "clock synchronized at collection" % mechanism_name)

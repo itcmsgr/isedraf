@@ -375,7 +375,14 @@ class RecordShape(Slice):
                                                     "ISE-STORAGE-003": 1, "ISE-STORAGE-004": 1,
                                                     "ISE-STORAGE-005": 1, "ISE-STORAGE-006": 1,
                                                     "ISE-ACCOUNT-007": 1, "ISE-ACCOUNT-008": 1,
-                                                    "ISE-TIME-001": 1, "ISE-LOG-006": 1})
+                                                    "ISE-TIME-001": 1, "ISE-LOG-006": 1,
+                                                    "ISE-LOG-007": 1, "ISE-LOG-008": 1,
+                                                    "ISE-LOG-009": 1, "ISE-LOG-010": 1,
+                                                    "ISE-LOG-011": 1, "ISE-LOG-012": 1,
+                                                    "ISE-LOG-013": 1, "ISE-LOG-014": 1,
+                                                    "ISE-LOG-015": 1, "ISE-PRIV-005": 1,
+                                                    "ISE-SW-001": 1, "ISE-NET-001": 1,
+                                                    "ISE-NET-002": 1})
         self.assertEqual(m["sections"]["sections/accounts.json"]["collector_id"],
                          "isedraf.accounts")
 

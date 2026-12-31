@@ -639,8 +639,8 @@ def ise_time_001(section, record, digests):
     evidence += [base._pointer(ARTIFACT_TIME, p, digests) for p in (P_ANSWER, P_MECHANISM)]
     seen = [{"answer": answer, "mechanism": mechanism}]
     if answer == "REPORTED_SYNCHRONIZED":
-        return ("PASS", "CLOCK_SYNCHRONIZED", "the kernel and the time service (%s) both reported the "
-                "clock synchronized. " % mechanism + TIME_NOTE, seen, evidence)
+        return ("PASS", "CLOCK_SYNCHRONIZED", "the host reported its clock synchronized (time "
+                "service: %s). " % mechanism + TIME_NOTE, seen, evidence)
     if answer == "REPORTED_NOT_SYNCHRONIZED":
         return ("FAIL", "CLOCK_NOT_SYNCHRONIZED", "the host reported that its clock is not "
                 "synchronized. A host that has just started can report this for a short time. "

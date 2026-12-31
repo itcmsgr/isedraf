@@ -30,14 +30,14 @@ Pages: [1. Overview](#1-overview) · [2. Host Profile](#2-host-profile) · [3. S
 |---|---|---|
 | Criterion results | not established (UNKNOWN) | not evaluated in this report |
 | Evidence collection | COMPLETE | no audit sections in this report |
-| Audit visibility | 0 of 4 levels collected (DERIVED) | declared NOT_TESTED · active NOT_TESTED · observed NOT_TESTED · operational health NOT_TESTED |
+| Audit evidence | 0 of 4 evidence levels collected (DERIVED) | declared NOT_TESTED · active NOT_TESTED · observed NOT_TESTED · operational health NOT_TESTED |
+| Recording of security events | **REVIEW REQUIRED** 9 of 9 event kinds not tested (DERIVED) | not tested: Authentication, SSH sessions, sudo and other use of privilege, Account and group changes, Audit configuration changes, Clock changes, Kernel module loading, Journal kept across a restart, Clock synchronization — see [What this host records](#what-this-host-records) |
 | Evidence integrity | DOES_NOT_VERIFY | stored evidence and ledger; displayed evaluation: NOT_VERIFIED |
 | Approved baseline | NOT_EVALUATED | the run has not been evaluated, so no comparison was recorded; run `isedraf evaluate` (a report never compares) |
 | Comparison with an earlier run | NOT_SHOWN | shown in its own section |
-| Framework views | NOT_SHOWN | not available in this report |
+| Framework views | NOT_SHOWN | no view was asked for; [how to add one](#framework-views) |
 | Items that need attention | listed below | verification problems: 1 · operational observations: 0 |
 | Run history | NOT_SHOWN | shown in its own section |
-| Recording of security events | AVAILABLE | shown in its own section |
 
 No score, percentage or saving is computed in this report. Every figure carries its kind: OBSERVED, DERIVED or UNKNOWN (see [Figure kinds](#figure-kinds)).
 
@@ -137,7 +137,7 @@ No criterion is ranked: the criteria were not evaluated in this report (see Run 
 | | |
 |---|---|
 | Report ID | `RPT-20260920T171548Z-71072fdd5e6cd97e` |
-| Content digest | `sha256:1cba864217a6e76ff7dc8e1bbbe79ed16e53c8d0308efaed323b42f9b246303b` — the same in every format of this report; the Report ID differs per file |
+| Content digest | `sha256:dff85be9b10452ce99f5ea1dbac0cc66a7652661a9f749c4c8db6031bda6bb74` — the same in every format of this report; the Report ID differs per file |
 | Generated (UTC) | 2026-09-20T17:15:48Z |
 | ISEDRAF version | vector |
 | Evidence collection | **COMPLETE** |
@@ -180,8 +180,11 @@ No criterion is ranked: the criteria were not evaluated in this report (see Run 
 | Network | Interface | enp1s0 · UP | (OBSERVED) | `ip -json addr/route` COLLECTED |
 | | IPv4 address | 192.168.122.128/24 (enp1s0) | (OBSERVED) | `ip -json addr/route` COLLECTED |
 | | Default gateway | 192.168.122.1 (enp1s0) | (OBSERVED) | `ip -json addr/route` COLLECTED |
-| | DNS server | 192.168.122.1 | (OBSERVED) | `/etc/resolv.conf` COLLECTED |
+| | DNS server | 192.168.122.1 (private network) | (OBSERVED) | `/etc/resolv.conf` COLLECTED |
 | | FQDN | not recorded | (UNKNOWN) | `/proc/sys/kernel/hostname + /etc/hosts` COLLECTED |
+| Software | Package manager | not recorded | (UNKNOWN) | not recorded |
+| | Installed packages | not recorded | (UNKNOWN) | not recorded |
+| | Package source in use | not recorded | (UNKNOWN) | not recorded |
 | Time synchronization | Clock synchronized | yes | (OBSERVED) | `timedatectl show` COLLECTED |
 | | Time provider | systemd-timesyncd | (OBSERVED) | `timedatectl show` COLLECTED |
 | | Network time enabled | yes | (OBSERVED) | `timedatectl show` COLLECTED |
@@ -269,6 +272,10 @@ No criterion is ranked: the criteria were not evaluated in this report (see Run 
 Source: `/etc/resolv.conf`
 
 Addresses and routes describe local configuration. They do not prove that anything outside this host can reach it.
+
+## Software and its sources
+
+Not recorded: this run was made by a version that did not collect it.
 
 ## Time
 
@@ -548,6 +555,8 @@ Administrator: Overview, then Administrator, then Security Assessment, then Audi
 Auditor: Technical & Evidence, then Audit & Visibility, then Frameworks, then this Knowledge Centre.
 
 The HTML report has one reading-level switch (Management, Administrator, Auditor). It shows the pages and guidance parts of that level, and a printout follows it. Every level reads the same model: a level hides nothing from the JSON or Markdown report.
+
+A reading level is not a protected copy: the file holds the names, addresses and evidence of every level. To give a report to someone outside, make a sanitized package with isedraf export.
 
 ## Figure kinds
 

@@ -22,7 +22,7 @@ Introduced in ISEDRAF 0.9.0. Needs at least a Standard Audit: the kernel's flag
 
 Purpose
   Clock Reported Synchronized: whether the kernel and the time service of the
-  host both reported a synchronized clock at the time of the run.
+  host reported a synchronized clock at the time of the run.
 
 Why it matters
   Every record of what happened on a host carries its time. When the clock
@@ -57,7 +57,8 @@ How it is evaluated
                    answer is NOT_ESTABLISHED: the signals conflict, or only one
                    was read.
     PASS           the answer is REPORTED_SYNCHRONIZED: the kernel and the time
-                   service agree.
+                   service agree, or the time service is a running chronyd with
+                   rtcsync, whose own statement the kernel's flag then is.
     FAIL           the answer is REPORTED_NOT_SYNCHRONIZED: one of them
                    reported no synchronization and the other did not contradict
                    it.
@@ -66,9 +67,10 @@ How it is evaluated
   snapshot again yields the same result and the same evidence references.
 
 Limitations - what a result does not establish
-  - In a Full Audit on a host that uses chrony, the audit cannot reach the time
-    daemon, so the result there is usually NOT_EVALUATED. A Standard Audit can
-    read it.
+  - In a Full Audit on a host that uses chrony, the audit cannot ask the time
+    daemon. The kernel's flag then decides, if chronyd is running and its
+    configuration has rtcsync; the source and the offset stay unknown. Without
+    rtcsync the result is NOT_EVALUATED. A Standard Audit can ask the daemon.
   - What the host reported, not a measurement: the time is not compared with
     another clock.
   - A host that started a moment ago can report no synchronization for a short

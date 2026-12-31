@@ -330,7 +330,13 @@ class TestContent(ReportCase):
     def test_collection_summary_covers_every_subdomain(self):
         rows = self.build()["collection_summary"]
         self.assertEqual(sorted(r["subdomain"] for r in rows),
-                         sorted(inventory_model.SUBDOMAINS))
+                         sorted(set(inventory_model.SUBDOMAINS)
+                                - set(inventory_model.LATER_SUBDOMAINS)))   # an older run
+        inv = synthetic_inventory()
+        inv["subdomains"]["software"] = inventory_model.subdomain(
+            inventory_model.NOT_TESTED, {}, reason="NO_PACKAGE_MANAGER_READ: none")
+        self.assertIn("software", [r["subdomain"]
+                                   for r in self.build(inv=inv)["collection_summary"]])
 
 
 class TestRenderers(ReportCase):

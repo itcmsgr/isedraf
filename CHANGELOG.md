@@ -12,6 +12,85 @@ Semantic Versioning once a release exists. `VERSION` is the single source of the
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
+ISEDRAF 0.10.0, a Preview for evaluation: thirteen more native criteria, fifty-four in all, on where the audit
+trail of a host is blind, who can change the sudo policy, where software comes from and how names are
+resolved; the installed software and its sources; audit records lost between two runs.
+
+### Upgrading
+- From 0.9.0: existing runs, evaluations, baselines and the ledger keep their bytes and are still read.
+  Nothing is approved, evaluated again or deleted automatically.
+- A run evaluated by 0.9.0 reports `NO_EVALUATION` until `isedraf evaluate` (or `sudo isedraf evaluate`) runs
+  again. That gives fifty-four results, not forty-one.
+- A run of 0.9.0 holds no software and no resolver settings. The criteria that need them say so and are
+  `NOT_EVALUATED` for that run; a new audit collects them.
+- The JSON report's schema version is still 9.
+
+### Added
+- Six native criteria on where the audit trail of a host is blind, over evidence a Full Audit already
+  collects; nothing new is read from the host.
+  - `ISE-LOG-007`: the kernel holds no rule that records a file or a call. Until now such a host could
+    show no result that says so.
+  - `ISE-LOG-008`: which starts of programs the loaded rules record, by architecture and call.
+  - `ISE-LOG-009`: whether the login identity in audit records can be changed.
+  - `ISE-LOG-010`: rules and a rate limit that keep records from being written, among them a
+    `never,task` rule that defeats every recording rule.
+  - `ISE-LOG-011`: whether changes to account, sudo, SSH, PAM and audit files are recorded.
+  - `ISE-LOG-012`: an audit rule that is declared twice, with the file and line of both places.
+- Seven more native criteria.
+  - `ISE-LOG-013` and `ISE-LOG-014`: what the audit daemon does when space runs low or the disk fails, and
+    whether it deletes its oldest log files.
+  - `ISE-LOG-015`: whether the system journal is kept over a restart.
+  - `ISE-PRIV-005`: whether an account other than root can change a file of the sudo policy.
+  - `ISE-SW-001`: package sources in use that are not a known host of the distribution.
+  - `ISE-NET-001`: whether this host checks DNSSEC. No name is asked for.
+  - `ISE-NET-002`: whether an account other than root can change `/etc/resolv.conf`, `/etc/hosts` or
+    `/etc/nsswitch.conf`.
+- The Host Profile lists every package of the system package manager with its version, architecture and
+  supplier, and every package source with its address, its file, and whether signatures are checked. A user
+  name, a password and the query of an address are removed before anything is stored. A mirror list of apt below
+  `/etc/apt` is followed, so the servers in it are shown and judged. The offline
+  collection does not take this list yet.
+- The Host Profile shows where each DNS server is (this host, private network, public address) and, where
+  the systemd resolver answers, its settings for DNSSEC, DNS over TLS, LLMNR and multicast DNS.
+- `isedraf compare` and the report say how many audit records the kernel lost between two Full Audits of
+  the same boot, and for how long that was measured. Loss from before is shown apart. After a restart, a
+  reset, a clock change, or less than 60 seconds, no number is given and the reason is named.
+- An empty rule list, a refused query and a rule ISEDRAF cannot read are three different answers.
+
+### Changed
+- `ISE-TIME-001` now gives an answer in a Full Audit on Rocky, AlmaLinux and every host where chrony runs
+  with `rtcsync`. There the flag of the kernel is chronyd's own statement, so the audit reads the flag, the
+  setting and the running service. It needs no new privilege, and `chronyc` is still not run. The source
+  and the offset stay unknown, and the section stays `PARTIAL`.
+- Without `rtcsync`, chronyd leaves that flag at "not synchronized" even on a correct clock. `ISE-TIME-001`
+  could then report a failure that was not one; it now says that the clock state is not established.
+- The first page of the report no longer reads as complete recording when only the evidence was collected.
+  `Audit evidence` counts the collected levels; `Recording of security events` beside it names every kind
+  of event that is not configured, recorded in part or not established, and says `REVIEW REQUIRED`.
+- A report without a framework view says that none was asked for and links to the way to add one.
+- The Knowledge Centre says that a reading level is not a protected copy, and names `isedraf export`.
+- Sources that were not observed for the same reason share one card in the work list and one row in the
+  limitations table, with all their names. The JSON report, the CSV and the workbook keep one entry each.
+- A card no longer prints the values of a finding twice.
+- A sanitized report lists the installed packages too. The part of a package name or version that has the shape
+  of a host name (`pci.ids`, `2.15.2-6.el9.alma`) is replaced; the other names and versions stay.
+
+### Limits to know
+- Which commands a person ran is not analysed. Events are counted by kind and their content is not read.
+- A package source is judged by its configured name, which does not show who answered. Packages are not compared
+  with a list of known vulnerabilities.
+- The thirteen new criteria have no link to a framework yet. The offline collection does not take the software
+  list and the resolver settings.
+- In a Full Audit of a host with chrony the time source and the offset are not known, and without `rtcsync` the
+  clock is `NOT_EVALUATED`.
+
+### Tested
+- `docs/development/V0_10_RELEASE_ACCEPTANCE.md` says what was tested, on which system and with which package.
+
+Two internal candidates were built, `0.10.0-rc1` and `0.10.0-rc2`.
+
 ## [0.9.0] - 2026-12-24
 
 ISEDRAF 0.9.0, a Preview for evaluation: forty-one native criteria, the audit subsystem, what changed

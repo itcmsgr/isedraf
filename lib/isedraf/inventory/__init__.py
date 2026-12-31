@@ -22,7 +22,7 @@
 
 """`collect()` returns the whole inventory; nothing here raises on a hostile system."""
 from .. import coverage
-from . import collectors, model
+from . import collectors, model, software
 from .model import (CLASSIFICATION, COLLECTED, ERROR, INVENTORY_SCHEMA_VERSION,
                     NOT_TESTED, PARTIAL, SUBDOMAINS, VOLATILE_FIELDS)
 
@@ -38,6 +38,7 @@ _COLLECTORS = (
     ("network", collectors.collect_network),
     ("dns", collectors.collect_dns),
     ("time", collectors.collect_time),
+    ("software", software.collect_software),
 )
 
 # R1.5-P. The PRIMARY acquisition operation of each collector, declared once here rather
@@ -57,6 +58,7 @@ _OPERATIONS = {
     "network": coverage.OP_COMMAND,
     "dns": coverage.OP_FILE_READ,
     "time": coverage.OP_COMMAND,
+    "software": coverage.OP_COMMAND,
 }
 
 

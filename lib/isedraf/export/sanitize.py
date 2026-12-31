@@ -73,6 +73,10 @@ apache nginx mysql postgres redis named bind unbound halt shutdown lxd docker ne
 systemd-network systemd-resolve systemd-timesync systemd-journal systemd-coredump systemd-oom
 ssl-cert ssh_keys utempter isedraf setroubleshoot clevis pesign fwupd-refresh tcpdump geoclue flatpak gdm pipewire libvirt
 """.split())
+# Names the distributions give their own package sources.
+STANDARD_SOURCES = frozenset("""
+baseos appstream extras crb powertools highavailability resilientstorage nfv rt sap saphana devel
+plus updates fedora epel epel-next base centosplus security""".split())
 _PLATFORM_WORDS = frozenset("""
 debian ubuntu rocky almalinux rhel centos fedora oracle suse linux gnu localhost localdomain home
 usr var opt srv boot efi media mnt tmp dev shm run etc proc sys lib lib64 local share cache spool
@@ -312,6 +316,20 @@ class Sanitizer(object):
                 self._name(prefix, user)
                 if _DOTTED.match(host):
                     self.host(host)
+        software = (((evidence.get("inventory") or {}).get("subdomains") or {}).get("software")
+                    or {}).get("data") or {}
+        for source in software.get("sources") or ():
+            for place in source.get("addresses") or ():
+                if place.get("host"):
+                    self.host(place["host"])
+            if source.get("kind") == "rpm" and source.get("name") not in STANDARD_SOURCES:
+                self._name(FILE, source.get("name"))
+        # pci.ids and 2.15.2-6.el9.alma have the shape of a host name. The scan cannot tell them
+        # from one and must not try, so that part is replaced and the package keeps its row.
+        for package in software.get("packages") or ():
+            for value in (package.get("name"), package.get("version")):
+                for start, end in self.dotted(value) if isinstance(value, str) else ():
+                    self.token("TEXT", value[start:end])
         self._drop_ins(evidence)
         self._remote_hosts(evidence.get("mounts"))
         self._remote_hosts(((evidence.get("inventory") or {}).get("subdomains") or {})

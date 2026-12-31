@@ -6,7 +6,7 @@
 
 **Linux Host Assurance with Approved Baselines, State Delta & Verifiable Evidence**
 
-[![Status](https://img.shields.io/badge/status-preview-orange)](docs/CURRENT_STATE.md) [![Version](https://img.shields.io/badge/version-0.9.0-lightgrey)](VERSION) [![Latest public release](https://img.shields.io/github/v/release/itcmsgr/isedraf?label=latest%20public%20release)](https://github.com/itcmsgr/isedraf/releases/latest) [![Downloads](https://img.shields.io/github/downloads/itcmsgr/isedraf/total?label=downloads)](https://github.com/itcmsgr/isedraf/releases) [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue)](LICENSE)<br>
+[![Status](https://img.shields.io/badge/status-preview-orange)](docs/CURRENT_STATE.md) [![Version](https://img.shields.io/badge/version-0.10.0-lightgrey)](VERSION) [![Latest public release](https://img.shields.io/github/v/release/itcmsgr/isedraf?label=latest%20public%20release)](https://github.com/itcmsgr/isedraf/releases/latest) [![Downloads](https://img.shields.io/github/downloads/itcmsgr/isedraf/total?label=downloads)](https://github.com/itcmsgr/isedraf/releases) [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue)](LICENSE)<br>
 [![Platforms](https://img.shields.io/badge/platforms-11%20Linux%20distributions%20measured-informational)](docs/reference/PLATFORM_COMPATIBILITY.md) [![Packages](https://img.shields.io/badge/packages-DEB%20%7C%20RPM-blue)](docs/INSTALL.md) [![Python](https://img.shields.io/badge/python-3.6%2B-blue)](docs/DEPENDENCIES.md) [![Runtime dependencies](https://img.shields.io/badge/runtime%20dependencies-standard%20library%20only-blue)](docs/DEPENDENCIES.md)<br>
 [![Governance](https://github.com/itcmsgr/isedraf/actions/workflows/governance.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/governance.yml) [![Lint](https://github.com/itcmsgr/isedraf/actions/workflows/lint.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/lint.yml) [![CodeQL](https://github.com/itcmsgr/isedraf/actions/workflows/codeql.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/codeql.yml) [![Security](https://github.com/itcmsgr/isedraf/actions/workflows/security.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/security.yml) [![Scorecard analysis](https://github.com/itcmsgr/isedraf/actions/workflows/scorecard.yml/badge.svg)](https://github.com/itcmsgr/isedraf/actions/workflows/scorecard.yml)<br>
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/itcmsgr/isedraf/badge)](https://scorecard.dev/viewer/?uri=github.com/itcmsgr/isedraf) [![OpenSSF Baseline](https://www.bestpractices.dev/projects/15010/baseline)](https://www.bestpractices.dev/en/projects/15010/baseline-2) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15010/badge)](https://www.bestpractices.dev/en/projects/15010/passing)
@@ -21,13 +21,13 @@ ISEDRAF is a Linux host assurance, state comparison and evidence collection tool
 
 **What failed? What improved? What still needs attention?**
 
-<p align="center"><a href="docs/assets/gallery/management-overview.png"><img src="docs/assets/gallery/management-overview.png" width="100%" alt="Management Overview of an ISEDRAF report: 40 of 41 criteria evaluated, the finding to look at first, five findings the earlier run did not have, and cards for results, evidence collection, audit visibility and integrity."></a></p>
+<p align="center"><a href="docs/assets/gallery/management-overview.png"><img src="docs/assets/gallery/management-overview.png" width="100%" alt="Management Overview of an ISEDRAF report: 54 of 54 criteria evaluated, the finding to look at first, five findings the earlier run did not have, and cards for results, evidence collection, audit evidence and the recording of security events."></a></p>
 
 | What changed? | What should I check first? |
 |:---:|:---:|
-| [![Baseline and Changes: nine host changes since the previous run, among them a new account, root login over SSH changed from no to yes, and a wider sudo rule, each with its value before and now.](docs/assets/gallery/baseline-and-changes.png)](docs/assets/gallery/baseline-and-changes.png) | [![Administrator work list: five failed criteria, each with what was observed, why it matters, which evidence supports it, what remains unknown and how to verify afterwards.](docs/assets/gallery/administrator-work-list.png)](docs/assets/gallery/administrator-work-list.png) |
+| [![Baseline and Changes: nine host changes since the previous run, among them a new account, root login over SSH changed from no to yes, and a wider sudo rule, each with its value before and now.](docs/assets/gallery/baseline-and-changes.png)](docs/assets/gallery/baseline-and-changes.png) | [![Administrator work list: eight failed criteria, each with what was observed, why it matters, which evidence supports it, what remains unknown and how to verify afterwards.](docs/assets/gallery/administrator-work-list.png)](docs/assets/gallery/administrator-work-list.png) |
 
-<p align="center"><em>Real screens of ISEDRAF 0.9.0 with synthetic data: an invented server, one week after its first audit. Select a picture for full size, or see <a href="docs/REPORT_GALLERY.md">all screens</a>.</em></p>
+<p align="center"><em>Real screens of ISEDRAF 0.10.0 with synthetic data: an invented server, one week after its first audit. Select a picture for full size, or see <a href="docs/REPORT_GALLERY.md">all screens</a>.</em></p>
 
 - **For the manager:** three or four printed pages with the findings in order, and what was not covered. No score.
 - **For the administrator:** what changed since the state you approved, and which finding to look at first.
@@ -36,7 +36,7 @@ ISEDRAF is a Linux host assurance, state comparison and evidence collection tool
 > [!IMPORTANT]
 > **ISEDRAF is a Preview, for evaluation.** Try it on a test system first, and check a result before you act on it.
 >
-> **Latest public release: 0.9.0**, with 41 native criteria and twelve areas. [What is new](CHANGELOG.md).
+> **Latest public release: 0.10.0**, with 54 native criteria and twelve areas. [What is new](CHANGELOG.md).
 
 ## What is ISEDRAF?
 
@@ -105,7 +105,7 @@ Under `sudo`, ISEDRAF runs only `audit`, `report`, `evaluate`, `baseline approve
 ## What it does not claim
 
 - **NOT_TESTED is not a pass.** It means the fact was not observed, for example because your user may not read it. The report names the reason.
-- **Results come only from the 41 native criteria** (EXPERIMENTAL; [one list](docs/reference/NATIVE_CRITERIA.csv), [one page each](docs/reference/criteria/)), over committed evidence. FAIL or MANUAL_REVIEW is a finding. An approved baseline means accepted, not secure.
+- **Results come only from the 54 native criteria** (EXPERIMENTAL; [one list](docs/reference/NATIVE_CRITERIA.csv), [one page each](docs/reference/criteria/)), over committed evidence. FAIL or MANUAL_REVIEW is a finding. An approved baseline means accepted, not secure.
 - **`sshd -T` is the global effective configuration only.** Values that depend on `Match` blocks are reported as not resolved.
 - **Full Audit does not read other users' authorized_keys files** that the `isedraf` account cannot read; those stay NOT_TESTED.
 - **It is not a compliance tool, and not remote attestation.** A local root user can alter what ISEDRAF reads, its evidence and ISEDRAF itself.

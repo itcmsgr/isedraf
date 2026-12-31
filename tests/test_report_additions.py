@@ -170,7 +170,7 @@ class NotEvaluatedSummary(unittest.TestCase):
     """v0.7 owner review: the report says why each NOT_EVALUATED result was not evaluated -
     the ones that need a Full Audit apart from the ones whose evidence did not establish the
     facts. Modelled on the Debian 13 Standard Audit of the v0.7 campaign (11 of 14), with the
-    two Full Audit criteria of D-134 and the five of D-138, with the 14 of v0.9 (32 of 41)."""
+    two Full Audit criteria of D-134 and the five of D-138, with the 14 of v0.9 and the 13 of v0.10 (42 of 54)."""
 
     FULL = ["ISE-ACCOUNT-002", "ISE-ACCOUNT-004", "ISE-PRIV-001", "ISE-PRIV-002", "ISE-SSH-001",
             "ISE-SSH-002", "ISE-SSH-003", "ISE-SSH-004", "ISE-SSH-005", "ISE-STORAGE-001",
@@ -178,10 +178,12 @@ class NotEvaluatedSummary(unittest.TestCase):
             "ISE-LOG-004", "ISE-LOG-005",
             "ISE-SSH-006", "ISE-SSH-007", "ISE-SSH-008", "ISE-SSH-009", "ISE-SSH-010",
             "ISE-SSH-011", "ISE-SSH-012", "ISE-PRIV-003", "ISE-PRIV-004", "ISE-STORAGE-003",
-            "ISE-STORAGE-004", "ISE-STORAGE-005", "ISE-STORAGE-006", "ISE-LOG-006"]
+            "ISE-STORAGE-004", "ISE-STORAGE-005", "ISE-STORAGE-006", "ISE-LOG-006", "ISE-LOG-007",
+            "ISE-LOG-008", "ISE-LOG-009", "ISE-LOG-010", "ISE-LOG-011", "ISE-LOG-012",
+            "ISE-LOG-013", "ISE-LOG-014", "ISE-LOG-015", "ISE-PRIV-005"]
     STANDARD = ["ISE-ACCOUNT-001", "ISE-ACCOUNT-003", "ISE-ACCOUNT-005", "ISE-AUTH-001",
                 "ISE-AUTH-002", "ISE-AUTH-003", "ISE-AUTH-004", "ISE-ACCOUNT-007",
-                "ISE-ACCOUNT-008", "ISE-TIME-001"]
+                "ISE-ACCOUNT-008", "ISE-TIME-001", "ISE-SW-001", "ISE-NET-001", "ISE-NET-002"]
 
     def setUp(self):
         from isedraf import catalog
@@ -202,14 +204,14 @@ class NotEvaluatedSummary(unittest.TestCase):
 
     def test_a_standard_audit_separates_full_audit_criteria_from_unestablished_evidence(self):
         s = report_model.not_evaluated_summary(self.results, "STANDARD_AUDIT", self.registry)
-        self.assertEqual((s["count"], s["of"]), (32, 41))
+        self.assertEqual((s["count"], s["of"]), (42, 54))
         self.assertEqual(s["needs_full_audit"], self.FULL)
         self.assertEqual(s["other"], [{"criterion_id": "ISE-AUTH-001",
                                        "reason_code": "PLATFORM_SUPPORT_NOT_EVIDENCED"}])
         lines = render.not_evaluated_lines(s)
-        self.assertEqual(lines[0], "32 of 41 criteria are NOT_EVALUATED; not evaluated is never "
+        self.assertEqual(lines[0], "42 of 54 criteria are NOT_EVALUATED; not evaluated is never "
                                    "a pass or a failure.")
-        self.assertTrue(lines[1].startswith("31 need a Full Audit (`sudo isedraf audit`), "
+        self.assertTrue(lines[1].startswith("41 need a Full Audit (`sudo isedraf audit`), "
                                             "which this run was not: ISE-ACCOUNT-002, "))
         self.assertEqual(lines[2], "1 not evaluated for the reason in its row: ISE-AUTH-001 "
                                    "(PLATFORM_SUPPORT_NOT_EVIDENCED).")
@@ -219,13 +221,13 @@ class NotEvaluatedSummary(unittest.TestCase):
                   "not_evaluated": report_model.not_evaluated_summary(
                       self.results, "STANDARD_AUDIT", self.registry)}
         md = "\n".join(render._native_markdown(native))
-        self.assertIn("- 31 need a Full Audit (`sudo isedraf audit`)", md)
+        self.assertIn("- 41 need a Full Audit (`sudo isedraf audit`)", md)
         self.assertIn("- 1 not evaluated for the reason in its row: ISE-AUTH-001", md)
 
     def test_in_a_full_audit_nothing_is_attributed_to_the_route(self):
         s = report_model.not_evaluated_summary(self.results, "FULL_AUDIT", self.registry)
         self.assertEqual(s["needs_full_audit"], [])
-        self.assertEqual(len(s["other"]), 32)
+        self.assertEqual(len(s["other"]), 42)
         self.assertNotIn("need a Full Audit", " ".join(render.not_evaluated_lines(s)))
 
     def test_nothing_not_evaluated_says_nothing(self):

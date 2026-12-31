@@ -18,7 +18,7 @@
 # meta:stability="EXPERIMENTAL"
 # meta:privilege="unprivileged"
 # meta:mutates="none"
-# meta:binaries="ip,timedatectl,chronyc,findmnt (all optional, detected)"
+# meta:binaries="ip,timedatectl,chronyc,findmnt,resolvectl (all optional, detected)"
 # =============================================================================
 
 """Each collector returns a model.subdomain(); none of them raises."""
@@ -29,9 +29,9 @@ import re
 
 from . import model
 from .. import coverage, textbytes
-from ..shared import text as prose
+from ..shared import filemeta, text as prose
 from ..hostio import (IO_ERROR, NOT_FOUND, PERMISSION_DENIED, TRUNCATED, Outcome,
-                      os_path, read_file, read_lines, recorded, run, uname as host_uname, which)
+                      os_path, read_file, read_lines, recorded, resolved, run, uname as host_uname, which)
 
 PROC = "/proc"
 SYS = "/sys"
@@ -51,6 +51,11 @@ BLOCK_DEVICES = "sys/block"
 MOUNTS = "proc/self/mounts"
 RESOLV_CONF = "etc/resolv.conf"
 RESOLV_UPSTREAM = "run/systemd/resolve/resolv.conf"
+NAME_FILES = ("etc/resolv.conf", "etc/hosts", "etc/nsswitch.conf")
+RESOLVED_STUBS = ("127.0.0.53", "127.0.0.54")
+RESOLVER_QUERY = ("resolvectl",)
+RESOLVED_SETTINGS = ("dnssec", "dnsovertls", "llmnr", "mdns")
+SYSTEMD_RESOLVED, LOCAL_RESOLVER, REMOTE_RESOLVER = "SYSTEMD_RESOLVED", "LOCAL", "REMOTE"
 LOCALTIME = "etc/localtime"
 TIMEZONE = "etc/timezone"
 UPTIME = "proc/uptime"
@@ -626,6 +631,52 @@ def collect_network(root="/"):
 
 
 # --- DNS -------------------------------------------------------------------------------------
+def dns_resolver(servers):
+    """Who answers this host's questions, from the addresses in resolv.conf alone."""
+    if not servers:
+        return None
+    if all(s in RESOLVED_STUBS for s in servers):
+        return SYSTEMD_RESOLVED
+    return LOCAL_RESOLVER if all(s.startswith("127.") or s == "::1" for s in servers) \
+        else REMOTE_RESOLVER
+
+
+def parse_resolved(text):
+    """[(scope, value)] of one `resolvectl` question: "Global: no", "Link 2 (ens2): no"."""
+    out = []
+    for line in textbytes.lines(text):
+        scope, colon, value = line.partition(":")
+        if colon and value.strip() and (scope == "Global" or scope.startswith("Link ")):
+            out.append((scope.strip(), value.strip()))
+    return out
+
+
+def _dns_settings(root):
+    """What the running resolver applies. It is asked only when resolv.conf shows that it is in
+    use: the question is answered over a bus that could otherwise start the service."""
+    out = []
+    for setting in RESOLVED_SETTINGS:
+        answer = run(RESOLVER_QUERY + (setting,)) if _live(root) else None
+        found = parse_resolved(answer.value) if answer is not None and answer.ok else []
+        out += [{"setting": setting, "scope": s, "value": v} for s, v in found]
+    return out
+
+
+def _dns_files(root):
+    """Owner and mode of the files that decide a name, and of what each one leads to."""
+    out = []
+    for name in NAME_FILES:
+        path = os.path.join(root, name)
+        seen = filemeta.observe(path).records[0]
+        target = resolved(path) if seen["is_symlink"] else path
+        end = filemeta.observe(target).records[0] if target != path else seen
+        shown = target if root in ("", "/") else "/" + os.path.relpath(target, root)
+        out.append({"path": "/" + name, "leads_to": shown if target != path else None,
+                    "exists": end["exists"], "uid": end["uid"], "gid": end["gid"],
+                    "mode_octal": end["mode_octal"]})
+    return out
+
+
 def collect_dns(root="/"):
     """resolv.conf alone is not effective DNS state when a local stub is in front of it."""
     reads = _Reads(root)
@@ -639,6 +690,11 @@ def collect_dns(root="/"):
             parts = textbytes.words(line.split("#", 1)[0])
             if len(parts) >= 2 and parts[0] == "nameserver":
                 servers.append(parts[1])
+    offline = recorded() is not None                # not taken from the machine that imports it
+    resolver = dns_resolver(servers)
+    settings = _dns_settings(root) if resolver == SYSTEMD_RESOLVED and not offline else []
+    # The owner of a file under another root says who made the copy, not who can change the host.
+    files = _dns_files(root) if _live(root) and not offline else None
     if servers and all(s.startswith("127.0.0.5") for s in servers):
         # A local stub resolver. The configured upstreams live elsewhere, and reporting
         # 127.0.0.53 as "the DNS servers" would be true and useless.
@@ -650,12 +706,12 @@ def collect_dns(root="/"):
             if upstream_servers:
                 servers = upstream_servers
                 method = "/run/systemd/resolve/resolv.conf (upstream behind the stub)"
+    data = {"servers": servers, "method": method, "note": note, "resolver": resolver,
+            "settings": settings, "files": files}
     if not outcome.ok:
-        return reads.subdomain(model.NOT_TESTED, {"servers": [], "method": None,
-                                                  "note": None},
+        return reads.subdomain(model.NOT_TESTED, dict(data, servers=[]),
                                method=primary, reason=outcome.reason)
-    return reads.subdomain(model.COLLECTED if servers else model.PARTIAL,
-                           {"servers": servers, "method": method, "note": note},
+    return reads.subdomain(model.COLLECTED if servers else model.PARTIAL, data,
                            method=method, dimension=model.RESOLVED,
                            reason=None if servers
                            else "SOURCE_ABSENT: no nameserver entry was found")

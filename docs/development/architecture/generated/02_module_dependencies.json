@@ -314,6 +314,7 @@
       "isedraf",
       "isedraf.compare",
       "isedraf.compare.evolution",
+      "isedraf.compare.loss",
       "isedraf.compare.runs",
       "isedraf.exitcodes",
       "isedraf.exitcodes.OK",
@@ -355,6 +356,10 @@
       "isedraf.compare",
       "isedraf.compare.evolution"
     ],
+    "isedraf.compare.loss": [
+      "isedraf.shared",
+      "isedraf.shared.text"
+    ],
     "isedraf.compare.runs": [
       "isedraf",
       "isedraf.compare",
@@ -362,6 +367,7 @@
       "isedraf.compare.evidence",
       "isedraf.compare.evolution",
       "isedraf.compare.findings",
+      "isedraf.compare.loss",
       "isedraf.ledger",
       "isedraf.status",
       "isedraf.status.COLLECTED"
@@ -378,7 +384,8 @@
     "isedraf.evaluate": [
       "isedraf",
       "isedraf.criteria",
-      "isedraf.criteria_v09"
+      "isedraf.criteria_v09",
+      "isedraf.criteria_v10"
     ],
     "isedraf.evaluate.criteria": [
       "isedraf.shared",
@@ -392,6 +399,13 @@
     "isedraf.evaluate.criteria_v09": [
       "isedraf.evaluate",
       "isedraf.evaluate.criteria",
+      "isedraf.status",
+      "isedraf.status.COLLECTED"
+    ],
+    "isedraf.evaluate.criteria_v10": [
+      "isedraf.evaluate",
+      "isedraf.evaluate.criteria",
+      "isedraf.evaluate.criteria_v09",
       "isedraf.status",
       "isedraf.status.COLLECTED"
     ],
@@ -541,7 +555,8 @@
       "isedraf.model.NOT_TESTED",
       "isedraf.model.PARTIAL",
       "isedraf.model.SUBDOMAINS",
-      "isedraf.model.VOLATILE_FIELDS"
+      "isedraf.model.VOLATILE_FIELDS",
+      "isedraf.software"
     ],
     "isedraf.inventory.collectors": [
       "isedraf",
@@ -556,12 +571,14 @@
       "isedraf.hostio.read_file",
       "isedraf.hostio.read_lines",
       "isedraf.hostio.recorded",
+      "isedraf.hostio.resolved",
       "isedraf.hostio.run",
       "isedraf.hostio.uname",
       "isedraf.hostio.which",
       "isedraf.inventory",
       "isedraf.inventory.model",
       "isedraf.shared",
+      "isedraf.shared.filemeta",
       "isedraf.shared.text",
       "isedraf.textbytes"
     ],
@@ -572,6 +589,23 @@
       "isedraf.status.NOT_TESTED",
       "isedraf.status.PARTIAL",
       "isedraf.status.requires_reason"
+    ],
+    "isedraf.inventory.software": [
+      "isedraf",
+      "isedraf.coverage",
+      "isedraf.hostio",
+      "isedraf.hostio.IO_ERROR",
+      "isedraf.hostio.NOT_FOUND",
+      "isedraf.hostio.OUTPUT_LIMIT",
+      "isedraf.hostio.PERMISSION_DENIED",
+      "isedraf.hostio.list_names",
+      "isedraf.hostio.os_path",
+      "isedraf.hostio.read_file",
+      "isedraf.hostio.recorded",
+      "isedraf.hostio.run",
+      "isedraf.inventory",
+      "isedraf.inventory.model",
+      "isedraf.textbytes"
     ],
     "isedraf.launcher": [],
     "isedraf.launcher.approver": [
@@ -940,6 +974,7 @@
       "isedraf",
       "isedraf.compare",
       "isedraf.compare.evolution",
+      "isedraf.compare.loss",
       "isedraf.recordingtext",
       "isedraf.report",
       "isedraf.report.framework_page",

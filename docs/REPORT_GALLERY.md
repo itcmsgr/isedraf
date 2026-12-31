@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 Antonios Voulvoulis / ITCMS
 -->
 # Report gallery
 
-Real screens of the HTML report of ISEDRAF `0.9.0`. The data is synthetic: an invented server,
+Real screens of the HTML report of ISEDRAF `0.10.0`. The data is synthetic: an invented server,
 `web01.example.test`, audited once a week for four weeks. No real host, person or company is shown. Nothing
 in a picture was drawn or changed by hand. Select a picture to open it at full size.
 
@@ -21,13 +21,13 @@ never changes a result.
 
 ### Management Overview
 
-[![Management Overview of week 2: 40 of 41 criteria evaluated, evidence collection PARTIAL, the finding to look at first, five findings the earlier run did not have, and cards for results, evidence collection, audit visibility and evidence integrity.](assets/gallery/management-overview.png)](assets/gallery/management-overview.png)
+[![Management Overview of week 2: 54 of 54 criteria evaluated, evidence collection PARTIAL, the finding to look at first, five findings the earlier run did not have, and cards for results, evidence collection, audit evidence and the recording of security events, which says REVIEW REQUIRED.](assets/gallery/management-overview.png)](assets/gallery/management-overview.png)
 
-**What needs attention?** Week 2. What was evaluated and what was not, the finding to look at first, and the findings that are new since the week before. There is no score.
+**What needs attention?** Week 2. What was evaluated and what was not, which kinds of event the host does not record, the finding to look at first, and the findings that are new since the week before. There is no score.
 
 ### What was resolved
 
-[![Comparison of week 3 with week 2: an account removed, two changes of the /tmp mount, three parts whose coverage was lost, and findings that went from FAIL to PASS.](assets/gallery/what-was-resolved.png)](assets/gallery/what-was-resolved.png)
+[![Comparison of week 3 with week 2: an account removed, two changes of the /tmp mount, three parts whose coverage was lost, and the statement that lost audit records could not be measured.](assets/gallery/what-was-resolved.png)](assets/gallery/what-was-resolved.png)
 
 **What improved, and what could no longer be read?** Week 3. Findings went from FAIL to PASS. The same page also says which evidence could no longer be read: lost coverage is never shown as an improvement or as something removed.
 
@@ -35,7 +35,7 @@ never changes a result.
 
 ### Administrator work list
 
-[![Administrator work list of week 2: five failed criteria, and for the first one what was observed, why it matters, which evidence supports it and what remains unknown.](assets/gallery/administrator-work-list.png)](assets/gallery/administrator-work-list.png)
+[![Administrator work list of week 2: eight failed criteria, what applies to all of them, and for the first one what was observed, why it matters, which evidence supports it and what remains unknown.](assets/gallery/administrator-work-list.png)](assets/gallery/administrator-work-list.png)
 
 **What should I check first?** Week 2. Each item says what was observed, why it matters, what supports it, what remains unknown and how to verify afterwards. ISEDRAF applies nothing.
 
@@ -49,7 +49,7 @@ never changes a result.
 
 ### Security Assessment
 
-[![Security Assessment of week 2: a table of seven areas with the number of criteria, PASS, FAIL, MANUAL_REVIEW, NOT_APPLICABLE and NOT_EVALUATED, and the first failed criteria with their severity and reason.](assets/gallery/security-assessment.png)](assets/gallery/security-assessment.png)
+[![Security Assessment of week 2: a table of nine areas with the number of criteria, PASS, FAIL, MANUAL_REVIEW, NOT_APPLICABLE and NOT_EVALUATED, and the start of the list of native criteria.](assets/gallery/security-assessment.png)](assets/gallery/security-assessment.png)
 
 **What was checked, and with what result?** Week 2. Results by area, then one row for each criterion with its reason. A result covers only the evidence its criterion names.
 

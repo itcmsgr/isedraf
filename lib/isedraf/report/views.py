@@ -687,7 +687,7 @@ def help_refs(report, crit):
 
 TECHNICAL_TAIL = ("limitations",)
 # The inventory's detailed sections, shown on the Host Profile page behind its summary.
-PROFILE_DETAIL = ("platform", "compute-and-memory", "storage", "network", "time",
+PROFILE_DETAIL = ("platform", "compute-and-memory", "storage", "network", "software", "time",
                   "collection-completeness")
 
 # Reading levels (RUX-09): one model, one HTML; a level selects what is shown and printed.
@@ -835,6 +835,11 @@ def host_profile(report):
             + _each(report, "DEFAULT_GATEWAY", "network", "default_routes")
             + _each(report, "DNS_SERVER", "dns", "servers")
             + [_field(report, "FQDN", "host", "fqdn")])},
+        {"category": "SOFTWARE", "items": (
+            [_field(report, "PACKAGE_MANAGER", "software", "manager"),
+             _field(report, "INSTALLED_PACKAGES", "software", "package_count")]
+            + _each(report, "SOURCE_IN_USE", "software", "sources",
+                    lambda x: isinstance(x, dict) and x.get("enabled")))},
         {"category": "TIME", "items": [
             _field(report, "TIME_SYNCHRONIZED", "time", "synchronized"),
             _field(report, "TIME_PROVIDER", "time", "provider"),

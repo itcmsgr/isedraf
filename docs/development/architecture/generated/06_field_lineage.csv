@@ -97,9 +97,12 @@ inventory.compute.cpu_model,inventory collectors,inventory.model,(domain sub-cla
 inventory.compute.cpu_vendor,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
 inventory.compute.logical_cpus,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
 inventory.compute.sockets,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
+inventory.dns.files,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
 inventory.dns.method,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
 inventory.dns.note,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
+inventory.dns.resolver,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
 inventory.dns.servers,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
+inventory.dns.settings,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
 inventory.host.fqdn,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
 inventory.host.fqdn_source,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
 inventory.host.hostname,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
@@ -121,6 +124,10 @@ inventory.platform.init_system,inventory collectors,inventory.model,(domain sub-
 inventory.platform.kernel_release,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
 inventory.platform.pretty_name,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
 inventory.platform.version_id,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
+inventory.software.manager,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
+inventory.software.package_count,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
+inventory.software.packages,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
+inventory.software.sources,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
 inventory.storage.devices,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
 inventory.storage.filesystems,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low
 inventory.storage.utilisation,inventory collectors,inventory.model,(domain sub-classification),n/a - outside the snapshot (SNAP-021),low

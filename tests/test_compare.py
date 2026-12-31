@@ -38,7 +38,7 @@ from isedraf import audit, catalog, cli, commands, evaluate, exitcodes       # n
 from isedraf.auditsys import acquire as audit_acquire                         # noqa: E402
 from isedraf.baseline import coverage, parts, profile, revision               # noqa: E402
 from isedraf.compare import (command, delta, evidence, evolution, findings,   # noqa: E402
-                             runs)
+                             loss, runs)
 from isedraf.report import layout, overview, render, views, workbook          # noqa: E402
 import test_auditsys_kernel as kernel_                                        # noqa: E402
 import test_baseline as baseline_                                             # noqa: E402
@@ -302,6 +302,61 @@ class HostChanges(Runs):
                          [("accounts.shadow", "LOST")])
 
 
+class AuditLoss(Runs):
+    """v0.10: records lost between two runs of one boot, from numbers both runs hold."""
+
+    def between(self, lost, up=(5000, 5090), seconds=90, status=("COLLECTED", "COLLECTED")):
+        ends = []
+        for i in (0, 1):
+            at = "2026-12-30T10:%02d:%02dZ" % divmod(i * seconds, 60)
+            ends.append(({"created_at": at}, {
+                "auditsys": {"evidence": {"kernel_sources": {"status": {"status": status[i]}},
+                                          "kernel_counters": {"lost": lost[i]}}},
+                "time": {"evidence": {"uptime_seconds": up[i]}}}))
+        found = loss.between(*ends)
+        self.assertEqual(found["lost"] is None, found["status"] == loss.NOT_MEASURED)
+        return found["lost"], found["window_seconds"], (found["reason"] or "").split(":")[0]
+
+    def test_a_stable_and_a_growing_counter(self):
+        self.assertEqual(self.between((400, 400)), (0, 90, ""))
+        self.assertEqual(self.between((400, 405)), (5, 90, ""))
+
+    def test_what_gives_no_number(self):
+        for want, given in (
+                ("WINDOW_TOO_SHORT", dict(lost=(400, 400), up=(5000, 5030), seconds=30)),
+                ("COUNTER_RESET", dict(lost=(400, 3))),
+                ("SYSTEM_STARTED_BETWEEN", dict(lost=(400, 400), up=(5000, 80))),
+                # The later uptime is higher, and still no longer than the time between the runs.
+                ("SYSTEM_STARTED_BETWEEN", dict(lost=(0, 400), up=(10, 580), seconds=590)),
+                ("CLOCK_CHANGED", dict(lost=(400, 400), up=(5000, 9000))),
+                ("BOOT_NOT_ESTABLISHED", dict(lost=(400, 400), up=(None, 5090))),
+                ("READING_MISSING", dict(lost=(400, None))),
+                ("READING_MISSING", dict(lost=(400, 400), status=("COLLECTED", "ERROR"))),
+                ("READING_MISSING", dict(lost=(400, True)))):
+            self.assertEqual(self.between(**given), (None, None, want))
+
+    def test_the_command_and_the_report_say_the_same(self):
+        given = kernel_.given(rules=RULES.replace("-D\n-b 8192\n", ""))
+        self.kernel = given
+        self.run_once(**{"proc/uptime": "90000.0 1.0\n"})
+        self.kernel = dict(given, status=dict(given["status"], text=given["status"]["text"]
+                                              .replace("lost 0", "lost 12")))
+        with mock.patch.object(loss, "SHORTEST_WINDOW", 0):
+            self.run_once(**{"proc/uptime": "90010.0 1.0\n"})
+            found = self.compared()
+        self.assertEqual((found["audit_loss"]["lost"], found["audit_loss"]["before"]), (12, 0))
+        self.assertEqual(found["host_changes"], [])        # a counter is never a host change
+        words = loss.text(found["audit_loss"])
+        self.assertTrue(words.startswith("12 in 10 seconds. The counter stood at 0 before"))
+        said = " ".join(command.comparison_text(found).split())
+        self.assertIn("Audit records lost between the runs: " + words, said)
+        blocks = layout._run_comparison({"run_comparison": found})
+        self.assertIn(words, repr(blocks))
+        del found["audit_loss"]                            # a report of an earlier version
+        self.assertNotIn("Audit records lost", repr(layout._run_comparison(
+            {"run_comparison": found})))
+
+
 class NotComparable(Runs):
 
     def two(self):
@@ -510,7 +565,7 @@ class Lifecycle(unittest.TestCase):
     def test_every_rule_names_a_criterion_and_a_reason_it_fails_with(self):
         registry = catalog.load()[0]
         source = ""
-        for name in ("criteria.py", "criteria_v09.py"):
+        for name in ("criteria.py", "criteria_v09.py", "criteria_v10.py"):
             with open(os.path.join(os.path.dirname(evaluate.__file__), name)) as fh:
                 source += fh.read()
         for cid, (code, counted, _read) in evolution.RULES.items():

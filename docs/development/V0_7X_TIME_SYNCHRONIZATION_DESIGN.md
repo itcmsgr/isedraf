@@ -224,6 +224,21 @@ There are **three answers**, and none of them is a pass or a fail by itself:
 | `NOT_ESTABLISHED` | no mechanism could be read, or only a package or a running service was found, or the mechanism could not be asked on this route | Rocky 9.7 Full Audit (chronyc not executable); a host with an unknown mechanism |
 | `NOT_ESTABLISHED` (conflicting signals) | two available indications disagree, for example the kernel flag `yes` while chrony reports "Not synchronised", or the reverse. Both are recorded, and the report explains the disagreement | the queries run one after another, and the lab showed the transition from not synchronized to synchronized happening within the first minute after boot; a run can fall exactly on it |
 
+**Addition for 0.10.0 (owner request 2026-12-31): chrony on a route that cannot ask it.** On Linux
+chronyd marks the clock not synchronized when it starts. It clears that mark, the kernel flag, only when
+`rtcsync` is configured and it follows a source (chrony `sys_timex.c`, `set_sync_status`). It does not set
+the mark again when it stops. So where `chronyc` gave no answer:
+
+| Flag of the kernel | Also read | Answer |
+|---|---|---|
+| synchronized | the chrony service holds a process, started without `-x`, and `rtcsync` is configured | `REPORTED_SYNCHRONIZED`; the source and the offset stay unknown |
+| synchronized | one of these is missing | `NOT_ESTABLISHED` |
+| not synchronized | the service runs and no `rtcsync` line was read | `NOT_ESTABLISHED`: the flag never changes there |
+| not synchronized | any other case | `REPORTED_NOT_SYNCHRONIZED` |
+
+The process is read from the control group of the service, because any account can start a program named
+`chronyd`. All sources are readable by every account. The facts are recorded in `chrony.kernel_flag`.
+
 ### 3.4 Routes and what they may run
 
 The **Standard Audit** is local and read-only, needs nothing installed, and makes no network probe. It

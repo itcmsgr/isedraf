@@ -2,9 +2,9 @@
 
 > ISEDRAF is a Linux host assurance, state comparison and evidence collection tool. It helps administrators establish approved baselines, evaluate system state and investigate changes through verifiable evidence.
 
-This file describes ISEDRAF 0.9.0, the latest public release.
+This file describes ISEDRAF 0.10.0, the latest public release.
 
-Reviewed release v0.9.0 (the latest public release). Maturity: Preview, for evaluation. Maintainer: Antonios Voulvoulis, ITCMS.GR. Licence: MPL-2.0.
+Reviewed release v0.10.0 (the latest public release). Maturity: Preview, for evaluation. Maintainer: Antonios Voulvoulis, ITCMS.GR. Licence: MPL-2.0.
 
 ## Purpose and audience
 
@@ -12,19 +12,19 @@ Reviewed release v0.9.0 (the latest public release). Maturity: Preview, for eval
 - It is a command, not a service. One run reads 12 areas once: host and platform, name service, hostname, local accounts and groups, sudo, SSH server, PAM, login policy, mounts, SSH authorized keys, time synchronization, audit subsystem.
 - An audit is never a certification of compliance. An approved baseline is an accepted state, not proof of a secure one.
 
-## Feature states in 0.9.0
+## Feature states in 0.10.0
 
 - IMPLEMENTED: Standard Audit (`isedraf audit`), Full Audit (`sudo isedraf audit`), evaluation, baseline approval, comparison, store verification, and reports as Markdown, HTML, JSON, CSV and XLSX.
 - ENABLED BY DEFAULT: nothing runs after installation. No service, timer or scheduled audit is created. A person starts each run.
 - OPTIONAL: Full Audit, baseline approval, framework views (`--framework`), sanitized copies, and offline collection for a host without ISEDRAF (`isedraf collector generate`, `isedraf import`).
-- EXPERIMENTAL: all 41 native criteria (ACCOUNT 8, AUTH 4, LOG 6, PRIV 4, SSH 12, STORAGE 6, TIME 1). The mappings of the 8 framework packs are drafts and give no result of their own.
+- EXPERIMENTAL: all 54 native criteria (ACCOUNT 8, AUTH 4, LOG 15, NET 2, PRIV 5, SSH 12, STORAGE 6, SW 1, TIME 1). The mappings of the 8 framework packs are drafts and give no result of their own.
 - PLANNED, not present: PDF output by the program, signed evidence and signed packages, and an area for services.
 - UNSUPPORTED: remediation or any change to the host, a central server, an API, continuous monitoring, and Full Audit on systems other than those named below.
 - NOT VERIFIED: aarch64 and armhf; installed Red Hat Enterprise Linux (only the vendor's base image was tested); every distribution that the install guide does not list as tested.
 
 ## Public release and this version
 
-- 0.9.0 has 41 native criteria and 12 areas.
+- 0.10.0 has 54 native criteria and 12 areas.
 
 ## Platforms
 
@@ -50,7 +50,7 @@ Reviewed release v0.9.0 (the latest public release). Maturity: Preview, for eval
 
 - NOT_TESTED means not observed. It is neither a pass nor an absence.
 - SSH results use the global effective configuration. Values that depend on `Match` blocks are not resolved.
-- How a finding evolved is measured for 13 of the 41 criteria; the others say NOT_MEASURED.
+- How a finding evolved is measured for 13 of the 54 criteria; the others say NOT_MEASURED.
 - Sanitization replaces identified private values. Some filenames composed entirely of recognized system or product vocabulary may remain visible. Review sanitized reports before sharing them externally.
 - A change is a reason to investigate. It does not establish a compromise, and no observed change does not exclude one.
 - It does not assess firewalls, antivirus, EDR, SIEM, backups, cloud or network controls, patch availability or CVEs. A product that is not on the host is not a missing control.
@@ -67,12 +67,12 @@ Reviewed release v0.9.0 (the latest public release). Maturity: Preview, for eval
 
 The full guidelines are in [Auditing ISEDRAF](https://github.com/itcmsgr/isedraf/blob/main/docs/AUDITING_ISEDRAF.md#evaluation-and-accuracy-guidelines).
 
-## Sources for the public release 0.9.0
+## Sources for the public release 0.10.0
 
-- [Release notes](https://github.com/itcmsgr/isedraf/releases/tag/v0.9.0)
-- [README](https://github.com/itcmsgr/isedraf/blob/v0.9.0/README.md)
-- [Security and limitations](https://github.com/itcmsgr/isedraf/blob/v0.9.0/docs/SECURITY_AND_LIMITATIONS.md)
-- [Native criteria](https://github.com/itcmsgr/isedraf/blob/v0.9.0/docs/reference/NATIVE_CRITERIA.csv)
+- [Release notes](https://github.com/itcmsgr/isedraf/releases/tag/v0.10.0)
+- [README](https://github.com/itcmsgr/isedraf/blob/v0.10.0/README.md)
+- [Security and limitations](https://github.com/itcmsgr/isedraf/blob/v0.10.0/docs/SECURITY_AND_LIMITATIONS.md)
+- [Native criteria](https://github.com/itcmsgr/isedraf/blob/v0.10.0/docs/reference/NATIVE_CRITERIA.csv)
 - [Check for a newer release](https://github.com/itcmsgr/isedraf/releases/latest)
 
 ## Documentation of the main branch

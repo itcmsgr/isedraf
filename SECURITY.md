@@ -11,8 +11,8 @@ Implements: D-30, D-31, D-35, D-46, §36
 
 | Version | Security fixes |
 |---|---|
-| 0.9.x (current release) | yes |
-| earlier releases (0.1.x to 0.7.x), pre-releases and release candidates | no - upgrade to 0.9.x |
+| 0.10.x (current release) | yes |
+| earlier releases (0.1.x to 0.9.x), pre-releases and release candidates | no - upgrade to 0.10.x |
 
 ## Reporting a vulnerability
 
